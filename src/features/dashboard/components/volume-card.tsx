@@ -34,8 +34,9 @@ export function VolumeCard({
           )}
         </CardAction>
       </CardHeader>
-      <CardContent>
-        {loading || !monthly ? <Skeleton className="h-64 w-full" /> : <VolumeChart data={monthly} />}
+      {/* The chart grows to the height of the cards beside it. */}
+      <CardContent className="flex min-h-64 flex-1 flex-col">
+        {loading || !monthly ? <Skeleton className="h-full min-h-64 w-full" /> : <VolumeChart data={monthly} />}
       </CardContent>
     </Card>
   )

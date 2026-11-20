@@ -45,7 +45,8 @@ export function buildAlerts(ctx: DashboardContext): Alert[] {
     pending.filter((item) => item.sla?.state === "due_soon").map((item) => item.applicantName),
   )
 
-  if (focus === "verification") {
+  // Failed checks go to whoever owns verification.
+  if (ROLE_PROFILE[ctx.session.user.role].owns.includes("in_verification")) {
     add("checks_failed", applicantNames(ctx, withStatus(ctx, "in_verification").filter(hasFlaggedCheck)))
   }
 
@@ -91,12 +92,14 @@ function flaggedScope(ctx: DashboardContext, focus: DashboardFocus): Application
   switch (focus) {
     case "origination":
       return ctx.mine.filter((app) => OPEN_STATUSES.includes(app.status))
-    case "verification":
-      return withStatus(ctx, "submitted", "in_verification")
     case "assessment":
       return withStatus(ctx, "in_assessment")
     case "approval":
-      return ctx.decisions.map((item) => ctx.apps.find((app) => app.id === item.id)!)
+      // Their decisions, plus the steps before approval they own (verification, for the credit manager).
+      return [
+        ...ctx.decisions.map((item) => ctx.apps.find((app) => app.id === item.id)!),
+        ...withStatus(ctx, ...ROLE_PROFILE[ctx.session.user.role].owns),
+      ]
     case "finance":
       return []
     case "oversight":

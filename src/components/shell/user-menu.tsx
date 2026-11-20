@@ -19,16 +19,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
-import { useReferenceData } from "@/features/admin/hooks/use-reference-data"
 import { useSignOut } from "@/features/auth/hooks/use-auth-actions"
 import { useSession } from "@/features/auth/hooks/use-session"
+import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { setIntent } from "@/lib/navigation/intent"
 import { ROLE_LABELS } from "@/lib/rbac/roles"
 
+/** The signed-in user and the branch the API has for them, if any. */
 function useUserBranch() {
   const { user } = useSession()
-  const { data: ref } = useReferenceData()
-  return { user, branch: ref?.branches.find((b) => b.id === user.branchId) }
+  const {
+    authState: { user: me },
+  } = useAuth()
+  return { user, branch: me?.branch ?? undefined }
 }
 
 /** The signed-in staff member, pinned to the bottom of the sidebar. */
@@ -102,7 +105,7 @@ export function HeaderUser() {
 function AccountMenuContent({ side, align }: { side: "top" | "right" | "bottom"; align: "start" | "end" }) {
   const { user, branch } = useUserBranch()
   const { theme, setTheme } = useTheme()
-  const signOut = useSignOut()
+  const { mutate: signOut } = useSignOut()
   const router = useRouter()
   const openSettings = (section: string) => {
     setIntent("settingsSection", section)
@@ -128,8 +131,6 @@ function AccountMenuContent({ side, align }: { side: "top" | "right" | "bottom";
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 px-2 py-1.5 text-xs">
         <dt className="text-muted-foreground">Role</dt>
         <dd className="text-right font-medium">{ROLE_LABELS[user.role]}</dd>
-        <dt className="text-muted-foreground">Staff ID</dt>
-        <dd className="text-right font-mono">{user.staffId}</dd>
         {branch && (
           <>
             <dt className="text-muted-foreground">Branch</dt>
@@ -165,7 +166,7 @@ function AccountMenuContent({ side, align }: { side: "top" | "right" | "bottom";
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => signOut.mutate()}>
+      <DropdownMenuItem onSelect={() => signOut()}>
         <LogOut aria-hidden /> Sign out
       </DropdownMenuItem>
     </DropdownMenuContent>

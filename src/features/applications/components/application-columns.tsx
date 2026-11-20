@@ -3,7 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import { Copy, ExternalLink, Eye, History, MoreVertical, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
-import { InitialsAvatar, toneFor } from "@/components/shared/initials-avatar"
+import { InitialsAvatar } from "@/components/shared/initials-avatar"
 import { MoneyText } from "@/components/shared/money-text"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
@@ -26,15 +26,6 @@ const FLAG_LABEL: Record<ApplicationFlag, string> = {
   self_approval_attempt: "Self-approval was attempted",
   auto_escalated: "Auto-escalated after SLA breach",
 }
-
-/** Each product keeps one colour across the list, so they're easy to tell apart. */
-const PRODUCT_TONES = [
-  "bg-primary/[0.08] text-primary",
-  "bg-success/10 text-success",
-  "bg-info/10 text-info",
-  "bg-warning/12 text-warning",
-  "bg-chart-2/15 text-chart-2",
-] as const
 
 const SLA_TEXT = {
   on_track: null,
@@ -76,14 +67,16 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
       id: "applicantName",
       header: "Borrower",
       cell: ({ row: { original: a } }) => (
-        <div className="flex min-w-48 items-center gap-3">
+        <div className="flex min-w-52 items-center gap-3">
           <InitialsAvatar name={a.applicantName} className="size-9 text-[11px]" />
           <div className="min-w-0 whitespace-normal">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm leading-snug font-semibold">{a.applicantName}</span>
+              <span className="text-sm leading-snug font-medium">{a.applicantName}</span>
               <Flags flags={a.flags} />
             </div>
-            <div className="font-mono text-xs text-muted-foreground">{a.reference}</div>
+            <div className="tabular text-xs text-muted-foreground">
+              {a.reference} · {a.branchName}
+            </div>
           </div>
         </div>
       ),
@@ -93,21 +86,10 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
       id: "amountRequested",
       header: "Loan",
       cell: ({ row: { original: a } }) => (
-        <div className="space-y-1">
+        <div>
           <MoneyText value={a.amountRequested} className="text-sm font-semibold" />
-          <div className="flex items-center justify-end gap-2">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                toneFor(a.productId, PRODUCT_TONES),
-              )}
-            >
-              <span aria-hidden className="size-1 rounded-full bg-current" />
-              {a.productName}
-            </span>
-            <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              {a.tenorMonths} mo
-            </span>
+          <div className="text-xs whitespace-nowrap text-muted-foreground">
+            {a.productName} · {a.tenorMonths} months
           </div>
         </div>
       ),
@@ -117,14 +99,9 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
       id: "repayment",
       header: "Repayment",
       cell: ({ row: { original: a } }) => (
-        <div className="space-y-1">
-          <div>
-            <MoneyText value={a.monthlyRepayment} className="text-sm font-semibold" />
-            <span className="text-[13px] text-muted-foreground">/mo</span>
-          </div>
-          <div className="text-xs text-muted-foreground">
-            <MoneyText value={a.totalInterest} /> interest
-          </div>
+        <div>
+          <MoneyText value={a.monthlyRepayment} className="text-sm" />
+          <div className="text-xs text-muted-foreground">a month</div>
         </div>
       ),
       // Repayment joins in on wide screens; the sheet always shows it.
@@ -137,9 +114,9 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
         const sla = a.sla ? SLA_TEXT[a.sla.state] : null
         return (
           <div className="space-y-1">
-            <StatusBadge status={a.status} icon />
+            <StatusBadge status={a.status} />
             {(a.currentStageName || sla) && (
-              <div className="pl-1 text-xs text-muted-foreground">
+              <div className="pl-0.5 text-xs text-muted-foreground">
                 {a.currentStageName}
                 {sla && (
                   <span className={cn("font-medium", sla.className)}>
@@ -157,8 +134,8 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
       id: "createdAt",
       header: "Applied",
       cell: ({ row: { original: a } }) => (
-        <div className="space-y-0.5">
-          <div className="tabular text-[13px]">{formatDate(a.createdAt, "MMM d, yyyy")}</div>
+        <div>
+          <div className="tabular text-sm">{formatDate(a.createdAt, "d MMM yyyy")}</div>
           <time dateTime={a.createdAt} className="text-xs text-muted-foreground">
             {formatRelative(a.createdAt)}
           </time>
@@ -175,15 +152,7 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          {/* On smaller laptops the label folds into the icon so the row still fits. */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 rounded-lg bg-primary/[0.07] text-primary hover:bg-primary/[0.12] hover:text-primary max-[1360px]:w-8 max-[1360px]:px-0"
-            onClick={() => onReview(a)}
-          >
-            <Eye aria-hidden /> <span className="max-[1360px]:sr-only">Review</span>
-          </Button>
+          {/* Clicking the row opens the review; the menu holds everything else. */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -196,6 +165,9 @@ export function applicationColumns({ onReview, onOpen }: ColumnActions): ColumnD
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={() => onReview(a)}>
+                <Eye aria-hidden /> Review
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpen(a)}>
                 <ExternalLink aria-hidden /> Open full details
               </DropdownMenuItem>

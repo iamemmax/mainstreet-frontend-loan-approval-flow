@@ -1,2 +1,2 @@
-export { ErrorModalHost } from "./error-modal"
-export { dismissError, showError } from "./store"
+export { showApiError, useApiErrorStore } from "./api-error-store"
+export { GlobalErrorModal } from "./global-error-modal"

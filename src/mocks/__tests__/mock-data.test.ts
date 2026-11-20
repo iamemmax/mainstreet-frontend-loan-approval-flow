@@ -105,9 +105,8 @@ describe("applications handler", () => {
 describe("my performance", () => {
   const firstOf = (role: string) => store.users.find((u) => u.role === role)!.id
 
-  it("gives relationship and verification officers their own figures", () => {
+  it("gives relationship officers their own figures", () => {
     expect(myPerformance(store, sessionFor(firstOf("relationship_officer"))).focus).toBe("origination")
-    expect(myPerformance(store, sessionFor(firstOf("verification_officer"))).focus).toBe("verification")
   })
 
   it("refuses roles that have a Reports page", () => {

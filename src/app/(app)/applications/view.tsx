@@ -1,12 +1,12 @@
 "use client"
 
 import { Suspense } from "react"
-import { ApplicationsView } from "@/features/applications/components/applications-view"
+import { ApplicationsPage } from "@/features/applications/components/applications-page"
 
 export function ApplicationsRoute() {
   return (
     <Suspense>
-      <ApplicationsView />
+      <ApplicationsPage />
     </Suspense>
   )
 }

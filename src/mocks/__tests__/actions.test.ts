@@ -144,17 +144,17 @@ describe("application lifecycle", () => {
     expect(app.status).toBe("submitted")
     expect(app.reference).toMatch(/^ML-RTL-\d{4}-\d{5}$/)
 
-    const vo = sessionFor("verification_officer")
+    const verifier = sessionFor("credit_manager")
     const analyst = sessionFor("credit_analyst")
     expect(() => transitionApplication(store, analyst, app.id, "start_verification", DEMO_PIN)).toThrow()
-    transitionApplication(store, vo, app.id, "start_verification", DEMO_PIN)
+    transitionApplication(store, verifier, app.id, "start_verification", DEMO_PIN)
     expect(() => runVerification(store, analyst, app.id, DEMO_PIN)).toThrow(/permission/)
-    expect(() => transitionApplication(store, vo, app.id, "complete_verification", DEMO_PIN)).toThrow(
+    expect(() => transitionApplication(store, verifier, app.id, "complete_verification", DEMO_PIN)).toThrow(
       /Run all verification checks/,
     )
-    runVerification(store, vo, app.id, DEMO_PIN)
+    runVerification(store, verifier, app.id, DEMO_PIN)
     expect(app.verification.every((v) => v.status === "passed")).toBe(true)
-    transitionApplication(store, vo, app.id, "complete_verification", DEMO_PIN)
+    transitionApplication(store, verifier, app.id, "complete_verification", DEMO_PIN)
     expect(() => transitionApplication(store, ro, app.id, "submit_for_approval", DEMO_PIN)).toThrow(/permission/)
     expect(() => transitionApplication(store, analyst, app.id, "submit_for_approval", DEMO_PIN)).toThrow(/assessment/)
     saveAssessment(
@@ -272,7 +272,6 @@ describe("queues and summaries", () => {
 
     for (const [role, focus] of [
       ["relationship_officer", "origination"],
-      ["verification_officer", "verification"],
       ["credit_analyst", "assessment"],
     ] as const) {
       const r = reportsSummary(store, sessionFor(role), { range: "all" })
@@ -283,13 +282,16 @@ describe("queues and summaries", () => {
   })
 
   it("gives each team its own dashboard and only its own work", () => {
-    const vo = dashboardSummary(store, sessionFor("verification_officer"))
-    expect(vo.focus).toBe("verification")
-    expect(vo.insights).toBeNull()
-    expect(vo.queue!.total).toBeGreaterThan(0)
-    for (const i of vo.queue!.items)
-      expect(["start_verification", "run_checks", "complete_verification"]).toContain(i.action)
-    expect(vo.alerts.some((a) => a.key.startsWith("sla_"))).toBe(false)
+    // The credit manager verifies submitted files as well as deciding at their approval stage.
+    const manager = dashboardSummary(store, sessionFor("credit_manager"))
+    expect(manager.focus).toBe("approval")
+    expect(manager.queue!.total).toBeGreaterThan(0)
+    for (const i of manager.queue!.items)
+      expect(["start_verification", "run_checks", "complete_verification", "decide"]).toContain(i.action)
+    // Every file waiting for verification is in their queue, beyond the few the card shows.
+    const toVerify = store.applications.filter((a) => a.status === "submitted" || a.status === "in_verification")
+    expect(toVerify.length).toBeGreaterThan(0)
+    expect(manager.queue!.total).toBeGreaterThanOrEqual(toVerify.length)
 
     const analyst = dashboardSummary(store, sessionFor("credit_analyst"))
     for (const i of analyst.queue!.items) expect(["assess", "decide"]).toContain(i.action)
@@ -309,7 +311,7 @@ describe("queues and summaries", () => {
         (a, b) => ["breached", "due_soon", "on_track"].indexOf(a) - ["breached", "due_soon", "on_track"].indexOf(b),
       ),
     )
-    for (const d of [vo, analyst, finance, auditor, cm]) expect(d.figures).toHaveLength(4)
+    for (const d of [manager, analyst, finance, auditor, cm]) expect(d.figures).toHaveLength(4)
   })
 })
 
@@ -537,6 +539,16 @@ describe("dashboard charts", () => {
     expect(counted).toBe(mine.length)
   })
 
+  it("splits an officer's submitted applications by outcome, and gives every role a split", () => {
+    const ro = sessionFor("relationship_officer")
+    const { mix } = dashboardSummary(store, ro)
+    const submitted = store.applications.filter((a) => a.officerId === ro.user.id && a.status !== "draft")
+    expect(mix!.parts.reduce((total, part) => total + part.count, 0)).toBe(submitted.length)
+    for (const role of ["credit_analyst", "credit_manager", "finance_officer", "admin"]) {
+      expect(dashboardSummary(store, sessionFor(role)).mix?.parts.length).toBeGreaterThan(1)
+    }
+  })
+
   it("leaves managers with their own volume and stage charts", () => {
     expect(dashboardSummary(store, sessionFor("credit_manager")).charts).toBeNull()
   })
@@ -607,15 +619,15 @@ describe("offers", () => {
 
 describe("action PIN", () => {
   it("is required for every staff action that changes an application", () => {
-    const vo = sessionFor("verification_officer")
+    const verifier = sessionFor("credit_manager")
     const app = store.applications.find((a) => a.status === "submitted" && a.identity.selfieUrl)!
-    expect(() => transitionApplication(store, vo, app.id, "start_verification", "0000")).toThrow(/Incorrect PIN/)
+    expect(() => transitionApplication(store, verifier, app.id, "start_verification", "0000")).toThrow(/Incorrect PIN/)
     expect(app.status).toBe("submitted")
-    transitionApplication(store, vo, app.id, "start_verification", DEMO_PIN)
-    expect(() => runVerification(store, vo, app.id, "0000")).toThrow(/Incorrect PIN/)
+    transitionApplication(store, verifier, app.id, "start_verification", DEMO_PIN)
+    expect(() => runVerification(store, verifier, app.id, "0000")).toThrow(/Incorrect PIN/)
     expect(app.verification).toHaveLength(0)
     expect(app.identity.faceMatch).toBeNull()
-    runVerification(store, vo, app.id, DEMO_PIN)
+    runVerification(store, verifier, app.id, DEMO_PIN)
     expect(store.audit[0].metadata.pinConfirmed).toBe(true)
     // The BVN check also scores the selfie against the BVN photo.
     expect(app.identity.faceMatch).toBeGreaterThanOrEqual(60)
@@ -638,23 +650,23 @@ describe("discussion and rejection before approval", () => {
   })
 
   it("rejects during verification with a reason, a comment and the PIN", () => {
-    const vo = sessionFor("verification_officer")
+    const verifier = sessionFor("credit_manager")
     const app = store.applications.find((a) => a.status === "in_verification")!
     const input = {
       action: "reject" as const,
       reasonCode: "kyc_failed",
       comment: "ID card photo does not match the BVN record.",
     }
-    expect(() => reviewApplication(store, vo, app.id, input, "0000")).toThrow(/Incorrect PIN/)
-    expect(() => reviewApplication(store, vo, app.id, { ...input, reasonCode: "meets_policy" }, DEMO_PIN)).toThrow(
-      /reason/,
-    )
+    expect(() => reviewApplication(store, verifier, app.id, input, "0000")).toThrow(/Incorrect PIN/)
+    expect(() =>
+      reviewApplication(store, verifier, app.id, { ...input, reasonCode: "meets_policy" }, DEMO_PIN),
+    ).toThrow(/reason/)
     expect(() => reviewApplication(store, sessionOf(app.officerId), app.id, input, DEMO_PIN)).toThrow(/permission/)
-    reviewApplication(store, vo, app.id, input, DEMO_PIN)
+    reviewApplication(store, verifier, app.id, input, DEMO_PIN)
     expect(app.status).toBe("rejected")
     expect(app.messages.at(-1)).toMatchObject({ kind: "rejection", reasonCode: "kyc_failed", body: input.comment })
     expect(store.notifications[0]).toMatchObject({ userId: app.officerId, kind: "application_rejected" })
-    expect(() => reviewApplication(store, vo, app.id, input, DEMO_PIN)).toThrow(/approval decision/)
+    expect(() => reviewApplication(store, verifier, app.id, input, DEMO_PIN)).toThrow(/approval decision/)
   })
 
   it("returns an application in assessment to the officer", () => {
@@ -691,15 +703,15 @@ describe("who sees what", () => {
   })
 
   it("shows each team its own step, plus anything they already worked on", () => {
-    const vo = sessionFor("verification_officer")
+    const manager = sessionFor("credit_manager")
     const analyst = sessionFor("credit_analyst")
     const finance = sessionFor("finance_officer")
     for (const a of store.applications) {
-      if (a.status === "in_verification") expect(canSeeApplication(store, vo, a)).toBe(true)
+      if (a.status === "submitted" || a.status === "in_verification")
+        expect(canSeeApplication(store, manager, a)).toBe(true)
       if (a.status === "in_assessment") expect(canSeeApplication(store, analyst, a)).toBe(true)
       if (a.status === "offer_accepted") expect(canSeeApplication(store, finance, a)).toBe(true)
-      if (stageOf(a) === "head_of_credit" && !a.messages.some((m) => m.authorId === vo.user.id))
-        expect(canSeeApplication(store, vo, a)).toBe(false)
+      if (a.status === "submitted") expect(canSeeApplication(store, analyst, a)).toBe(false)
     }
     const decided = store.applications.find(
       (a) => a.status === "approved" && a.workflow?.decisions.some((d) => d.actorId === "u-cm-1"),
@@ -870,7 +882,7 @@ describe("who may change an application", () => {
       /with someone else/,
     )
     expect(() => adjustOfferTerms(store, sessionFor("credit_analyst"), app.id, input, DEMO_PIN)).toThrow()
-    adjustOfferTerms(store, sessionFor("verification_officer"), app.id, input, DEMO_PIN)
+    adjustOfferTerms(store, sessionFor("credit_manager"), app.id, input, DEMO_PIN)
     expect(app.offerTerms).toMatchObject({ amount: input.amount })
   })
 
@@ -945,12 +957,12 @@ describe("credit history", () => {
   })
 
   it("is pulled when the bureau checks run", () => {
-    const vo = sessionFor("verification_officer")
+    const verifier = sessionFor("credit_manager")
     const app = store.applications.find(
       (a) =>
         a.status === "in_verification" && !a.creditHistory && !a.verification.some((v) => v.kind.startsWith("bureau_")),
     )!
-    runVerification(store, vo, app.id, DEMO_PIN)
+    runVerification(store, verifier, app.id, DEMO_PIN)
     expect(app.creditHistory).not.toBeNull()
     expect(app.creditHistory!.facilities.length).toBeGreaterThan(0)
   })

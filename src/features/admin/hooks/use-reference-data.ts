@@ -9,10 +9,7 @@ import {
   fetchUsers,
   referenceKeys,
   saveRolePermissions,
-  updateProduct,
-  updateUserStatus,
 } from "../api/reference"
-import type { Product } from "../types"
 
 /** Branches, regions, agents and products. Rarely changes, so cached for the session. */
 export function useReferenceData() {
@@ -36,22 +33,5 @@ export function useSaveRolePermissions() {
       queryClient.setQueryData(referenceKeys.rolePermissions, data)
       void queryClient.invalidateQueries({ queryKey: ["auth", "session"] })
     },
-  })
-}
-
-export function useUpdateProduct() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Partial<Pick<Product, "active" | "monthlyRateBps">> }) =>
-      updateProduct(id, patch),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: referenceKeys.all, exact: true }),
-  })
-}
-
-export function useUpdateUserStatus() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "active" | "inactive" }) => updateUserStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: referenceKeys.users }),
   })
 }

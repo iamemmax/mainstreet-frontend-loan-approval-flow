@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
-import { ContinueApplication } from "@/features/applications/components/new-application/continue-application"
+import { EditLoanApplication } from "@/features/applications/components/loan-application/edit-loan-application"
 
-export const metadata: Metadata = { title: "Continue application" }
+export const metadata: Metadata = { title: "Edit application" }
 
-export default async function ContinueApplicationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  return <ContinueApplication id={id} />
+  return <EditLoanApplication id={id} />
 }

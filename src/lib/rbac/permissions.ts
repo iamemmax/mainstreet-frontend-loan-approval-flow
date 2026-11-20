@@ -21,11 +21,13 @@ export const PERMISSIONS = [
   "audit:view",
   "admin:users",
   "admin:branches",
+  "admin:sectors",
   "admin:products",
   "admin:workflow",
   "admin:templates",
   "admin:notifications",
   "admin:integrations",
+  "admin:activity",
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
@@ -52,8 +54,15 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "offer:send",
     "pii:reveal",
   ],
-  verification_officer: ["application:view", "verification:run", "verification:override", "pii:reveal"],
-  credit_manager: [...APPROVER_BASE, "assessment:edit", "offer:generate", "offer:send"],
+  // The credit manager also verifies submitted applications: there is no separate verification team.
+  credit_manager: [
+    ...APPROVER_BASE,
+    "verification:run",
+    "verification:override",
+    "assessment:edit",
+    "offer:generate",
+    "offer:send",
+  ],
   credit_analyst: [...APPROVER_BASE, "assessment:edit"],
   head_of_credit: [...APPROVER_BASE, "reports:export", "audit:view", "application:export"],
   final_approver: [...APPROVER_BASE, "reports:export", "audit:view"],
@@ -75,10 +84,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "audit:view",
     "admin:users",
     "admin:branches",
+    "admin:sectors",
     "admin:products",
     "admin:workflow",
     "admin:templates",
     "admin:notifications",
     "admin:integrations",
+    "admin:activity",
   ],
 }

@@ -2,34 +2,34 @@
 
 import { Check } from "lucide-react"
 import { FormCard } from "@/components/shared/form-card"
-import { useReferenceData } from "@/features/admin/hooks/use-reference-data"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useSession } from "@/features/auth/hooks/use-session"
+import { useAuth } from "@/features/auth/hooks/AuthContext"
+import { STAFF_ROLE_LABELS } from "@/features/api/schemas/users/users.schema"
+import type { CurrentUser } from "@/features/api/types/auth/auth.types"
+import { formatRelative } from "@/lib/format/date"
 import { initials } from "@/lib/format/name"
 import { PERMISSION_GROUPS, PERMISSION_LABELS } from "@/lib/rbac/labels"
 import { ROLE_LABELS } from "@/lib/rbac/roles"
 
+/** The account as the API holds it: name, email, role, branch and status. */
+function accountFacts(me: CurrentUser): [label: string, value: string][] {
+  return [
+    ["Full name", `${me.first_name} ${me.last_name}`.trim()],
+    ["Work email", me.email],
+    ["Role", STAFF_ROLE_LABELS[me.role]],
+    ["Branch", me.branch?.name ?? "None"],
+    ["Account status", me.is_active ? "Active" : "Disabled"],
+    ["Last sign-in", me.last_login ? formatRelative(me.last_login) : "This is your first"],
+  ]
+}
+
+/** Your details and what your role lets you do. */
 export function ProfileSection() {
   const { user, permissions } = useSession()
-  const { data: ref } = useReferenceData()
-  const branch = ref?.branches.find((b) => b.id === user.branchId)
-  const facts = [
-    ["Full name", user.name],
-    ["Work email", user.email],
-    [
-      "Staff ID",
-      <span key="id" className="font-mono">
-        {user.staffId}
-      </span>,
-    ],
-    ["Role", ROLE_LABELS[user.role]],
-    ["Branch", branch?.name ?? "—"],
-    [
-      "Account status",
-      <span key="s" className="capitalize">
-        {user.status}
-      </span>,
-    ],
-  ] as const
+  const {
+    authState: { user: me },
+  } = useAuth()
   const groups = PERMISSION_GROUPS.map((g) => ({
     ...g,
     items: permissions.filter((p) => new RegExp(`^(${g.prefix})`).test(p)),
@@ -43,12 +43,14 @@ export function ProfileSection() {
             {initials(user.name)}
           </span>
           <dl className="grid flex-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-            {facts.map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-[13px] text-muted-foreground">{label}</dt>
-                <dd className="mt-0.5 truncate text-[15px] font-medium">{value}</dd>
-              </div>
-            ))}
+            {!me && Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-11" />)}
+            {me &&
+              accountFacts(me)?.map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-[13px] text-muted-foreground">{label}</dt>
+                  <dd className="mt-0.5 truncate text-[15px] font-medium">{value}</dd>
+                </div>
+              ))}
           </dl>
         </div>
       </FormCard>

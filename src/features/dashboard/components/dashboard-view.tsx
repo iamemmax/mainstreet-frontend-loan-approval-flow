@@ -19,6 +19,7 @@ import { FigureRow } from "./figure-row"
 import { PerformanceFigures } from "./performance-figures"
 import { QueueCard } from "./queue-card"
 import { StageAgingCard } from "./stage-aging-card"
+import { MixCard } from "./mix-card"
 import { TeamCharts } from "./team-charts"
 import { VolumeCard } from "./volume-card"
 
@@ -29,7 +30,6 @@ function greeting(now: Date) {
 
 const DESCRIPTION: Record<DashboardFocus, string> = {
   origination: "Your applications, returns and offers at a glance.",
-  verification: "Applications waiting for identity, bureau and screening checks.",
   assessment: "Applications waiting for credit assessment and your decision.",
   approval: "Decisions waiting on you and how close they are to SLA.",
   finance: "Accepted loans to hand over for disbursement.",
@@ -46,13 +46,6 @@ const PRIMARY: Record<
     href: "/applications/new",
     icon: FilePlus,
     permission: "application:create",
-  },
-  verification: {
-    label: "Verification queue",
-    href: "/applications",
-    icon: FileText,
-    permission: "verification:run",
-    intent: { filters: { status: "submitted,in_verification" }, sort: "updatedAt", dir: "asc" },
   },
   assessment: {
     label: "Assessment queue",
@@ -120,17 +113,21 @@ export function DashboardView() {
             <AttentionCard alerts={data?.alerts} ctx={ctx} loading={isPending} />
           </div>
           {/* Managers have the volume and stage charts below instead. */}
-          {!ROLE_PROFILE[user.role].insights && <TeamCharts charts={data?.charts} loading={isPending} />}
+          {!ROLE_PROFILE[user.role].insights && (
+            <TeamCharts charts={data?.charts} mix={data?.mix} loading={isPending} />
+          )}
           {hasInsights && (
-            <div className="grid gap-4 lg:grid-cols-3">
+            // Volume, the stage times (when not already shown above) and the split, in one row.
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <VolumeCard
                 monthly={data?.insights?.monthly}
                 loading={isPending}
-                className={cn(hasQueue ? "lg:col-span-2" : "lg:col-span-3")}
+                className={cn(hasQueue ? "md:col-span-2 xl:col-span-1" : "xl:col-span-2")}
               />
               {hasQueue && (
                 <StageAgingCard insights={data?.insights} showTurnaround={focus !== "oversight"} loading={isPending} />
               )}
+              <MixCard mix={data?.mix} loading={isPending} />
             </div>
           )}
         </>

@@ -31,9 +31,11 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "audit:view": "View audit log",
   "admin:users": "Users & roles",
   "admin:branches": "Branches",
+  "admin:sectors": "Sectors & types of work",
   "admin:products": "Products",
   "admin:workflow": "Workflows",
   "admin:templates": "Templates",
   "admin:notifications": "Notifications",
   "admin:integrations": "Integrations",
+  "admin:activity": "Activity log",
 }

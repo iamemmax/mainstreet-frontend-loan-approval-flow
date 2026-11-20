@@ -265,46 +265,6 @@ function personalReport(
   const base = { kind: "personal" as const, focus, generatedAt: now.toISOString(), period }
   const pct = (part: number, whole: number) => (whole ? formatPercent(part / whole, 0) : "—")
 
-  if (focus === "verification") {
-    const verified = new Map<string, string>()
-    let rejected = 0
-    for (const e of store.audit) {
-      if (e.actorId !== me || !inPeriod(e.at)) continue
-      if (VERIFIED_ACTIONS.includes(e.action) && (!verified.has(e.entityId) || e.at > verified.get(e.entityId)!))
-        verified.set(e.entityId, e.at)
-      if (e.action === "application.rejected") rejected++
-    }
-    const apps = store.applications.filter((a) => verified.has(a.id))
-    const flagged = apps.filter((a) => a.verification.some((v) => v.status !== "passed")).length
-    const checks = apps.flatMap((a) => a.verification)
-    return {
-      ...base,
-      figures: [
-        { key: "verified", value: apps.length, note: "Verification completed by you" },
-        {
-          key: "verification_time",
-          value: median(apps.filter((a) => a.submittedAt).map((a) => days(a.submittedAt!, verified.get(a.id)!))),
-          note: "Median, submission to verified",
-        },
-        {
-          key: "checks_flagged",
-          value: flagged,
-          note: `${pct(flagged, apps.length)} of files had a failed or flagged check`,
-        },
-        { key: "rejected_at_verification", value: rejected, note: "Declined by you before assessment" },
-      ],
-      breakdown: {
-        title: "Check results",
-        description: "Every identity, bureau and screening check on the files you verified",
-        rows: [
-          { label: "Passed", count: checks.filter((c) => c.status === "passed").length, tone: "success" },
-          { label: "Needed review", count: checks.filter((c) => c.status === "review").length, tone: "warning" },
-          { label: "Failed", count: checks.filter((c) => c.status === "failed").length, tone: "danger" },
-        ],
-      },
-    }
-  }
-
   if (focus === "assessment") {
     const assessed = store.applications.filter(
       (a) => a.assessment?.updatedById === me && inPeriod(a.assessment.updatedAt),

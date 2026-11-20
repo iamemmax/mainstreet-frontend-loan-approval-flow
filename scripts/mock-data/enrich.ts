@@ -185,6 +185,14 @@ function verification(app: Application, rnd: Random): VerificationResult[] {
             }
       case "nin":
         return { kind, status: "passed", detail: "NIN is valid and matches the applicant", provider: "Prembly", at }
+      case "drivers_license":
+        return {
+          kind,
+          status: "passed",
+          detail: "The licence is valid and matches the applicant's name",
+          provider: "Prembly",
+          at,
+        }
       case "phone":
         return {
           kind,
@@ -413,9 +421,9 @@ const THREADS: [string, string][][] = [
     ["officer", "Yes, the salary lands in the GTBank account on the statement. HR letter is under Documents."],
   ],
   [
-    ["verification_officer", "BVN and NIN both match. Still waiting on the employer to confirm by email."],
+    ["credit_manager", "BVN and NIN both match. Still waiting on the employer to confirm by email."],
     ["officer", "I've called HR — they'll send the confirmation today."],
-    ["verification_officer", "Received, thanks. Completing verification now."],
+    ["credit_manager", "Received, thanks. Completing verification now."],
   ],
   [
     ["credit_manager", "Please make sure the guarantor form is signed and witnessed before this goes further."],
@@ -467,7 +475,7 @@ function withMessages(app: Application, index: number): Application {
     messages.splice(0, messages.length)
     messages.push({
       id: `${app.id}-msg-1`,
-      authorId: rnd.pick(byRole("verification_officer")).id,
+      authorId: rnd.pick(byRole("credit_manager")).id,
       body: REJECTION_NOTES[reasonCode],
       at: app.updatedAt,
       kind: "rejection",

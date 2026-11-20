@@ -4,39 +4,18 @@ import { delegationSchema } from "@/features/workflow/schemas/workflow"
 import { mockRequest } from "@/mocks/transport"
 import {
   cancelDelegation,
-  changePassword,
   changePin,
   createDelegation,
   delegateCandidates,
   notificationPrefs,
-  passwordStatus,
   saveNotificationPrefs,
 } from "@/mocks/handlers/settings"
-import {
-  changePasswordInputSchema,
-  changePinInputSchema,
-  newDelegationInputSchema,
-  notificationPrefsSchema,
-} from "../schemas"
-import type { ChangePasswordInput, ChangePinInput, NewDelegationInput, NotificationPrefs } from "../types"
+import { changePinInputSchema, newDelegationInputSchema, notificationPrefsSchema } from "../schemas"
+import type { ChangePinInput, NewDelegationInput, NotificationPrefs } from "../types"
 
 export const settingsKeys = {
   notificationPrefs: ["settings", "notification-prefs"] as const,
   delegateCandidates: ["settings", "delegate-candidates"] as const,
-  password: ["settings", "password"] as const,
-}
-
-const passwordStatusSchema = z.object({ changedAt: z.iso.datetime().nullable() })
-
-// Real backend: apiFetch("/me/password", { schema: passwordStatusSchema })
-export function fetchPasswordStatus() {
-  return mockRequest(passwordStatusSchema, ({ store, session }) => passwordStatus(store, session))
-}
-
-// Real backend: apiFetch("/me/password", { method: "PUT", body: input, schema: passwordStatusSchema })
-export function updatePassword(input: ChangePasswordInput) {
-  const body = changePasswordInputSchema.parse(input)
-  return mockRequest(passwordStatusSchema, ({ store, session }) => changePassword(store, session, body))
 }
 
 // Real backend: apiFetch("/me/pin", { method: "PUT", body: input })

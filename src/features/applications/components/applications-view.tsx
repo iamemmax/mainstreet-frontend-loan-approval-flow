@@ -89,7 +89,7 @@ export function ApplicationsView() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Applications"
+        title="Loan Applications"
         description={
           seesAll
             ? `${data ? formatCount(data.total) : "All"} Retail and SME applications across the pipeline.`

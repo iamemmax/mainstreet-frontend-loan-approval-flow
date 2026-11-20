@@ -1,5 +1,6 @@
 "use client"
 
+import { useAutoAnimate } from "@formkit/auto-animate/react"
 import {
   flexRender,
   getCoreRowModel,
@@ -87,6 +88,8 @@ export function DataTable<TData, S extends string>({
 }: DataTableProps<TData, S>) {
   const router = useRouter()
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  // Rows ease in and out as filters, searches and pages change them.
+  const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 200 })
 
   // Selection is per page; clear it whenever the page of data changes.
   useEffect(() => setRowSelection({}), [state.page, state.pageSize, state.sort, state.dir, total])
@@ -220,7 +223,7 @@ export function DataTable<TData, S extends string>({
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody className={cn("transition-opacity", isFetching && !showSkeleton && "opacity-60")}>
+            <TableBody ref={bodyRef} className={cn("transition-opacity", isFetching && !showSkeleton && "opacity-60")}>
               {showSkeleton ? (
                 Array.from({ length: Math.min(state.pageSize, 10) }, (_, i) => (
                   <TableRow key={i} className="hover:bg-transparent">

@@ -6,29 +6,15 @@ import {
   addDelegation,
   fetchDelegateCandidates,
   fetchNotificationPrefs,
-  fetchPasswordStatus,
   removeDelegation,
   settingsKeys,
   updateNotificationPrefs,
-  updatePassword,
   updatePin,
 } from "../api/settings"
-import type { ChangePasswordInput, ChangePinInput, NewDelegationInput, NotificationPrefs } from "../types"
+import type { ChangePinInput, NewDelegationInput, NotificationPrefs } from "../types"
 
 export function useChangePin() {
   return useMutation({ mutationFn: (input: ChangePinInput) => updatePin(input) })
-}
-
-export function usePasswordStatus() {
-  return useQuery({ queryKey: settingsKeys.password, queryFn: fetchPasswordStatus })
-}
-
-export function useChangePassword() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: ChangePasswordInput) => updatePassword(input),
-    onSuccess: (status) => queryClient.setQueryData(settingsKeys.password, status),
-  })
 }
 
 export function useNotificationPrefs() {

@@ -17,11 +17,12 @@ const EMPTY = { currentPin: "", newPin: "", confirmPin: "" }
 
 export function SecuritySection() {
   const [values, setValues] = useState(EMPTY)
-  const change = useChangePin()
-  const signOut = useSignOut()
+  const { mutate: changePin, isPending, error: changePinError, reset: resetChangePin } = useChangePin()
+  const { mutate: signOut } = useSignOut()
   const { currentPin, newPin, confirmPin } = values
   // A wrong current PIN is shown here; anything else opens the error modal.
-  const wrongPin = isApiError(change.error) && change.error.code === "invalid_pin" ? errorMessage(change.error) : null
+  const wrongPin =
+    isApiError(changePinError) && changePinError.code === "invalid_pin" ? errorMessage(changePinError) : null
 
   const rules = [
     { ok: newPin.length === 4, label: "4 digits" },
@@ -32,7 +33,7 @@ export function SecuritySection() {
   const ready = currentPin.length === 4 && rules.every((r) => r.ok)
 
   const set = (key: keyof typeof EMPTY) => (v: string) => {
-    if (change.error) change.reset()
+    if (changePinError) resetChangePin()
     setValues((s) => ({ ...s, [key]: v }))
   }
 
@@ -44,9 +45,9 @@ export function SecuritySection() {
         description="Your PIN confirms approvals and every action that changes an application."
         footer={
           <Button
-            disabled={!ready || change.isPending}
+            disabled={!ready || isPending}
             onClick={() =>
-              change.mutate(values, {
+              changePin(values, {
                 onSuccess: () => {
                   setValues(EMPTY)
                   toast.success("PIN changed. Use your new PIN from now on.")
@@ -55,7 +56,7 @@ export function SecuritySection() {
               })
             }
           >
-            {change.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {isPending && <Loader2 className="animate-spin" aria-hidden />}
             Change PIN
           </Button>
         }
@@ -75,7 +76,7 @@ export function SecuritySection() {
                   value={values[key]}
                   onChange={set(key)}
                   invalid={key === "currentPin" && !!wrongPin}
-                  disabled={change.isPending}
+                  disabled={isPending}
                   aria-label={label}
                 />
                 {key === "currentPin" && wrongPin && (
@@ -119,7 +120,7 @@ export function SecuritySection() {
         title="This device"
         description="You're signed in here. Sign out when you're done on a shared computer."
         action={
-          <Button variant="outline" onClick={() => signOut.mutate()}>
+          <Button variant="outline" onClick={() => signOut()}>
             <LogOut aria-hidden /> Sign out
           </Button>
         }

@@ -38,7 +38,7 @@ function ActivityTooltip({ active, payload, unit }: Partial<TooltipContentProps<
 export function ActivityChart({ data, unit }: { data: ActivityPoint[]; unit: string }) {
   return (
     <div
-      className="h-56 w-full"
+      className="h-56 w-full lg:h-full lg:min-h-56 lg:flex-1"
       role="img"
       aria-label={data.map((point) => `${point.label}: ${formatCount(point.count)} ${unit}`).join(", ")}
     >

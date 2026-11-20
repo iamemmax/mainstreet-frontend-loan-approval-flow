@@ -66,7 +66,7 @@ export function useFetchAccount() {
 
 /** Sends an SME's statements for analysis. Nothing is saved, so nothing needs refetching. The step shows its own errors. */
 export function useAnalyseStatements() {
-  return useMutation({ mutationFn: submitStatementsForAnalysis, meta: { inlineErrors: true } })
+  return useMutation({ mutationFn: submitStatementsForAnalysis, meta: { handlesOwnErrors: true } })
 }
 
 /** Looks a BVN up straight away, e.g. as the last digit is typed. Register entries rarely change. */
@@ -173,7 +173,7 @@ export function useAnswerOffer(token: string) {
   return useMutation({
     mutationFn: (accept: boolean) => answerOffer(token, accept),
     // The customer page shows its own message; the staff error modal isn't for customers.
-    meta: { inlineErrors: true },
+    meta: { handlesOwnErrors: true },
     onSuccess: (view) => queryClient.setQueryData(applicationKeys.offer(token), view),
   })
 }

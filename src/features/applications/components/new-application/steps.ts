@@ -18,7 +18,7 @@ export function stepsFor(segment: "retail" | "sme") {
   )
 }
 
-const LOAN_FIELDS: Field[] = ["segment", "productId", "amount", "tenor", "purpose", "branchId"]
+const LOAN_FIELDS: Field[] = ["segment", "productId", "amount", "tenor", "purpose"]
 const CONTACT_FIELDS: Field[] = ["phone", "email", "address", "state"]
 
 /** The form fields checked before leaving each step. A list's name checks every item in it. */

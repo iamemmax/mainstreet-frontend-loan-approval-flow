@@ -167,7 +167,7 @@ export function ApplicationDetail({ id }: { id: string }) {
 
             {tab === "verification" && <VerificationTab app={app} />}
 
-            {tab === "credit" && <CreditHistoryTab app={app} />}
+            {tab === "credit" && <CreditHistoryTab history={app.creditHistory} />}
 
             {tab === "assessment" &&
               (product ? (

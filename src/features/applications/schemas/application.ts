@@ -218,6 +218,7 @@ export const collateralSchema = z.object({
 export const VERIFICATION_CHECKS = [
   "bvn",
   "nin",
+  "drivers_license",
   "phone",
   "cac",
   "employer",

@@ -20,7 +20,7 @@ import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
-import type { Application, CreditFacility } from "../../../types"
+import type { CreditFacility, CreditHistory } from "../../../types"
 import {
   BUREAU_LABELS,
   FACILITY_STATUS,
@@ -38,9 +38,8 @@ const LENDER_ICON: Record<CreditFacility["lenderType"], { icon: LucideIcon; tile
 }
 
 /** What the borrower already owes elsewhere, and how they've paid it: from the credit bureaus. */
-export function CreditHistoryTab({ app }: { app: Application }) {
+export function CreditHistoryTab({ history }: { history: CreditHistory | null }) {
   const [view, setView] = useState<"active" | "closed">("active")
-  const history = app.creditHistory
   if (!history) {
     return (
       <Card>

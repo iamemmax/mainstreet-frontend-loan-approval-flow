@@ -47,7 +47,7 @@ This offer is valid until {{offer.expires_on}}. To accept, follow the secure lin
 
 Yours faithfully,
 {{officer.name}}
-{{branch.name}} Branch, ${BRAND.bankName}`,
+{{branch.name}} Branch, ${BRAND.bank_name}`,
   },
   {
     id: "loan-agreement",
@@ -55,7 +55,7 @@ Yours faithfully,
     kind: "Retail & SME",
     body: `LOAN AGREEMENT — {{application.reference}}
 
-This agreement is between ${BRAND.bankLegalName} ("the Lender") and {{customer.name}} ("the Borrower").
+This agreement is between ${BRAND.bank_legal_name} ("the Lender") and {{customer.name}} ("the Borrower").
 
 1. Principal: {{loan.amount}}
 2. Tenor: {{loan.tenor}}
@@ -69,7 +69,7 @@ This agreement is between ${BRAND.bankLegalName} ("the Lender") and {{customer.n
     kind: "Retail & SME",
     body: `Dear {{customer.name}},
 
-Thank you for applying to ${BRAND.bankShortName} (reference {{application.reference}}). After careful review, we are unable to approve your application at this time.
+Thank you for applying to ${BRAND.bank_short_name} (reference {{application.reference}}). After careful review, we are unable to approve your application at this time.
 
 You may reapply after 90 days. For questions, contact {{officer.name}} at our {{branch.name}} branch.`,
   },

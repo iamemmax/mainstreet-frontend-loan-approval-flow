@@ -14,17 +14,23 @@ interface FilterBarProps {
   actions?: ReactNode
   /** Shares the first row with the search box, e.g. quick-view tabs; the filter chips then get their own row. */
   leading?: ReactNode
+  /**
+   * One row for a short toolbar: `leading` on the left, the filter chips and search together on the right. Use it
+   * when there are only a few filters, so the second row isn't mostly empty.
+   */
+  inline?: boolean
   className?: string
 }
 
 /** Search plus filter chips. Sits at the top of a table card (see DataTable `toolbar`). */
-export function FilterBar({ defs, state, actions, leading, className }: FilterBarProps) {
+export function FilterBar({ defs, state, actions, leading, inline, className }: FilterBarProps) {
   const search = defs.find((d) => d.type === "search")
   const filters = defs.filter((d) => d.type !== "search")
   const active = filters.flatMap(keysOf).filter((k) => state.values[k] !== null).length
 
+  // Inline, the chips stay together on one line and the toolbar wraps around them instead.
   const chips = (
-    <div className="flex flex-1 flex-wrap items-center gap-2">
+    <div className={cn("flex items-center gap-2", inline ? "shrink-0 flex-wrap sm:flex-nowrap" : "flex-1 flex-wrap")}>
       {filters.map((def) => {
         switch (def.type) {
           case "faceted":
@@ -48,6 +54,20 @@ export function FilterBar({ defs, state, actions, leading, className }: FilterBa
       )}
     </div>
   )
+
+  if (inline) {
+    // One row that wraps: without room, the filters and search move under the quick views and fill that line.
+    return (
+      <div className={cn("flex flex-wrap items-center gap-3", className)} role="search">
+        {leading && <div className="max-w-full min-w-0">{leading}</div>}
+        <div className="flex w-full grow flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-between">
+          {chips}
+          {search && <SearchFilter def={search} state={state} className="sm:w-72 xl:w-72" />}
+          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        </div>
+      </div>
+    )
+  }
 
   if (leading) {
     return (

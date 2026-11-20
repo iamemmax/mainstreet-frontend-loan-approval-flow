@@ -1,3 +1,4 @@
 allowBuilds:
   unrs-resolver: true
   "@parcel/watcher": true
+  esbuild: set this to true or false

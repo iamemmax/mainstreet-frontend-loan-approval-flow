@@ -37,7 +37,7 @@ export function OfferView({ token }: { token: string }) {
       <header className="border-b bg-background">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-3 px-4">
           <BrandMark />
-          <span className="text-sm font-semibold">{BRAND.bankName}</span>
+          <span className="text-sm font-semibold">{BRAND.bank_name}</span>
           <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5" aria-hidden /> Secure offer
           </span>
@@ -120,7 +120,7 @@ export function OfferView({ token }: { token: string }) {
                   <div className="flex items-start gap-3">
                     <Checkbox id="agree" checked={agreed} onCheckedChange={(v) => setAgreed(!!v)} className="mt-0.5" />
                     <Label htmlFor="agree" className="text-sm leading-relaxed font-normal">
-                      I have read the offer letter and loan agreement, and I authorise {BRAND.bankShortName} to set up
+                      I have read the offer letter and loan agreement, and I authorise {BRAND.bank_short_name} to set up
                       monthly direct debits for the repayments above.
                     </Label>
                   </div>
@@ -142,7 +142,7 @@ export function OfferView({ token }: { token: string }) {
               </Card>
             )}
             <p className="text-center text-xs text-muted-foreground">
-              {BRAND.bankName} is licensed by the Central Bank of Nigeria. Never share your PIN or OTP with anyone.
+              {BRAND.bank_name} is licensed by the Central Bank of Nigeria. Never share your PIN or OTP with anyone.
             </p>
           </>
         )}

@@ -1,9 +1,8 @@
 "use client"
 
-import { NewApplicationForm } from "@/features/applications/components/new-application/new-application-form"
-import { useSession } from "@/features/auth/hooks/use-session"
+import { LoanApplicationForm } from "@/features/applications/components/loan-application/loan-application-form"
 
+/** The new application page: booked with the loans API. */
 export function StaffNewApplication() {
-  const { user } = useSession()
-  return <NewApplicationForm defaultBranchId={user.branchId} />
+  return <LoanApplicationForm />
 }

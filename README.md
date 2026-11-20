@@ -20,11 +20,11 @@ pnpm dev            # http://localhost:3000
 | `pnpm lint`                    | ESLint                                                        |
 | `pnpm mock:generate`           | Regenerates `src/mocks/data/*.json` from `scripts/mock-data/` |
 
-Optional settings are listed in `.env.example`. Copy it to `.env.local` to change them.
+Settings are listed in `.env.example`. Copy it to `.env.local` and set `NEXT_PUBLIC_MAINSTREET_API_BASE_URL` to the Loan Approval API (for example `http://localhost:8000`); the API must allow this app's origin (CORS).
 
 ## Demo
 
-Sign in at `/login`: choose a staff account, then enter its password (**Mainstreet@2026** for every demo account until changed in Settings). Every action that changes an application — approval decisions, running checks, saving the assessment, submitting, sending or re-sending an offer, handing over to finance — is confirmed with the user's PIN: **1234** for all demo users (three wrong tries lock the PIN for 15 minutes). Everyone lands on the **Dashboard**; navigation and actions change with the role.
+Sign in at `/login` with a staff account on the Loan Approval API (work email and password). Someone still on the default password they were given is taken to Settings to change it first. Users, Loan products, the Activity log, sign-in and password changes use the API; the other screens still run on stand-in data, acting as a stand-in user with the same role. Every action that changes an application — approval decisions, running checks, saving the assessment, submitting, sending or re-sending an offer, handing over to finance — is confirmed with the user's PIN: **1234** for all demo users (three wrong tries lock the PIN for 15 minutes). Everyone lands on the **Dashboard**; navigation and actions change with the role.
 
 **Current account numbers** for the Applicant step of a new application (the details fill in from the account):
 

@@ -20,5 +20,3 @@ export const sessionSchema = z.object({
   user: userSchema,
   permissions: z.array(permissionSchema),
 })
-
-export const loginInputSchema = z.object({ userId: z.string().min(1) })

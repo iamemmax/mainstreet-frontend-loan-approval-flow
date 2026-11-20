@@ -1,7 +1,7 @@
 import type { Application, ApplicationStatus } from "@/features/applications/types"
 import type { DashboardSummary } from "@/features/dashboard/schemas/dashboard"
 import type { DashboardFocus } from "@/lib/rbac/profiles"
-import { auditIndex, HANDOVER_ACTIONS, VERIFIED_ACTIONS } from "../timeline"
+import { auditIndex, HANDOVER_ACTIONS } from "../timeline"
 import { daysAtStep, type DashboardContext, withStatus } from "./context"
 import { monthlyVolume } from "./insights"
 
@@ -44,16 +44,6 @@ export function buildCharts(ctx: DashboardContext, focus: DashboardFocus): Chart
           description: "Every application you own, by its step now",
           rows: officerStages(ctx.mine),
         },
-      }
-    case "verification":
-      return {
-        activity: {
-          title: "Files verified",
-          description: "Verification completed each month, last 6 months",
-          unit: "files",
-          months: monthlyVolume(ctx.apps, ctx.now, (app) => latest(app.id, VERIFIED_ACTIONS)),
-        },
-        breakdown: queueAge(ctx, "How long the queue has waited", ["submitted", "in_verification"]),
       }
     case "assessment":
       return {

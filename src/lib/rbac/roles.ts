@@ -2,7 +2,6 @@ import { z } from "zod"
 
 export const ROLES = [
   "relationship_officer",
-  "verification_officer",
   "credit_manager",
   "credit_analyst",
   "head_of_credit",
@@ -17,7 +16,6 @@ export type Role = z.infer<typeof roleSchema>
 
 export const ROLE_LABELS: Record<Role, string> = {
   relationship_officer: "Relationship Officer",
-  verification_officer: "Verification Officer",
   credit_manager: "Credit Manager",
   credit_analyst: "Credit Analyst",
   head_of_credit: "Head of Credit",

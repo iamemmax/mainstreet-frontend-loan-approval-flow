@@ -8,7 +8,6 @@ import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { useReferenceData } from "@/features/admin/hooks/use-reference-data"
 import { formatNaira, nairaToKobo } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
 import { useCreateApplication, useCustomerAccount, useSaveDraft } from "../../hooks/use-applications"
@@ -26,8 +25,18 @@ import { ReviewStep } from "./review-step"
 import { formSchema, type FormValues } from "./schema"
 import { StatementsStep } from "./statements-step"
 import { StepProgress, StepRail } from "./step-rail"
-import { APPLICANT_STEP, COLLATERAL_STEP, DOCUMENTS_STEP, INCOME_STEP, PARTIES_STEP, STEP_FIELDS, STEPS } from "./steps"
+import {
+  APPLICANT_STEP,
+  COLLATERAL_STEP,
+  DOCUMENTS_STEP,
+  INCOME_STEP,
+  PARTIES_STEP,
+  STEP_FIELDS,
+  STEPS,
+  stepsFor,
+} from "./steps"
 import { toInput } from "./to-input"
+import { useIntakeProducts } from "./use-intake-products"
 
 interface NewApplicationFormProps {
   defaultBranchId?: string
@@ -81,7 +90,6 @@ function missingParts(values: FormValues): string[] {
 /** The intake wizard, for a new application or to finish a saved draft. */
 export function NewApplicationForm({ defaultBranchId = "", draft }: NewApplicationFormProps) {
   const router = useRouter()
-  const { data: ref } = useReferenceData()
   const create = useCreateApplication()
   const update = useSaveDraft(draft?.id ?? "")
   const save = draft ? update : create
@@ -98,7 +106,8 @@ export function NewApplicationForm({ defaultBranchId = "", draft }: NewApplicati
     defaultValues: draft ? formValuesFrom(draft) : blankValues(defaultBranchId),
   })
   const segment = form.watch("segment")
-  const product = ref?.products.find((p) => p.id === form.watch("productId"))
+  const { products } = useIntakeProducts(segment)
+  const product = products.find((p) => p.id === form.watch("productId"))
   const accountNumber = form.watch("accountNumber") ?? ""
   const account = useCustomerAccount(accountNumber)
   // Until the applicant details come from a matching account, the later steps stay locked.
@@ -190,10 +199,10 @@ export function NewApplicationForm({ defaultBranchId = "", draft }: NewApplicati
       <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         <div className="lg:min-h-0">
           <div className="hidden h-full lg:block">
-            <StepRail segment={segment} step={step} furthest={reachable} onStep={goTo} className="h-full" />
+            <StepRail steps={stepsFor(segment)} step={step} furthest={reachable} onStep={goTo} className="h-full" />
           </div>
           <div className="lg:hidden">
-            <StepProgress segment={segment} step={step} />
+            <StepProgress steps={stepsFor(segment)} step={step} />
           </div>
         </div>
         <FormProvider {...form}>
@@ -202,10 +211,13 @@ export function NewApplicationForm({ defaultBranchId = "", draft }: NewApplicati
             noValidate
             className="flex min-w-0 flex-col gap-5 lg:min-h-0"
           >
-            {/* The only part that scrolls. A 1px inset keeps card borders and focus rings from being clipped. */}
+            {/*
+              The only part that scrolls. A 1px inset keeps card borders and focus rings from being clipped.
+              `relative` keeps hidden helpers (e.g. a dropdown's native <select>) inside, so the page never scrolls.
+            */}
             <div
               ref={scroller}
-              className="-m-1 p-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin]"
+              className="relative -m-1 p-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin]"
             >
               <div
                 key={step}

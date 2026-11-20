@@ -2,61 +2,49 @@
 
 import { useState } from "react"
 import { takeIntent } from "@/lib/navigation/intent"
-import { cn } from "@/lib/utils"
-import type { User } from "../../types"
-import { AccountStep } from "./account-step"
-import { PasswordStep } from "./password-step"
+import { signOut } from "../../api/session"
+import type { PasswordChangeRequired } from "../../hooks/use-auth-actions"
+import { NewPasswordForm } from "./new-password-form"
+import { SignInForm } from "./sign-in-form"
 
-const STEPS = [
-  { id: "account", title: "Sign in", description: "Choose your staff account to continue." },
-  { id: "password", title: "Enter your password", description: "Your sign-in password for this account." },
-] as const
-
-type Step = (typeof STEPS)[number]["id"]
-
-/** Account, then password. The server checks the password before a session starts. */
+/**
+ * The sign-in page's content: email and password, then, for someone still on their default password, a new
+ * password before they're let in. Returns to the page that sent you here, if any, once signed in.
+ */
 export function SignInFlow() {
   const [next] = useState(() => takeIntent("afterSignIn"))
+  const [passwordStep, setPasswordStep] = useState<PasswordChangeRequired | null>(null)
   // Only accept in-app paths, never an absolute URL.
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : undefined
-  const [step, setStep] = useState<Step>("account")
-  const [user, setUser] = useState<User | null>(null)
-  const index = STEPS.findIndex((s) => s.id === step)
-  const current = STEPS[index]
 
-  const restart = () => setStep("account")
+  const backToSignIn = () => {
+    // Drop the held-back sign-in's token, so nothing is sent as them.
+    void signOut()
+    setPasswordStep(null)
+  }
+
+  if (passwordStep) {
+    return (
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-semibold tracking-tight">Choose a new password</h2>
+          <p className="text-sm text-muted-foreground">
+            Hi {passwordStep.pending.user.first_name}, replace the password you were given with one only you know.
+            You&apos;ll be signed in straight after.
+          </p>
+        </div>
+        <NewPasswordForm step={passwordStep} next={safeNext} onCancel={backToSignIn} />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <div className="flex items-center gap-1.5" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
-          {STEPS.map((s, i) => (
-            <span
-              key={s.id}
-              className={cn(
-                "h-1 rounded-full transition-all duration-500",
-                i <= index ? "w-8 bg-primary" : "w-4 bg-muted",
-              )}
-            />
-          ))}
-        </div>
-        <div key={current.id} className="space-y-1 duration-300 animate-in fade-in">
-          <h2 className="text-2xl font-semibold tracking-tight">{current.title}</h2>
-          <p className="text-sm text-muted-foreground">{current.description}</p>
-        </div>
+      <div className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
+        <p className="text-sm text-muted-foreground">Use your work email and the password you were given.</p>
       </div>
-
-      <div key={step} className="duration-300 ease-out animate-in fade-in slide-in-from-right-4">
-        {step === "account" && (
-          <AccountStep
-            onSelect={(u) => {
-              setUser(u)
-              setStep("password")
-            }}
-          />
-        )}
-        {step === "password" && user && <PasswordStep user={user} next={safeNext} onBack={restart} />}
-      </div>
+      <SignInForm next={safeNext} onPasswordChangeRequired={setPasswordStep} />
     </div>
   )
 }

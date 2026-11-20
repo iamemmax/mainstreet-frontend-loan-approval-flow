@@ -4,8 +4,7 @@ import { permissionSchema, userSchema } from "@/features/auth/schemas/user"
 import { ApiError } from "@/lib/api/errors"
 import { roleSchema, type Role } from "@/lib/rbac/roles"
 import type { Permission } from "@/lib/rbac/permissions"
-import { productSchema, referenceDataSchema } from "../schemas/reference"
-import type { Product } from "../types"
+import { referenceDataSchema } from "../schemas/reference"
 
 export const referenceKeys = {
   all: ["reference"] as const,
@@ -38,34 +37,6 @@ export function saveRolePermissions(role: Role, permissions: Permission[]) {
       }
       store.rolePermissions[role] = [...permissions]
       return store.rolePermissions
-    },
-    { permission: "admin:users" },
-  )
-}
-
-// Real backend: apiFetch(`/admin/products/${id}`, { method: "PATCH", body: patch, schema: productSchema })
-export function updateProduct(id: string, patch: Partial<Pick<Product, "active" | "monthlyRateBps">>) {
-  return mockRequest(
-    productSchema,
-    ({ store }) => {
-      const product = store.reference.products.find((p) => p.id === id)
-      if (!product) throw new ApiError(404, "not_found", "Product not found")
-      Object.assign(product, patch)
-      return product
-    },
-    { permission: "admin:products" },
-  )
-}
-
-export function updateUserStatus(id: string, status: "active" | "inactive") {
-  return mockRequest(
-    userSchema,
-    ({ store, session }) => {
-      const user = store.users.find((u) => u.id === id)
-      if (!user) throw new ApiError(404, "not_found", "User not found")
-      if (user.id === session.user.id) throw new ApiError(422, "self", "You cannot deactivate your own account")
-      user.status = status
-      return user
     },
     { permission: "admin:users" },
   )

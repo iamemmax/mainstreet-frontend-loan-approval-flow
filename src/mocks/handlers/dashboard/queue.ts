@@ -50,7 +50,8 @@ function nextActionFor(ctx: DashboardContext, app: Application): QueueAction | n
     if (isOfferExpiringSoon(ctx, app) && can("offer:send")) return "chase_offer"
   }
 
-  if (role === "verification_officer" && can("verification:run")) {
+  // Whoever owns the verification step (the credit manager) starts, checks and completes verification.
+  if (ROLE_PROFILE[role].owns.includes("in_verification") && can("verification:run")) {
     if (app.status === "submitted") return "start_verification"
     if (app.status === "in_verification") {
       return allChecksRun(app) ? "complete_verification" : "run_checks"
