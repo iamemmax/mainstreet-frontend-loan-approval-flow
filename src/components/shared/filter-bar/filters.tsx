@@ -23,7 +23,16 @@ import { DateRangePicker } from "../date-range-picker"
 import { FilterChip } from "../filter-chip"
 import type { FilterDef, FilterState } from "./state"
 
-export function SearchFilter({ def, state }: { def: Extract<FilterDef, { type: "search" }>; state: FilterState }) {
+export function SearchFilter({
+  def,
+  state,
+  className,
+}: {
+  def: Extract<FilterDef, { type: "search" }>
+  state: FilterState
+  /** Overrides the default width (full, then 20rem on wide screens). */
+  className?: string
+}) {
   const urlValue = state.str(def.key) ?? ""
   const [text, setText] = useState(urlValue)
   const debounced = useDebouncedValue(text, 300)
@@ -51,7 +60,7 @@ export function SearchFilter({ def, state }: { def: Extract<FilterDef, { type: "
   }, [])
 
   return (
-    <div className="relative w-full xl:w-80">
+    <div className={cn("relative w-full xl:w-80", className)}>
       <Search
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden

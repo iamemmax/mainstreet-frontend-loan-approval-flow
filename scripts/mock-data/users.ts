@@ -26,8 +26,6 @@ export const USERS: User[] = [
   u("u-ro-5", "ML-0451", "Efe Omoregie", "relationship_officer", "b-bnc"),
   u("u-ro-6", "ML-0460", "Kelechi Amadi", "relationship_officer", "b-phc"),
   u("u-ro-7", "ML-0466", "Temitope Ajayi", "relationship_officer", "b-ibd"),
-  u("u-vo-1", "ML-0302", "Bisola Adeyemi", "verification_officer", "b-lis"),
-  u("u-vo-2", "ML-0309", "Usman Garba", "verification_officer", "b-wse"),
   u("u-cm-1", "ML-0215", "Ngozi Okafor", "credit_manager", "b-lis"),
   u("u-cm-2", "ML-0221", "Ibrahim Bello", "credit_manager", "b-wse"),
   u("u-an-1", "ML-0240", "Yetunde Ogunleye", "credit_analyst", "b-lis"),

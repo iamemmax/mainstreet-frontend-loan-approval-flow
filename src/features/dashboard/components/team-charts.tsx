@@ -6,7 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { BarList } from "@/features/reports/components/bar-list"
 import { formatCount } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
-import type { DashboardSummary } from "../schemas/dashboard"
+import type { DashboardMix, DashboardSummary } from "../schemas/dashboard"
+import { MixCard } from "./mix-card"
 
 // Charts load on demand, so the rest of the dashboard isn't held up by the chart library.
 const ActivityChart = dynamic(() => import("./activity-chart").then((m) => m.ActivityChart), {
@@ -16,13 +17,22 @@ const ActivityChart = dynamic(() => import("./activity-chart").then((m) => m.Act
 
 type Charts = NonNullable<DashboardSummary["charts"]>
 
-/** The team's two charts side by side: what it got through each month, and where its work stands now. */
-export function TeamCharts({ charts, loading }: { charts?: Charts | null; loading: boolean }) {
+/** The team's three charts in one row: what it got through each month, where its work stands now, and how it splits. */
+export function TeamCharts({
+  charts,
+  mix,
+  loading,
+}: {
+  charts?: Charts | null
+  mix?: DashboardMix | null
+  loading: boolean
+}) {
   if (!loading && !charts) return null
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <ActivityCard activity={charts?.activity} loading={loading} className="lg:col-span-2" />
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ActivityCard activity={charts?.activity} loading={loading} className="md:col-span-2 xl:col-span-1" />
       <BreakdownCard breakdown={charts?.breakdown} loading={loading} />
+      <MixCard mix={mix} loading={loading} />
     </div>
   )
 }
@@ -53,9 +63,10 @@ function ActivityCard({
           )}
         </CardAction>
       </CardHeader>
-      <CardContent>
+      {/* The chart fills the row, which is as tall as the longest card beside it. */}
+      <CardContent className="flex min-h-56 flex-1 flex-col">
         {loading || !activity ? (
-          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-full min-h-56 w-full" />
         ) : (
           <ActivityChart data={activity.months} unit={activity.unit} />
         )}

@@ -2,18 +2,11 @@ import type { ApplicationStatus } from "@/features/applications/schemas/status"
 import type { Role } from "./roles"
 
 /** Which team's dashboard a role gets. */
-export const DASHBOARD_FOCUS = [
-  "origination",
-  "verification",
-  "assessment",
-  "approval",
-  "finance",
-  "oversight",
-] as const
+export const DASHBOARD_FOCUS = ["origination", "assessment", "approval", "finance", "oversight"] as const
 export type DashboardFocus = (typeof DASHBOARD_FOCUS)[number]
 
 /** Dashboard focuses whose report is "My performance". */
-export const PERSONAL_FOCUS = ["origination", "verification", "assessment"] as const
+export const PERSONAL_FOCUS = ["origination", "assessment"] as const
 export type PersonalFocus = (typeof PERSONAL_FOCUS)[number]
 
 export type ReportKind = "management" | "personal" | "finance"
@@ -42,14 +35,6 @@ export const ROLE_PROFILE: Record<Role, RoleProfile> = {
     performanceOnDashboard: true,
     seesVerification: false,
   },
-  verification_officer: {
-    dashboard: "verification",
-    report: "personal",
-    owns: ["submitted", "in_verification"],
-    insights: false,
-    performanceOnDashboard: true,
-    seesVerification: true,
-  },
   credit_analyst: {
     dashboard: "assessment",
     report: "personal",
@@ -61,7 +46,8 @@ export const ROLE_PROFILE: Record<Role, RoleProfile> = {
   credit_manager: {
     dashboard: "approval",
     report: "management",
-    owns: [],
+    // Verification is part of the credit manager's job: submitted files land on their desk.
+    owns: ["submitted", "in_verification"],
     insights: true,
     performanceOnDashboard: false,
     seesVerification: true,

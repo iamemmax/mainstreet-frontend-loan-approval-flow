@@ -35,7 +35,7 @@ function VolumeTooltip({ active, payload }: Partial<TooltipContentProps<number, 
 export function VolumeChart({ data }: { data: MonthPoint[] }) {
   return (
     <div
-      className="h-64 w-full"
+      className="h-64 w-full lg:h-full lg:min-h-64 lg:flex-1"
       role="img"
       aria-label={data.map((d) => `${d.label}: ${formatNaira(d.value, "compact")}`).join(", ")}
     >

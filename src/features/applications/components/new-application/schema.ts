@@ -16,7 +16,8 @@ export const formSchema = z
     amount: money,
     tenor: z.string().regex(/^\d+$/, "Enter the tenor in months"),
     purpose: z.string().trim().min(3, "Describe what the loan is for"),
-    branchId: z.string().min(1, "Choose a branch"),
+    /** Not shown: the capturing officer's branch, or the draft's. */
+    branchId: z.string(),
     accountNumber: digits(10, "Account number"),
     phone: z.string().regex(/^(\+234|0)[789]\d{9}$/, "Enter a Nigerian mobile number"),
     email: z.email("Enter a valid email"),

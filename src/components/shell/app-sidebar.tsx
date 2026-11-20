@@ -44,13 +44,13 @@ export function AppSidebar() {
         <Link
           href="/"
           className="flex items-center gap-3.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-          aria-label={`${BRAND.bankShortName} ${BRAND.productName} home`}
+          aria-label={`${BRAND.bank_short_name} ${BRAND.product_name} home`}
         >
           <BrandMark />
           <span className="grid leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold tracking-tight text-white">{BRAND.bankShortName}</span>
+            <span className="truncate text-sm font-semibold tracking-tight text-white">{BRAND.bank_short_name}</span>
             <span className="truncate text-[11px] font-medium tracking-wide text-sidebar-foreground/60 uppercase">
-              {BRAND.productName}
+              {BRAND.product_name}
             </span>
           </span>
         </Link>

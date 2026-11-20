@@ -8,21 +8,22 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useReferenceData } from "@/features/admin/hooks/use-reference-data"
 import { useSession } from "@/features/auth/hooks/use-session"
-import { formatNaira } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
 import { useCustomerAccount } from "../../hooks/use-applications"
 import { AccountLookup, accountReady } from "./account-lookup"
 import { BusinessProfileFields, SectorFields } from "./business-fields"
 import { ContactFields, Section, SelectField, TextField } from "./fields"
 import type { FormValues } from "./schema"
+import { amountHint, tenorHint } from "./range-hints"
+import { useIntakeProducts } from "./use-intake-products"
 
-/** Step 1: segment, product, amount, tenor, branch and purpose. */
+/** Step 1: segment, product, amount, tenor and purpose. The branch is the officer's own. */
 export function LoanStep() {
   const form = useFormContext<FormValues>()
-  const { data: ref } = useReferenceData()
   const { user } = useSession()
   const segment = form.watch("segment")
-  const product = ref?.products.find((p) => p.id === form.watch("productId"))
+  const products = useIntakeProducts(segment)
+  const product = products.products.find((p) => p.id === form.watch("productId"))
   return (
     <Section title="Loan details" description="Choose the segment and product, then the amount and tenor.">
       <FormField
@@ -68,22 +69,13 @@ export function LoanStep() {
         name="productId"
         label="Product"
         span
-        options={
-          ref?.products.filter((p) => p.segment === segment && p.active).map((p) => ({ value: p.id, label: p.name })) ??
-          []
-        }
-        description={
-          product &&
-          `${formatNaira(product.minAmount, "compact")} – ${formatNaira(product.maxAmount, "compact")} · ${product.minTenorMonths}–${product.maxTenorMonths} months · ${(product.monthlyRateBps / 100).toFixed(2)}% monthly`
-        }
+        options={products.products.map((p) => ({ value: p.id, label: p.name }))}
+        disabled={products.isPending || products.isError || products.products.length === 0}
+        placeholder={productPlaceholder(products, segment)}
+        description={product && `${(product.monthlyRateBps / 100).toFixed(2)}% a month, flat`}
       />
-      <TextField name="amount" label="Amount requested (₦)" grouped />
-      <TextField name="tenor" label="Tenor (months)" grouped />
-      <SelectField
-        name="branchId"
-        label="Branch"
-        options={ref?.branches.map((b) => ({ value: b.id, label: b.name })) ?? []}
-      />
+      <TextField name="amount" label="Amount requested (₦)" grouped hint={amountHint(product, form.watch("amount"))} />
+      <TextField name="tenor" label="Tenor (months)" grouped hint={tenorHint(product, form.watch("tenor"))} />
       {/* Whoever captures the application is the officer who brought it in. */}
       <div className="space-y-2">
         <Label htmlFor="relationship-officer">Relationship officer</Label>
@@ -104,6 +96,17 @@ export function LoanStep() {
       />
     </Section>
   )
+}
+
+/** What the product picker says before one is chosen: loading, failed, none for this segment, or a prompt. */
+function productPlaceholder(
+  { isPending, isError, products }: ReturnType<typeof useIntakeProducts>,
+  segment: FormValues["segment"],
+) {
+  if (isPending) return "Loading products…"
+  if (isError) return "Couldn't load products"
+  if (products.length === 0) return `No active ${segment === "sme" ? "SME" : "retail"} products`
+  return "Choose a product"
 }
 
 /**

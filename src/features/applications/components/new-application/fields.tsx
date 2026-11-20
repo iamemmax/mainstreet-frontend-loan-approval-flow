@@ -16,7 +16,11 @@ export { FORM_HEADER, FormCard } from "@/components/shared/form-card"
 /** A step's fields on a two-column grid. Use `span` for anything that should take a full row. */
 export function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <FormCard title={title} description={description} bodyClassName="grid content-start gap-x-5 gap-y-5 sm:grid-cols-2">
+    <FormCard
+      title={title}
+      description={description}
+      bodyClassName="grid content-start items-start gap-x-5 gap-y-5 sm:grid-cols-2"
+    >
       {children}
     </FormCard>
   )
@@ -48,40 +52,51 @@ interface TextFieldProps extends Omit<React.ComponentProps<typeof Input>, "name"
   grouped?: boolean
   /** Take the full row of the two-column grid. */
   span?: boolean
+  /** A line under the input, e.g. the allowed range. Hidden while the field shows an error. */
+  hint?: { text: string; invalid: boolean }
 }
 
-export function TextField({ name, label, numeric, grouped, span, ...input }: TextFieldProps) {
+export function TextField({ name, label, numeric, grouped, span, hint, ...input }: TextFieldProps) {
   const { control } = useFormContext<FormValues>()
   return (
     <FormField
       control={control}
       name={name}
-      render={({ field }) => (
-        <FormItem className={cn(span && "sm:col-span-2")}>
-          <FormLabel>{label}</FormLabel>
-          <FormControl>
-            {grouped ? (
-              <NumberInput
-                {...input}
-                {...field}
-                value={String(field.value ?? "")}
-                onValueChange={field.onChange}
-                className={cn(input.readOnly && "bg-muted/50 text-muted-foreground")}
-              />
-            ) : (
-              <Input
-                {...input}
-                {...field}
-                // Text fields only ever hold text; nested list fields share the form's wider value type.
-                value={(field.value as string | null | undefined) ?? ""}
-                className={cn(numeric && "tabular", input.readOnly && "bg-muted/50 text-muted-foreground")}
-                onChange={(e) => field.onChange(numeric ? e.target.value.replace(/\D/g, "") : e.target.value)}
-              />
+      render={({ field, fieldState }) => {
+        // Red while the field has an error, or while its value is outside the hint's range.
+        const invalid = Boolean(fieldState.error) || Boolean(hint?.invalid)
+        return (
+          <FormItem className={cn(span && "sm:col-span-2")}>
+            <FormLabel>{label}</FormLabel>
+            <FormControl>
+              {grouped ? (
+                <NumberInput
+                  {...input}
+                  {...field}
+                  aria-invalid={invalid}
+                  value={String(field.value ?? "")}
+                  onValueChange={field.onChange}
+                  className={cn(input.readOnly && "bg-muted/50 text-muted-foreground")}
+                />
+              ) : (
+                <Input
+                  {...input}
+                  {...field}
+                  aria-invalid={invalid}
+                  // Text fields only ever hold text; nested list fields share the form's wider value type.
+                  value={(field.value as string | null | undefined) ?? ""}
+                  className={cn(numeric && "tabular", input.readOnly && "bg-muted/50 text-muted-foreground")}
+                  onChange={(e) => field.onChange(numeric ? e.target.value.replace(/\D/g, "") : e.target.value)}
+                />
+              )}
+            </FormControl>
+            {hint && !fieldState.error && (
+              <FormDescription className={cn(hint.invalid && "text-destructive")}>{hint.text}</FormDescription>
             )}
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
+            <FormMessage />
+          </FormItem>
+        )
+      }}
     />
   )
 }
@@ -93,6 +108,7 @@ export function SelectField({
   description,
   span,
   disabled,
+  placeholder = "Select…",
   onChange,
 }: {
   name: Field
@@ -101,6 +117,8 @@ export function SelectField({
   description?: ReactNode
   span?: boolean
   disabled?: boolean
+  /** Shown until a value is picked, e.g. while the options load. */
+  placeholder?: string
   /** Runs after the value is set, e.g. to clear a field that depends on this one. */
   onChange?: (value: string) => void
 }) {
@@ -122,7 +140,7 @@ export function SelectField({
           >
             <FormControl>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select…" />
+                <SelectValue placeholder={placeholder} />
               </SelectTrigger>
             </FormControl>
             <SelectContent>

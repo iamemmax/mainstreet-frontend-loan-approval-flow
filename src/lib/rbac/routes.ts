@@ -15,12 +15,15 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<[prefix: string, permission: Permi
   ["/admin/users", "admin:users"],
   ["/admin/roles", "admin:users"],
   ["/admin/branches", "admin:branches"],
+  ["/admin/sectors", "admin:sectors"],
+  ["/admin/work-types", "admin:sectors"],
   ["/admin/products", "admin:products"],
   ["/admin/workflows", "admin:workflow"],
   ["/admin/templates", "admin:templates"],
   ["/admin/notifications", "admin:notifications"],
   ["/admin/integrations", "admin:integrations"],
   ["/admin/audit", "audit:view"],
+  ["/admin/activity", "admin:activity"],
 ]
 
 export function requiredPermissionFor(pathname: string): Permission[] | null {

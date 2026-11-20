@@ -1,10 +1,10 @@
 /** The bank this deployment belongs to. Change here, not in components. */
 export const BRAND = {
-  bankName: "Mainstreet Microfinance Bank",
-  bankLegalName: "Mainstreet Microfinance Bank Limited",
-  bankShortName: "Mainstreet MFB",
-  productName: "Loan Approval Flow",
+  bank_name: "Mainstreet Microfinance Bank",
+  bank_legal_name: "Mainstreet Microfinance Bank Limited",
+  bank_short_name: "Mainstreet MFB",
+  product_name: "Loan Approval Flow",
   /** Placeholder until the Bank confirms its staff email domain. */
-  staffEmailDomain: "mainstreetmfb.com",
+  staff_email_domain: "mainstreetmfb.com",
   vendor: "MoneyLot Solutions",
 } as const

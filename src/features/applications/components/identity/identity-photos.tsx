@@ -36,20 +36,35 @@ const BANNER: Record<Tone, string> = {
   danger: "bg-destructive/[0.07] text-destructive",
 }
 
-function Photo({ url, label, onOpen }: { url: string | null; label: string; onOpen: () => void }) {
+/**
+ * One identity photo in a square tile, or "Not available" when there isn't one. Opens the viewer when clicked. A
+ * default picture (`isDefault`) stands in for a missing photo: it shows, but there's nothing to open.
+ */
+export function IdentityPhoto({
+  url,
+  label,
+  onOpen,
+  isDefault = false,
+}: {
+  url: string | null
+  label: string
+  onOpen: () => void
+  isDefault?: boolean
+}) {
+  const canOpen = Boolean(url) && !isDefault
   return (
     <button
       type="button"
       onClick={onOpen}
-      disabled={!url}
-      aria-label={url ? `View ${label.toLowerCase()}` : `${label} not available`}
+      disabled={!canOpen}
+      aria-label={canOpen ? `View ${label.toLowerCase()}` : `${label} not available`}
       className="group relative aspect-square overflow-hidden rounded-xl border border-border/80 bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
     >
       {url ? (
         <img
           src={url}
           alt=""
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className={cn("size-full object-cover transition-transform duration-300", canOpen && "group-hover:scale-105")}
         />
       ) : (
         <span className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
@@ -60,7 +75,7 @@ function Photo({ url, label, onOpen }: { url: string | null; label: string; onOp
       <span className="absolute top-2 left-2 rounded-md bg-card/95 px-1.5 py-0.5 text-[11px] font-semibold shadow-xs">
         {label}
       </span>
-      {url && (
+      {canOpen && (
         <span className="absolute inset-0 flex items-center justify-center bg-foreground/0 transition-colors group-hover:bg-foreground/10">
           <span className="flex size-8 scale-90 items-center justify-center rounded-full bg-card opacity-0 shadow-md transition-all group-hover:scale-100 group-hover:opacity-100">
             <Search className="size-4" aria-hidden />
@@ -114,8 +129,8 @@ export function IdentityPhotos({ app, name }: { app: Application; name: string }
         </p>
       )}
       <div className="grid grid-cols-2 gap-2.5">
-        <Photo url={selfieUrl} label="Selfie" onOpen={() => open("Selfie")} />
-        <Photo url={bvnPhotoUrl} label="BVN photo" onOpen={() => open("BVN photo")} />
+        <IdentityPhoto url={selfieUrl} label="Selfie" onOpen={() => open("Selfie")} />
+        <IdentityPhoto url={bvnPhotoUrl} label="BVN photo" onOpen={() => open("BVN photo")} />
       </div>
       <p className="flex items-center gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-[13px] font-medium">
         {selfieUrl && bvnPhotoUrl ? (

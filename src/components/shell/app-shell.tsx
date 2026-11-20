@@ -2,10 +2,11 @@
 
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
-import { NoPermissionState } from "@/components/shared/empty-state"
+import { ErrorState, NoPermissionState } from "@/components/shared/empty-state"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { SessionProvider, useSession, useSessionQuery } from "@/features/auth/hooks/use-session"
+import { useAuth } from "@/features/auth/hooks/AuthContext"
+import { SessionProvider, useSession, useStaffSession } from "@/features/auth/hooks/use-session"
 import { setIntent } from "@/lib/navigation/intent"
 import { canAny } from "@/lib/rbac/can"
 import { requiredPermissionFor } from "@/lib/rbac/routes"
@@ -13,24 +14,30 @@ import { AppSidebar } from "./app-sidebar"
 import { Topbar } from "./topbar"
 
 /**
- * The one app shell for every staff role. It is the client-side auth gate
- * (there is no server in mock mode); navigation adapts to the signed-in
- * role. With a real backend, middleware does the redirect and this becomes
- * a fallback.
+ * The one app shell for every staff role. It is the client-side auth gate: AuthContext says who is signed in,
+ * signed-out visitors go to sign in, and navigation adapts to the signed-in role.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { data: session, isPending } = useSessionQuery()
+  const {
+    authState: { isLoading, isAuthenticated, user },
+  } = useAuth()
+  const { data: session, error, refetch } = useStaffSession(user)
   const router = useRouter()
   const pathname = usePathname()
 
   useEffect(() => {
-    if (!isPending && !session) {
+    if (!isLoading && !isAuthenticated) {
       // Come back here after signing in, without putting it in the URL.
       setIntent("afterSignIn", pathname)
       router.replace("/login")
     }
-  }, [isPending, session, router, pathname])
+  }, [isLoading, isAuthenticated, router, pathname])
 
+  if (error) {
+    return (
+      <ErrorState error={error} title="Couldn't load your account." onRetry={() => refetch()} className="min-h-svh" />
+    )
+  }
   if (!session) return <ShellSkeleton />
 
   return (

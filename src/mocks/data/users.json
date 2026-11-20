@@ -63,24 +63,6 @@
     "status": "active"
   },
   {
-    "id": "u-vo-1",
-    "staffId": "ML-0302",
-    "name": "Bisola Adeyemi",
-    "email": "bisola.adeyemi@mainstreetmfb.com",
-    "role": "verification_officer",
-    "branchId": "b-lis",
-    "status": "active"
-  },
-  {
-    "id": "u-vo-2",
-    "staffId": "ML-0309",
-    "name": "Usman Garba",
-    "email": "usman.garba@mainstreetmfb.com",
-    "role": "verification_officer",
-    "branchId": "b-wse",
-    "status": "active"
-  },
-  {
     "id": "u-cm-1",
     "staffId": "ML-0215",
     "name": "Ngozi Okafor",

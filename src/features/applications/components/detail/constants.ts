@@ -79,6 +79,7 @@ export const OFFER_STATUS: Record<OfferRecord["status"] | "expired", { label: st
 export const CHECK_LABELS: Record<VerificationResult["kind"], { name: string; what: string }> = {
   bvn: { name: "BVN", what: "Bank Verification Number" },
   nin: { name: "NIN", what: "National Identity Number" },
+  drivers_license: { name: "Driver's licence", what: "The applicant's ID, checked against their name" },
   phone: { name: "Phone number", what: "Registered to the applicant" },
   cac: { name: "CAC registration", what: "Corporate Affairs Commission" },
   employer: { name: "Employer & salary", what: "Confirmed with HR" },
@@ -91,7 +92,7 @@ export const CHECK_LABELS: Record<VerificationResult["kind"], { name: string; wh
 }
 
 export const CHECK_GROUPS: { title: string; kinds: VerificationResult["kind"][] }[] = [
-  { title: "Identity", kinds: ["bvn", "nin", "phone", "cac"] },
+  { title: "Identity", kinds: ["bvn", "nin", "drivers_license", "phone", "cac"] },
   { title: "Income & statements", kinds: ["employer", "bank_statement"] },
   { title: "Credit bureaus", kinds: ["bureau_crc", "bureau_firstcentral", "bureau_creditregistry"] },
   { title: "Screening", kinds: ["pep_sanctions", "blacklist"] },

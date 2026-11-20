@@ -3,10 +3,17 @@
 import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { FORM_HEADER } from "./fields"
-import { stepsFor } from "./steps"
+
+/** One step as the rail and the progress bar show it. */
+export interface StepInfo {
+  id: string
+  label: string
+  /** A few words under the label, e.g. "Product, amount and tenor". */
+  hint: string
+}
 
 interface StepRailProps {
-  segment: "retail" | "sme"
+  steps: readonly StepInfo[]
   step: number
   /** The furthest step reached; anything up to it can be revisited. */
   furthest: number
@@ -15,8 +22,7 @@ interface StepRailProps {
 }
 
 /** The left-hand guide: progress and every step with its state, as tall as the form beside it. */
-export function StepRail({ segment, step, furthest, onStep, className }: StepRailProps) {
-  const steps = stepsFor(segment)
+export function StepRail({ steps, step, furthest, onStep, className }: StepRailProps) {
   const pct = Math.round((step / (steps.length - 1)) * 100)
   return (
     <aside
@@ -103,8 +109,7 @@ export function StepRail({ segment, step, furthest, onStep, className }: StepRai
 }
 
 /** Small screens: a compact progress bar instead of the full rail. */
-export function StepProgress({ segment, step }: { segment: "retail" | "sme"; step: number }) {
-  const steps = stepsFor(segment)
+export function StepProgress({ steps, step }: { steps: readonly StepInfo[]; step: number }) {
   const s = steps[step]
   return (
     <div className="rounded-2xl border border-border/80 bg-card px-4 py-3">

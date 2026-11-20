@@ -148,9 +148,26 @@ export const dashboardSummarySchema = z.object({
       }),
     })
     .nullable(),
+  /** How one thing splits into a few parts, e.g. decisions by outcome. Every role gets one. */
+  mix: z
+    .object({
+      title: z.string(),
+      description: z.string(),
+      parts: z.array(
+        z.object({
+          key: z.string(),
+          label: z.string(),
+          count: z.number().int().nonnegative(),
+          /** Outcomes use the status colours; neutral splits (e.g. segment) use chart colours. */
+          tone: z.enum(["success", "warning", "danger", "neutral", "chart1", "chart3"]),
+        }),
+      ),
+    })
+    .nullable(),
 })
 
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>
+export type DashboardMix = NonNullable<DashboardSummary["mix"]>
 export type DashboardFigure = z.infer<typeof figureSchema>
 export type DashboardFocus = z.infer<typeof dashboardFocusSchema>
 export type QueueItem = z.infer<typeof queueItemSchema>

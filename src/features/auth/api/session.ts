@@ -1,54 +1,83 @@
-import { z } from "zod"
+import { loginRequest } from "@/features/api/auth/login"
 import { setMockUserId } from "@/mocks/auth"
-import { mockRequest, sessionFrom } from "@/mocks/transport"
+import { mockRequest } from "@/mocks/transport"
+import type { LoginInput } from "@/features/api/types/auth/auth.types"
+import type { StaffRole } from "@/features/api/types/users/users.types"
+import type { CurrentUser, TokenPair } from "@/features/api/types/auth/auth.types"
 import { ApiError } from "@/lib/api/errors"
-import { verifyPassword } from "@/mocks/handlers/settings"
-import { sessionSchema, userSchema } from "../schemas/user"
+import { adminAxios, deleteAxiosDefaultToken, setAxiosDefaultToken } from "@/lib/axios"
+import type { Role } from "@/lib/rbac/roles"
+import { tokenStorage } from "@/lib/token-storage"
+import { sessionSchema } from "../schemas/user"
+import type { Session } from "../types"
 
-export const authKeys = {
-  session: ["auth", "session"] as const,
-  demoUsers: ["auth", "demo-users"] as const,
+/** The app role that matches each API role, for navigation and permissions. */
+const APP_ROLE: Record<StaffRole, Role> = {
+  RELATIONSHIP_OFFICER: "relationship_officer",
+  CREDIT_MANAGER: "credit_manager",
+  CREDIT_ANALYST: "credit_analyst",
+  HEAD_OF_CREDIT: "head_of_credit",
+  FINAL_APPROVAL: "final_approver",
+  FINANCE_MANAGER: "finance_officer",
+  SYSTEM_ADMINISTRATOR: "admin",
 }
 
-export function fetchSession() {
-  return mockRequest(sessionSchema.nullable(), ({ store }) => sessionFrom(store), { auth: false })
-}
-
-export interface SignInInput {
-  userId: string
-  password: string
-}
-
-/** Signs in with the account's password. The PIN is asked for later, on each action that needs it. */
-// Real backend: apiFetch("/auth/sign-in", { method: "POST", body: input, schema: sessionSchema })
-export function signIn({ userId, password }: SignInInput) {
+/**
+ * The session for an API user. Screens not yet on the API (applications, dashboard and so on) still run on the
+ * stand-in backend, so they act as a stand-in user with the same role. Remove this once they move over.
+ */
+export function sessionForUser(user: CurrentUser): Promise<Session> {
+  const role = APP_ROLE[user.role]
   return mockRequest(
     sessionSchema,
     ({ store }) => {
-      const user = store.users.find((u) => u.id === userId && u.status !== "inactive")
-      if (!user) throw new ApiError(404, "not_found", "Unknown user")
-      verifyPassword(store, user.id, password)
-      setMockUserId(user.id)
-      return sessionFrom(store)
+      const standIn = store.users.find((candidate) => candidate.role === role && candidate.status !== "inactive")
+      if (!standIn) throw new ApiError(403, "forbidden", "Your role can't use this app yet.")
+      setMockUserId(standIn.id)
+      return {
+        user: { ...standIn, name: `${user.first_name} ${user.last_name}`.trim(), email: user.email },
+        permissions: store.rolePermissions[role],
+      }
     },
     { auth: false },
   )
 }
 
-export function signOut() {
-  return mockRequest(
-    z.null(),
-    () => {
-      setMockUserId(null)
-      return null
-    },
-    { auth: false },
-  )
+export interface SignInInput extends LoginInput {
+  /** Keep the session for 30 days instead of a working day. */
+  remember: boolean
 }
 
-/** Every active staff user, for the staff sign-in page. */
-export function fetchDemoUsers() {
-  return mockRequest(z.array(userSchema), ({ store }) => store.users.filter((u) => u.status !== "inactive"), {
-    auth: false,
-  })
+/**
+ * A sign-in the API has accepted but the app hasn't kept yet. It's kept straight away, or, for someone still on
+ * their default password, only once they've replaced it.
+ */
+export interface PendingSignIn {
+  user: CurrentUser
+  tokens: TokenPair
+  /** Keep the session for 30 days instead of a working day. */
+  remember: boolean
+}
+
+/**
+ * Checks the email and password with the API. The token goes on requests straight away (replacing a default
+ * password needs it), but nothing is stored, so a reload before `keepSession` leaves them signed out.
+ */
+export async function signIn({ email, password, remember }: SignInInput): Promise<PendingSignIn> {
+  const { access, refresh, user } = await loginRequest({ email, password })
+  setAxiosDefaultToken(access, adminAxios)
+  return { user, tokens: { access, refresh }, remember }
+}
+
+/** Stores the tokens of an accepted sign-in, so it survives a reload until it expires. */
+export function keepSession({ tokens, remember }: PendingSignIn) {
+  tokenStorage.startSession(tokens, { remember })
+}
+
+/** Forgets the tokens on this device. The API has no sign-out call; the tokens simply expire. */
+export async function signOut() {
+  tokenStorage.clearToken()
+  tokenStorage.clearAll()
+  deleteAxiosDefaultToken()
+  setMockUserId(null)
 }

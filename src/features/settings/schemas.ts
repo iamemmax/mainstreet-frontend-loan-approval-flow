@@ -55,6 +55,26 @@ export const changePasswordInputSchema = z
       ctx.addIssue({ code: "custom", path: ["confirmPassword"], message: "The two new passwords don't match" })
   })
 
+/** The change-password form. Field names match the API; `confirm_password` stays in the browser. */
+export const passwordFormSchema = z
+  .object({
+    current_password: z.string().min(1, "Enter your current password"),
+    new_password: z.string().max(128),
+    confirm_password: z.string(),
+  })
+  .superRefine((v, ctx) => {
+    for (const rule of PASSWORD_RULES)
+      if (!rule.test(v.new_password)) ctx.addIssue({ code: "custom", path: ["new_password"], message: rule.label })
+    if (v.new_password === v.current_password)
+      ctx.addIssue({
+        code: "custom",
+        path: ["new_password"],
+        message: "Choose a password different from your current one",
+      })
+    if (v.new_password !== v.confirm_password)
+      ctx.addIssue({ code: "custom", path: ["confirm_password"], message: "The two new passwords don't match" })
+  })
+
 export const newDelegationInputSchema = z
   .object({
     toUserId: z.string().min(1, "Choose who will cover for you"),

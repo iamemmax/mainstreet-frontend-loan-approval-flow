@@ -1,0 +1,65 @@
+"use client"
+
+import { Send } from "lucide-react"
+import type { ReactNode } from "react"
+import { Button } from "@/components/ui/button"
+import type { LoanDetail } from "@/features/api/types/loans/loans.types"
+import { useLoanAccess } from "../../../hooks/use-loan-access"
+import { useLoanVerification } from "../../../hooks/use-loan-verification"
+import { SEND_TO_LABEL } from "../../../utils/loan-access"
+import type { LoanAction } from "../loan-rail"
+import { CheckGroups } from "./verification/check-groups"
+import { CheckSummary } from "./verification/check-summary"
+import { OPTIONAL_LOAN_CHECKS, pendingNote } from "./verification/loan-checks"
+import { PeopleChecks } from "./verification/people-checks"
+import { RunChecksButton } from "./verification/run-checks-button"
+import { RunOneButton, useRunOneCheck } from "./verification/run-one-check"
+import { singleCheckFor } from "./verification/single-check"
+
+/**
+ * The application's verification checks, laid out like the workflow page's: a summary with the credit manager's
+ * next step (run the checks, then send it to the analyst), the four check groups, then each check in the picked group.
+ */
+export function VerificationTab({ loan, onAction }: { loan: LoanDetail; onAction: (action: LoanAction) => void }) {
+  const { canRunChecks, canAdvance } = useLoanAccess(loan)
+  const runOne = useRunOneCheck(loan)
+  const { required, results, tally, runnable, identityToRun, identityResults, othersFailed, isComplete } =
+    useLoanVerification(loan)
+  let action: ReactNode = null
+  if (canRunChecks && runnable > 0) {
+    action = <RunChecksButton loan={loan} outstanding={runnable} identityChecks={identityToRun} />
+  } else if (canAdvance && isComplete) {
+    action = (
+      <Button className="shrink-0" onClick={() => onAction("advance")}>
+        <Send aria-hidden /> {SEND_TO_LABEL.ASSESSMENT}
+      </Button>
+    )
+  }
+  const lastRun = [...results.values()]
+    .map((result) => result.at)
+    .sort()
+    .at(-1)
+  return (
+    <div className="space-y-5">
+      <CheckSummary
+        tally={tally}
+        hasStarted={loan.stage !== "APPLICATION"}
+        lastRun={lastRun}
+        action={action}
+        otherFailures={othersFailed}
+      />
+      <CheckGroups
+        required={required}
+        optional={OPTIONAL_LOAN_CHECKS}
+        results={results}
+        noteFor={(kind) => pendingNote(kind, loan)}
+        actionFor={(kind) => {
+          const check = canRunChecks ? singleCheckFor(kind, loan, results) : null
+          if (!check) return null
+          return <RunOneButton hasFailed={results.get(kind)?.status === "failed"} onRun={() => runOne(check)} />
+        }}
+      />
+      <PeopleChecks loan={loan} session={identityResults} onRun={canRunChecks ? runOne : undefined} />
+    </div>
+  )
+}

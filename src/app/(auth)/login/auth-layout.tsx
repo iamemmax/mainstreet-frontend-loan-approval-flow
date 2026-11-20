@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { BrandMark } from "@/components/shell/app-sidebar"
 import { BRAND } from "@/lib/brand"
+import { cn } from "@/lib/utils"
 
 const POINTS: { icon: LucideIcon; title: string; body: string }[] = [
   {
@@ -74,8 +75,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <Link href="/" className="relative flex items-center gap-3.5">
           <BrandMark className="h-11" />
           <div className="leading-tight">
-            <div className="text-[15px] font-semibold">{BRAND.bankShortName}</div>
-            <div className="text-xs tracking-wide text-white/55 uppercase">{BRAND.productName}</div>
+            <div className="text-[15px] font-semibold">{BRAND.bank_short_name}</div>
+            <div className="text-xs tracking-wide text-white/55 uppercase">{BRAND.product_name}</div>
           </div>
         </Link>
 
@@ -105,27 +106,41 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <p className="relative text-xs text-white/40">
-          {BRAND.bankName} · Internal use only · Powered by {BRAND.vendor}
+          {BRAND.bank_name} · Internal use only · Powered by {BRAND.vendor}
         </p>
       </aside>
 
       <main className="flex flex-col px-4 py-8 sm:px-10 lg:overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 lg:invisible">
-            <BrandMark />
-            <span className="text-sm font-semibold">{BRAND.bankShortName}</span>
+        {/* On phones the help line moves to the foot of the page, so the brand has the top row to itself. */}
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 lg:invisible">
+            <BrandMark className="h-8" />
+            <span className="leading-tight whitespace-nowrap">
+              <span className="block text-sm font-semibold">{BRAND.bank_short_name}</span>
+              <span className="block text-[11px] text-muted-foreground">{BRAND.product_name}</span>
+            </span>
           </Link>
-          <p className="text-[13px] text-muted-foreground">
-            Trouble signing in? <span className="font-medium text-foreground">Contact IT support</span>
-          </p>
+          <HelpLine className="hidden sm:block" />
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-md">{children}</div>
         </div>
-        <p className="text-center text-xs text-muted-foreground">
-          Staff access only. Never share your password or PIN, including with IT.
-        </p>
+        <div className="space-y-1.5 text-center">
+          <HelpLine className="sm:hidden" />
+          <p className="text-xs text-muted-foreground text-pretty">
+            Staff access only. Never share your password or PIN, including with IT.
+          </p>
+        </div>
       </main>
     </div>
+  )
+}
+
+/** Where to go when signing in doesn't work. */
+function HelpLine({ className }: { className?: string }) {
+  return (
+    <p className={cn("text-[13px] whitespace-nowrap text-muted-foreground", className)}>
+      Trouble signing in? <span className="font-medium text-foreground">Contact IT support</span>
+    </p>
   )
 }

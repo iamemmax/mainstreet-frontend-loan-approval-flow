@@ -5,11 +5,10 @@ import type { DashboardFigure } from "@/features/dashboard/schemas/dashboard"
 import { authorityLimitForStage } from "@/features/workflow/engine"
 import { formatNaira, pluralize } from "@/lib/format/money"
 import type { DashboardFocus } from "@/lib/rbac/profiles"
-import { acceptedOffer, DAY, median, VERIFIED_ACTIONS } from "../timeline"
+import { acceptedOffer, DAY, median } from "../timeline"
 import {
   type DashboardContext,
   HANDOVER_LATE_DAYS,
-  hasFlaggedCheck,
   isOfferExpiringSoon,
   isReturned,
   listItem,
@@ -28,8 +27,6 @@ export function buildFigures(ctx: DashboardContext, focus: DashboardFocus): Dash
   switch (focus) {
     case "origination":
       return originationFigures(ctx)
-    case "verification":
-      return verificationFigures(ctx)
     case "assessment":
       return assessmentFigures(ctx)
     case "approval":
@@ -75,30 +72,6 @@ function originationFigures(ctx: DashboardContext): DashboardFigure[] {
       },
     ),
     figure("accepted_month", totalOf(acceptedThisMonth).value, pluralize(acceptedThisMonth.length, "loan")),
-  ]
-}
-
-/** Verification officer: what to start, what's in progress, what's flagged. */
-function verificationFigures(ctx: DashboardContext): DashboardFigure[] {
-  const weekAgo = ctx.now.getTime() - 7 * DAY
-  const toStart = withStatus(ctx, "submitted")
-  const inVerification = withStatus(ctx, "in_verification")
-  const flagged = inVerification.filter(hasFlaggedCheck).length
-  const verifiedThisWeek = ctx.store.audit.filter(
-    (event) =>
-      event.actorId === ctx.session.user.id &&
-      VERIFIED_ACTIONS.includes(event.action) &&
-      Date.parse(event.at) >= weekAgo,
-  ).length
-  const oldest = oldestDays(ctx, toStart)
-
-  return [
-    figure("to_start", toStart.length, oldest === null ? "Queue is clear" : `Oldest waiting ${Math.floor(oldest)}d`),
-    figure("in_verification", inVerification.length, "Checks in progress"),
-    figure("checks_flagged", flagged, flagged > 0 ? "Failed or need review" : "No failed checks", {
-      tone: flagged > 0 ? "danger" : "neutral",
-    }),
-    figure("verified_week", verifiedThisWeek, "Completed by you, last 7 days"),
   ]
 }
 

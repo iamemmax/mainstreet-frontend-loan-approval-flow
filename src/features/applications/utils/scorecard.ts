@@ -38,20 +38,7 @@ export function scoreApplication(
   const disposable = income - expenses
   const dti = disposable > 0 ? (repayment + existing) / disposable : null
 
-  if (dti === null) add("Affordability", -200, "No disposable income after expenses")
-  else if (dti <= 0.25) add("Affordability", 160, `Debt service is ${(dti * 100).toFixed(0)}% of disposable income`)
-  else if (dti <= DTI_LIMIT)
-    add(
-      "Affordability",
-      80,
-      `Debt service is ${(dti * 100).toFixed(0)}% of disposable income, within the ${DTI_LIMIT * 100}% limit`,
-    )
-  else
-    add(
-      "Affordability",
-      -150,
-      `Debt service is ${(dti * 100).toFixed(0)}% of disposable income, above the ${DTI_LIMIT * 100}% limit`,
-    )
+  factors.push(affordabilityFactor(dti))
 
   const v = app.verification
   const failed = v.filter((r) => r.status === "failed")
@@ -84,14 +71,31 @@ export function scoreApplication(
   }
   if (app.guarantors.length === 0) add("Guarantors", -50, "No guarantor recorded")
 
+  return scoreFromFactors(factors, dti, failed.length)
+}
+
+/** The affordability line of a scorecard, from repayments as a share of disposable income (null: none left). */
+export function affordabilityFactor(dti: number | null): ScoreFactor {
+  if (dti === null) return { label: "Affordability", points: -200, detail: "No disposable income after expenses" }
+  const share = `Debt service is ${(dti * 100).toFixed(0)}% of disposable income`
+  if (dti <= 0.25) return { label: "Affordability", points: 160, detail: share }
+  if (dti <= DTI_LIMIT) {
+    return { label: "Affordability", points: 80, detail: `${share}, within the ${DTI_LIMIT * 100}% limit` }
+  }
+  return { label: "Affordability", points: -150, detail: `${share}, above the ${DTI_LIMIT * 100}% limit` }
+}
+
+/**
+ * The score (a base of 500 plus every factor, kept between 0 and 1000), its risk rating, and the recommendation:
+ * decline on any failed check or repayments over 60% of income, approve when low risk, otherwise refer.
+ */
+export function scoreFromFactors(factors: ScoreFactor[], dti: number | null, failedChecks: number): ScoreResult {
   const score = Math.max(0, Math.min(1000, 500 + factors.reduce((t, f) => t + f.points, 0)))
   let riskRating: RiskRating = "high"
   if (score >= 700) riskRating = "low"
   else if (score >= 550) riskRating = "medium"
-
-  // Any failed check, or repayments over 60% of income, means decline.
   let recommendation: "approve" | "refer" | "decline" = "refer"
-  if (failed.length > 0 || (dti !== null && dti > 0.6)) recommendation = "decline"
+  if (failedChecks > 0 || (dti !== null && dti > 0.6)) recommendation = "decline"
   else if (riskRating === "low") recommendation = "approve"
   return { score, riskRating, recommendation, dti, factors }
 }

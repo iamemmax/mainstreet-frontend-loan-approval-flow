@@ -3,9 +3,12 @@ import type { ReactNode } from "react"
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-/** Pass to DialogContent: the modal parts below bring their own padding. */
+/**
+ * Pass to DialogContent: the modal parts below bring their own padding. The header and footer stay put and only
+ * the body scrolls, also when the parts sit inside a <form>.
+ */
 export const MODAL_CONTENT =
-  "gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[460px] [&>[data-slot=dialog-close]]:top-[1.625rem] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:z-10"
+  "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 [&>form]:flex [&>form]:min-h-0 [&>form]:flex-col sm:max-w-[460px] [&>[data-slot=dialog-close]]:top-[1.625rem] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:z-10"
 
 export type ModalTone = "primary" | "danger" | "warning" | "success"
 
@@ -31,7 +34,7 @@ interface ModalHeaderProps {
 export function ModalHeader({ icon: Icon, tone = "primary", title, description, meta, step }: ModalHeaderProps) {
   const t = TONE[tone]
   return (
-    <div className={cn("border-b bg-gradient-to-b to-transparent px-6 pt-5 pb-4", t.band)}>
+    <div className={cn("shrink-0 border-b bg-gradient-to-b to-transparent px-6 pt-5 pb-4", t.band)}>
       <div className="flex items-start gap-3.5 pr-8">
         <span
           className={cn(
@@ -81,13 +84,19 @@ export function ModalHeader({ icon: Icon, tone = "primary", title, description, 
   )
 }
 
+/** The modal's content. The only part that scrolls when the modal is taller than the screen. */
 export function ModalBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("space-y-5 px-6 py-5", className)}>{children}</div>
+  return (
+    <div className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5", className)}>
+      {children}
+    </div>
+  )
 }
 
+/** The action buttons, always in view below the body. */
 export function ModalFooter({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex flex-col-reverse gap-2 border-t bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
+    <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
       {aside && <div className="text-xs text-muted-foreground sm:mr-auto">{aside}</div>}
       {children}
     </div>

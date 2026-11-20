@@ -271,9 +271,10 @@ export function intakeGaps(app: Application): string[] {
   return gaps
 }
 
-const PROVIDER: Record<VerificationResult["kind"], string> = {
+export const PROVIDER: Record<VerificationResult["kind"], string> = {
   bvn: "Prembly",
   nin: "Prembly",
+  drivers_license: "Prembly",
   phone: "Prembly",
   cac: "Prembly",
   employer: "Employer confirmation",
@@ -330,9 +331,10 @@ export function runVerification(store: MockStore, session: Session, id: string, 
   return app
 }
 
-const CHECK_PASSED: Record<VerificationResult["kind"], string> = {
+export const CHECK_PASSED: Record<VerificationResult["kind"], string> = {
   bvn: "Name, date of birth and photo match the BVN record",
   nin: "NIN is valid and matches the applicant",
+  drivers_license: "The licence is valid and matches the applicant's name",
   phone: "Phone number is registered to the applicant",
   cac: "Company is active on the CAC register; directors match",
   employer: "Employment and salary confirmed with HR",

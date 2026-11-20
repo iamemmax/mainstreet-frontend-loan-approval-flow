@@ -20,12 +20,3 @@ export type Paginated<T> = {
   page: number
   pageSize: number
 }
-
-export const apiErrorBodySchema = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string(),
-    details: z.unknown().optional(),
-  }),
-})
-export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>

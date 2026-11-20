@@ -8,7 +8,7 @@ import { useCan } from "@/features/auth/hooks/use-session"
 import { formatPhone, maskPhone, maskValue } from "@/lib/format/mask"
 import { cn } from "@/lib/utils"
 
-type MaskKind = "bvn" | "nin" | "phone" | "account"
+type MaskKind = "bvn" | "nin" | "phone" | "account" | "id"
 
 interface MaskedValueProps {
   value: string
@@ -18,7 +18,13 @@ interface MaskedValueProps {
   className?: string
 }
 
-const LABEL: Record<MaskKind, string> = { bvn: "BVN", nin: "NIN", phone: "phone number", account: "account number" }
+const LABEL: Record<MaskKind, string> = {
+  bvn: "BVN",
+  nin: "NIN",
+  phone: "phone number",
+  account: "account number",
+  id: "ID number",
+}
 const REMASK_AFTER_MS = 30_000
 
 /** Sensitive identifiers are masked by default; revealing needs `pii:reveal`. */

@@ -7,6 +7,7 @@ import { buildCharts } from "./charts"
 import { createContext } from "./context"
 import { buildFigures } from "./figures"
 import { buildInsights } from "./insights"
+import { buildMix } from "./mix"
 import { buildQueue } from "./queue"
 
 export { monthlyVolume } from "./insights"
@@ -28,5 +29,6 @@ export function dashboardSummary(store: MockStore, session: Session, now = new D
     alerts: buildAlerts(ctx),
     insights: profile.insights ? buildInsights(ctx) : null,
     charts: profile.insights ? null : buildCharts(ctx, profile.dashboard),
+    mix: buildMix(ctx, profile.dashboard),
   }
 }

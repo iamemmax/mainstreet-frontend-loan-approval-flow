@@ -12,7 +12,6 @@ import { isOverdue, QUEUE_ACTION, QueueRow } from "./queue-row"
 
 const EMPTY: Record<DashboardFocus, string> = {
   origination: "No drafts, returns or offers need you right now.",
-  verification: "No applications are waiting for verification.",
   assessment: "No applications are waiting for assessment or your decision.",
   approval: "No decisions are waiting on you.",
   finance: "No accepted loans are waiting for handover.",
@@ -22,7 +21,6 @@ const EMPTY: Record<DashboardFocus, string> = {
 /** Where "View all" goes: the page that lists every task of this kind. */
 const VIEW_ALL: Record<DashboardFocus, string> = {
   origination: "/applications",
-  verification: "/applications",
   assessment: "/applications",
   approval: "/my-work",
   finance: "/handover",

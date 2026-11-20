@@ -4,11 +4,19 @@ import { useQuery } from "@tanstack/react-query"
 import { createContext, useContext, type ReactNode } from "react"
 import { can } from "@/lib/rbac/can"
 import type { Permission } from "@/lib/rbac/permissions"
-import { authKeys, fetchSession } from "../api/session"
+import { QUERY_KEYS } from "@/features/api/query-keys"
+import type { CurrentUser } from "@/features/api/types/auth/auth.types"
+import { sessionForUser } from "../api/session"
 import type { Session } from "../types"
 
-export function useSessionQuery() {
-  return useQuery({ queryKey: authKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000 })
+/** The app's view of the signed-in user (role and permissions), worked out from the API user in AuthContext. */
+export function useStaffSession(user: CurrentUser | null) {
+  return useQuery({
+    queryKey: [...QUERY_KEYS.USER_SESSION, user?.id],
+    queryFn: () => sessionForUser(user as CurrentUser),
+    enabled: user !== null,
+    staleTime: 5 * 60_000,
+  })
 }
 
 const SessionContext = createContext<Session | null>(null)

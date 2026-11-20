@@ -509,7 +509,8 @@ export function seedApplications(now: Date, count = 340): SeedResult {
       log(
         app,
         submittedAt! + 2 * HOUR,
-        rnd.pick(usersByRole("verification_officer")).id,
+        // The credit manager verifies: there is no separate verification team.
+        rnd.pick(usersByRole("credit_manager")).id,
         "verification.completed",
         "Identity and bureau checks completed",
       )
