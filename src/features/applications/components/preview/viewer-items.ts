@@ -15,6 +15,8 @@ export interface ViewerItem {
   fileName: string
   kind: FileKind
   badge: string
+  /** Why there's nothing to show when `url` is null; the default says it wasn't stored for viewing. */
+  unavailableReason?: string
 }
 
 /** Whose document it is, for the viewer's subtitle: "Ada Obi · Third party". */

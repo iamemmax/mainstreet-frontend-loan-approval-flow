@@ -1,18 +1,21 @@
 import { useQuery } from "@tanstack/react-query"
 
+import { adminAxios } from "@/lib/axios"
 import { QUERY_KEYS } from "@/features/api/query-keys"
-import { loanAssessmentSchema } from "@/features/api/schemas/loans/loan-review.schema"
-import type { LoanAssessment } from "@/features/api/types/loans/loan-review.types"
-import { getLoanAssessment } from "@/mocks/handlers/loan-review"
-import { mockRequest } from "@/mocks/transport"
+import { loanAssessmentResponseSchema } from "@/features/api/schemas/loans/loan-assessment.schema"
+import type { LoanAssessment, LoanAssessmentResponse } from "@/features/api/types/loans/loan-assessment.types"
 
-// Real backend: adminAxios.get(`/api/v1/loans/${id}/assessment/`), parsed with loanAssessmentSchema
-/** The credit analyst's saved assessment of an application; null until saved. */
-export function fetchLoanAssessmentRequest(id: string): Promise<LoanAssessment> {
-  return mockRequest(loanAssessmentSchema, ({ store }) => getLoanAssessment(store, id))
+/**
+ * GET /api/v1/loans/{id}/assessment/: the credit score and its scorecard, the affordability worked out from the
+ * analysed bank statements, and the credit analyst's recommendation. Each is null until it exists. Relationship
+ * officers see only the applications they booked (403 otherwise).
+ */
+export async function fetchLoanAssessmentRequest(id: string): Promise<LoanAssessment> {
+  const { data } = await adminAxios.get<LoanAssessmentResponse>(`/api/v1/loans/${id}/assessment/`)
+  return loanAssessmentResponseSchema.parse(data).data
 }
 
-/** An application's credit assessment. */
+/** An application's assessment. A failed load shows on the tab itself, with a retry. */
 export function useLoanAssessment(id: string) {
   return useQuery({
     queryKey: [...QUERY_KEYS.FETCH_LOAN_ASSESSMENT, id],

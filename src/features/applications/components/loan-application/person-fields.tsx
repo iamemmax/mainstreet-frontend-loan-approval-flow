@@ -40,17 +40,22 @@ type PersonPath = "next_of_kin" | `guarantors.${number}`
 export function PersonFields({ path }: { path: PersonPath }) {
   const form = useFormContext<LoanApplicationFormValues>()
   const isOnRecord = Boolean(form.getValues(`${path}.record_id`))
-  const [isVerified, setIsVerified] = useState(false)
+  // The identity last verified for this person; their details are exactly what it says.
+  const [identity, setIdentity] = useState<Identity | null>(null)
+  const isVerified = identity !== null
   const [isManual, setIsManual] = useState(false)
   const isUnlocked = isOnRecord || isVerified || isManual
 
-  const fill = useFillPerson(path)
+  // Their BVN is the only source of these details, so a new BVN replaces everything the last one filled in.
+  const fill = useFillPerson(path, { exact: true })
 
   /** Copies the verified person's name, date of birth, phone and email into their fields, and unlocks them. */
-  const fillPerson = (identity: Identity) => {
-    fill(identity)
-    setIsVerified(true)
+  const fillPerson = (verified: Identity) => {
+    fill(verified)
+    setIdentity(verified)
   }
+  // A record without a first or last name can't fill them, so the officer types them in.
+  const isNameMissing = isVerified && (!identity.first_name.trim() || !identity.last_name.trim())
 
   return (
     <>
@@ -78,7 +83,7 @@ export function PersonFields({ path }: { path: PersonPath }) {
           !isUnlocked && "pointer-events-none opacity-60 blur-[3px] select-none",
         )}
       >
-        <NameFields prefix={path} isEditable={isManual && !isVerified} />
+        <NameFields prefix={path} isEditable={(isManual && !isVerified) || isNameMissing} />
         <SelectField
           name={`${path}.relationship_to_applicant`}
           label="Relationship to applicant"

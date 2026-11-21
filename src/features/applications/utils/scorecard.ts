@@ -87,15 +87,21 @@ export function affordabilityFactor(dti: number | null): ScoreFactor {
 
 /**
  * The score (a base of 500 plus every factor, kept between 0 and 1000), its risk rating, and the recommendation:
- * decline on any failed check or repayments over 60% of income, approve when low risk, otherwise refer.
+ * decline on any failed check or repayments over `declineAbove` of income (60% by default), approve when low risk, otherwise refer.
  */
-export function scoreFromFactors(factors: ScoreFactor[], dti: number | null, failedChecks: number): ScoreResult {
+export function scoreFromFactors(
+  factors: ScoreFactor[],
+  dti: number | null,
+  failedChecks: number,
+  /** The share of income that repayments may not pass without a decline. */
+  declineAbove = 0.6,
+): ScoreResult {
   const score = Math.max(0, Math.min(1000, 500 + factors.reduce((t, f) => t + f.points, 0)))
   let riskRating: RiskRating = "high"
   if (score >= 700) riskRating = "low"
   else if (score >= 550) riskRating = "medium"
   let recommendation: "approve" | "refer" | "decline" = "refer"
-  if (failedChecks > 0 || (dti !== null && dti > 0.6)) recommendation = "decline"
+  if (failedChecks > 0 || (dti !== null && dti > declineAbove)) recommendation = "decline"
   else if (riskRating === "low") recommendation = "approve"
   return { score, riskRating, recommendation, dti, factors }
 }
