@@ -1,12 +1,10 @@
 import type { Session } from "@/features/auth/types"
 import {
   addLoanComment,
-  getLoanAssessment,
   getLoanCreditReport,
   listLoanChecks,
   listLoanComments,
   runLoanChecks,
-  saveLoanAssessment,
 } from "../handlers/loan-review"
 import { DEMO_PIN } from "../handlers/pin"
 import { getStore, type MockStore } from "../store"
@@ -96,37 +94,5 @@ describe("loan credit report and assessment", () => {
     const late = report!.facilities.some((facility) => facility.daysPastDue > 0)
     const bureau = results.filter((result) => result.kind.startsWith("bureau_"))
     expect(bureau.every((result) => result.status === (late ? "review" : "passed")) || late).toBe(true)
-  })
-
-  const assessment = {
-    loan_id: "L-assess",
-    stage: "ASSESSMENT",
-    status: "ACTIVE",
-    pin: DEMO_PIN,
-    author_name: "Yetunde Ogunleye",
-    monthly_income: 300_000_00,
-    monthly_expenses: 100_000_00,
-    existing_repayments: 0,
-    recommendation: "approve" as const,
-    notes: "Affordable on take-home pay.",
-  }
-
-  it("saves the credit analyst's assessment at assessment, with their PIN", () => {
-    saveLoanAssessment(store, sessionAs("credit_analyst"), assessment)
-    expect(getLoanAssessment(store, "L-assess")).toMatchObject({
-      recommendation: "approve",
-      updated_by_name: "Yetunde Ogunleye",
-    })
-  })
-
-  it("refuses other roles, other stages and a wrong PIN", () => {
-    expect(() => saveLoanAssessment(store, sessionAs("credit_manager"), { ...assessment, loan_id: "L-no" })).toThrow()
-    expect(() =>
-      saveLoanAssessment(store, sessionAs("credit_analyst"), { ...assessment, loan_id: "L-no", stage: "VERIFICATION" }),
-    ).toThrow(/at assessment/)
-    expect(() =>
-      saveLoanAssessment(store, sessionAs("credit_analyst"), { ...assessment, loan_id: "L-no", pin: "0000" }),
-    ).toThrow()
-    expect(getLoanAssessment(store, "L-no")).toBeNull()
   })
 })

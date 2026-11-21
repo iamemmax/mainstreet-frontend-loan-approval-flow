@@ -1,11 +1,9 @@
 import type {
   CommentAuthor,
-  LoanAssessment,
   LoanCheck,
   LoanComment,
   LoanCreditReport,
   RunLoanChecksInput,
-  SaveLoanAssessmentInput,
 } from "@/features/api/types/loans/loan-review.types"
 import type { Session } from "@/features/auth/types"
 import { requiredChecks } from "@/features/applications/utils/checks"
@@ -92,36 +90,6 @@ export interface CreditReportRequest {
 export function getLoanCreditReport(store: MockStore, request: CreditReportRequest): LoanCreditReport {
   if (!request.hasReachedVerification) return null
   return creditReportFor(store, request.loanId, new Date(request.pulledAt))
-}
-
-/** The credit analyst's saved assessment; null until saved. */
-export function getLoanAssessment(store: MockStore, loanId: string): LoanAssessment {
-  return store.loanAssessments.get(loanId) ?? null
-}
-
-/** Saves the analyst's assessment. Credit analysts only, while the application is at assessment, with their PIN. */
-export function saveLoanAssessment(store: MockStore, session: Session, input: SaveLoanAssessmentInput): LoanAssessment {
-  requirePermission(session, "assessment:edit")
-  // Assessment is the credit analyst's stage; other roles that may edit assessments elsewhere don't act here.
-  if (session.user.role !== "credit_analyst") {
-    throw new ApiError(403, "forbidden", "Only the credit analyst records the assessment.")
-  }
-  if (input.status !== "ACTIVE") throw new ApiError(409, "cancelled", "This application is cancelled.")
-  if (input.stage !== "ASSESSMENT") {
-    throw new ApiError(409, "not_in_assessment", "The assessment is recorded while the application is at assessment.")
-  }
-  verifyApprovalPin(store, session.user.id, input.pin)
-  const assessment = {
-    monthly_income: input.monthly_income,
-    monthly_expenses: input.monthly_expenses,
-    existing_repayments: input.existing_repayments,
-    recommendation: input.recommendation,
-    notes: input.notes.trim(),
-    updated_by_name: input.author_name,
-    updated_at: new Date().toISOString(),
-  }
-  store.loanAssessments.set(input.loan_id, assessment)
-  return assessment
 }
 
 /** The comments on a loan, oldest first. */

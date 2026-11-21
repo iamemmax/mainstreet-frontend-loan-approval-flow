@@ -1,6 +1,6 @@
-/* eslint-disable @next/next/no-img-element -- collateral photos are signed, short-lived Cloudinary links; next/image can't optimise them */
 "use client"
 
+import Image from "next/image"
 import { FileText, ImageOff, Images } from "lucide-react"
 import { MoneyText } from "@/components/shared/money-text"
 import { ToneBadge } from "@/components/shared/status-badge"
@@ -90,11 +90,17 @@ function CollateralCard({ item, number, owner }: { item: CollateralRecord; numbe
   return (
     <li className="overflow-hidden rounded-xl border border-border/80">
       {photo?.url ? (
-        <img
-          src={photo.url}
-          alt={`${item.name}: ${photo.file_name}`}
-          className="aspect-[16/10] w-full bg-muted object-cover"
-        />
+        <div className="relative aspect-[16/10] w-full bg-muted">
+          {/* Unoptimised: a private, signed Cloudinary link, so the server mustn't fetch and cache it. */}
+          <Image
+            src={photo.url}
+            alt={`${item.name}: ${photo.file_name}`}
+            fill
+            sizes="(min-width: 1024px) 24rem, 100vw"
+            unoptimized
+            className="object-cover"
+          />
+        </div>
       ) : (
         <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1.5 bg-muted text-muted-foreground">
           {fileCount > 0 ? <Images className="size-5" aria-hidden /> : <ImageOff className="size-5" aria-hidden />}

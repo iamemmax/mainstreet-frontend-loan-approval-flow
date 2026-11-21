@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- document links are signed, short-lived URLs; next/image can't optimise them */
+import Image from "next/image"
 import { cn } from "@/lib/utils"
 import { DocumentArt } from "./document-art"
 import type { ViewerItem } from "./viewer-items"
@@ -22,7 +22,8 @@ export function DocumentThumb({
   return (
     <span className={cn("relative block overflow-hidden", className)}>
       {item.kind === "image" && item.url ? (
-        <img src={item.url} alt="" className="size-full bg-muted object-cover" loading="lazy" />
+        // Unoptimised: document links are private and signed, so the server mustn't fetch and cache them.
+        <Image src={item.url} alt="" fill sizes="6rem" unoptimized className="bg-muted object-cover" />
       ) : (
         <DocumentArt type={item.type} name={item.name} className="size-full" />
       )}

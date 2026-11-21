@@ -35,10 +35,12 @@ export function middleNameOf(identity: Identity): string {
 }
 
 /**
- * What a verified person's identity can fill in on the form. Empty values are left out, so they don't clear a field;
- * the middle name is always set, so verifying a different BVN can't leave the last one's behind.
+ * What a verified person's identity can fill in on the form. By default empty values are left out, so they don't clear
+ * what another check filled in (the applicant's account, then their NIN); the middle name is always set. With `exact`,
+ * every field is set to what the record says, blanks included, so nothing from a previously verified person is left
+ * behind: for guarantors and next of kin, whose BVN is the only source of these details.
  */
-export function personPrefill(identity: Identity) {
+export function personPrefill(identity: Identity, { exact = false }: { exact?: boolean } = {}) {
   const values = {
     first_name: identity.first_name,
     last_name: identity.last_name,
@@ -46,6 +48,7 @@ export function personPrefill(identity: Identity) {
     phone: toLocalPhone(identity.phone_number),
     email: identity.email,
   }
+  if (exact) return { ...values, middle_name: middleNameOf(identity) }
   const filled = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")) as Partial<
     typeof values
   >

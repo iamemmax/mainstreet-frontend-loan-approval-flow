@@ -8,7 +8,17 @@ const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
 /** Widest a page is drawn at 100%, so text stays a comfortable reading size on big screens. */
 const MAX_PAGE_WIDTH = 880
 
-type LoadState = { status: "loading" } | { status: "ready"; doc: PDFDocumentProxy } | { status: "error" }
+type LoadState =
+  | { status: "loading" }
+  | { status: "ready"; doc: PDFDocumentProxy }
+  /** `refused`: the server answered 401, 403 or 404 rather than sending a file that wouldn't open. */
+  | { status: "error"; refused: boolean }
+
+/** True when pdf.js failed because the server refused the file (its error carries the HTTP status). */
+function wasRefused(error: unknown) {
+  const status = (error as { status?: number } | null)?.status
+  return status === 401 || status === 403 || status === 404
+}
 
 /** Loads pdf.js only when a PDF is opened; its worker parses the file off the main thread. */
 async function openPdf(url: string) {
@@ -58,7 +68,17 @@ function PdfPage({ doc, number, width }: { doc: PDFDocumentProxy; number: number
  * Every page of a PDF drawn inside the viewer, scrolling top to bottom, with zoom.
  * `fallback` shows if the file can't be read.
  */
-export function PdfPages({ url, fallback }: { url: string; fallback: React.ReactNode }) {
+export function PdfPages({
+  url,
+  fallback,
+  refusedFallback,
+}: {
+  url: string
+  /** Shown when the file arrived but couldn't be opened. */
+  fallback: React.ReactNode
+  /** Shown instead when the server refused the file; `fallback` when left out. */
+  refusedFallback?: React.ReactNode
+}) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<LoadState>({ status: "loading" })
   const [boxWidth, setBoxWidth] = useState(0)
@@ -74,7 +94,7 @@ export function PdfPages({ url, fallback }: { url: string; fallback: React.React
         if (alive) setState({ status: "ready", doc })
         else void doc.destroy()
       },
-      () => alive && setState({ status: "error" }),
+      (error: unknown) => alive && setState({ status: "error", refused: wasRefused(error) }),
     )
     return () => {
       alive = false
@@ -89,7 +109,7 @@ export function PdfPages({ url, fallback }: { url: string; fallback: React.React
     return () => observer.disconnect()
   }, [])
 
-  if (state.status === "error") return <>{fallback}</>
+  if (state.status === "error") return <>{state.refused && refusedFallback ? refusedFallback : fallback}</>
 
   const pageWidth = Math.max(240, Math.min(boxWidth - 32, MAX_PAGE_WIDTH)) * zoom
   const step = (dir: 1 | -1) =>
@@ -113,7 +133,7 @@ export function PdfPages({ url, fallback }: { url: string; fallback: React.React
 
       {state.status === "ready" && (
         <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-sidebar/90 p-1 text-white shadow-lg ring-1 ring-white/10 backdrop-blur">
-          <span className="tabular px-3 text-xs text-white/70">
+          <span className="tabular px-3 text-xs whitespace-nowrap text-white/70">
             {state.doc.numPages} page{state.doc.numPages === 1 ? "" : "s"}
           </span>
           <span aria-hidden className="h-4 w-px bg-white/15" />

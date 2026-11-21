@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card"
 import type { LoanApplicant } from "@/features/api/types/loans/loans.types"
 import { formatDate } from "@/lib/format/date"
 import { workTypeLabel } from "../../../loan-application/work-type-label"
-import { nameOf } from "../../format"
+import { nameOf, titleCase } from "../../format"
 
 /** A number hidden behind the eye, in the fixed-width face the workflow page uses; a dash when there's none. */
 function Hidden({ value, kind }: { value: string; kind: "account" | "bvn" | "nin" | "id" }) {
@@ -46,7 +46,7 @@ export function ProfileCard({ applicant }: { applicant: LoanApplicant }) {
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <div>
-            <h2 className="text-xl font-bold tracking-tight">{nameOf(applicant)}</h2>
+            <h2 className="text-xl font-bold tracking-tight">{titleCase(nameOf(applicant))}</h2>
             <p className="text-sm text-muted-foreground">
               {workTypeLabel(applicant.sector.name)}: {applicant.type_of_work.name} · {applicant.sector.name}
             </p>

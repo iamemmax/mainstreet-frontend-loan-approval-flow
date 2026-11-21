@@ -12,6 +12,13 @@ export function nameOf(person: { first_name: string; middle_name?: string; last_
   return [person.first_name, person.middle_name, person.last_name].filter(Boolean).join(" ")
 }
 
+/** "VICTORIA JOEL" → "Victoria Joel"; names as the BVN record holds them are often all capitals. */
+export function titleCase(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/(^|[\s'-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
+}
+
 /** A BVN hidden behind the eye, in a fixed-width face; a dash when there's none. */
 export function Masked({ value }: { value: string }) {
   if (!value) return <span>—</span>

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { LoanAssessment, LoanCheck, LoanComment } from "@/features/api/types/loans/loan-review.types"
+import type { LoanCheck, LoanComment } from "@/features/api/types/loans/loan-review.types"
 import type { CreditHistory } from "@/features/applications/types"
 import { applicationSchema, customerAccountSchema } from "@/features/applications/schemas/application"
 import { auditEventSchema } from "@/features/audit/schemas/audit"
@@ -42,8 +42,6 @@ export type MockStore = z.infer<typeof storeSchema> & {
   loanComments: Map<string, LoanComment[]>
   /** Credit reports on loans-API applications, by loan id, pulled when their bureau checks run. */
   loanCreditReports: Map<string, CreditHistory>
-  /** Credit analysts' assessments of loans-API applications, by loan id. */
-  loanAssessments: Map<string, NonNullable<LoanAssessment>>
 }
 
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/
@@ -96,7 +94,6 @@ async function load(): Promise<MockStore> {
     loanChecks: new Map(),
     loanComments: new Map(),
     loanCreditReports: new Map(),
-    loanAssessments: new Map(),
   }
 }
 

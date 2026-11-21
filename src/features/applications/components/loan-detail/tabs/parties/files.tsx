@@ -1,14 +1,18 @@
 "use client"
 
-import { ExternalLink, FileText, Landmark, ShieldCheck, type LucideIcon } from "lucide-react"
+import { Eye, FileText, Landmark, ShieldCheck, type LucideIcon } from "lucide-react"
+import { useState } from "react"
 import { ToneBadge } from "@/components/shared/status-badge"
 import type { Tone } from "@/components/shared/tone"
 import type { LoanDetail, Statement } from "@/features/api/types/loans/loans.types"
 import type { FileOut, StoredFile } from "@/features/api/types/uploads/uploads.types"
 import { formatDate } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { fileBadge, type FileKind } from "../../../../utils/documents"
 import { Section } from "../../../detail/ui"
-import { ownerName } from "../../format"
+import { DocumentViewer, type ViewerItem } from "../../../preview/document-viewer"
+import { nameOf, ownerName } from "../../format"
 
 /** The badge colour for how far reading a statement got. */
 export const STATEMENT_TONE: Record<Statement["status"], Tone> = {
@@ -104,6 +108,8 @@ interface ApplicationFile {
   file: FileOut
   icon: LucideIcon
   tile: string
+  /** The viewer's row it sits in. */
+  group: "Documents" | "Statements" | "Collateral"
 }
 
 /** Every file on the application: supporting documents, then statements, then each collateral item's files. */
@@ -117,6 +123,7 @@ function filesOf(loan: LoanDetail): ApplicationFile[] {
       file: document.file,
       icon: FileText,
       tile: "bg-success/10 text-success",
+      group: "Documents",
     })
   }
   for (const statement of loan.statements) {
@@ -127,6 +134,7 @@ function filesOf(loan: LoanDetail): ApplicationFile[] {
       file: statement.file,
       icon: Landmark,
       tile: "bg-primary/[0.08] text-primary",
+      group: "Statements",
     })
   }
   for (const collateral of loan.collaterals) {
@@ -138,32 +146,48 @@ function filesOf(loan: LoanDetail): ApplicationFile[] {
         file,
         icon: ShieldCheck,
         tile: "bg-warning/10 text-warning",
+        group: "Collateral",
       })
     }
   }
   return files
 }
 
-/** Opens a file in a new tab, through the signed link the API sends with it. */
-function ViewLink({ url }: { url: string }) {
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium hover:bg-muted"
-    >
-      <ExternalLink className="size-3.5" aria-hidden /> View
-    </a>
-  )
+/** What the viewer shows a file as, from the type the API sent (Cloudinary ids have no extension to go on). */
+function kindOf(contentType: string): FileKind {
+  if (contentType === "application/pdf") return "pdf"
+  return contentType.startsWith("image/") ? "image" : "other"
+}
+
+/** "statement.pdf · 1.2 MB", or just the size when the title is already the file name. */
+function detailLine(item: ApplicationFile) {
+  return item.title === item.file.file_name ? formatSize(item.file.size) : fileLine(item.file)
+}
+
+/** Each file as the full-screen viewer takes it: the real file when the API sent a link to it. */
+function viewerItems(files: ApplicationFile[], applicantName: string): ViewerItem[] {
+  return files.map((item) => ({
+    id: item.key,
+    type: item.group === "Statements" ? "bank_statement" : "other",
+    title: item.title,
+    subtitle: `${item.belongsTo} · ${detailLine(item)}`,
+    name: applicantName,
+    group: item.group,
+    url: item.file.url ?? null,
+    fileName: item.file.file_name,
+    kind: kindOf(item.file.content_type),
+    badge: fileBadge(item.file.file_name),
+    unavailableReason: "It's stored privately, and the server hasn't sent a link to open it yet.",
+  }))
 }
 
 /**
  * Every file on the application in one list (supporting documents, statements and collateral papers), each with what
- * it belongs to, and a View link when the API sends one.
+ * it belongs to and a View button that opens the full-screen viewer, like the workflow page's.
  */
 export function Documents({ loan }: { loan: LoanDetail }) {
   const files = filesOf(loan)
+  const [viewing, setViewing] = useState<number | null>(null)
   return (
     <Section
       title="Documents"
@@ -174,18 +198,33 @@ export function Documents({ loan }: { loan: LoanDetail }) {
     >
       {files.length > 0 && (
         <ul className="divide-y">
-          {files.map((item) => (
+          {files.map((item, index) => (
             <FileItem
               key={item.key}
               icon={item.icon}
               tile={item.tile}
               title={item.title}
-              subtitle={`${item.belongsTo} · ${item.title === item.file.file_name ? formatSize(item.file.size) : fileLine(item.file)}`}
-              aside={item.file.url ? <ViewLink url={item.file.url} /> : undefined}
+              subtitle={`${item.belongsTo} · ${detailLine(item)}`}
+              aside={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 rounded-lg bg-primary/[0.07] px-3 text-primary hover:bg-primary/[0.12] hover:text-primary"
+                  onClick={() => setViewing(index)}
+                >
+                  <Eye aria-hidden /> View
+                </Button>
+              }
             />
           ))}
         </ul>
       )}
+      <DocumentViewer
+        items={viewerItems(files, nameOf(loan.loan_applicant))}
+        index={viewing}
+        onIndexChange={setViewing}
+      />
     </Section>
   )
 }

@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- identity photos are signed, short-lived URLs; next/image can't optimise them */
 "use client"
 
 import { CircleAlert, CircleCheck, Clock, ImageOff, Search, TriangleAlert, type LucideIcon } from "lucide-react"
 import { useState } from "react"
+import Image from "next/image"
 import { formatDate } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
 import type { Application } from "../../types"
@@ -61,10 +61,14 @@ export function IdentityPhoto({
       className="group relative aspect-square overflow-hidden rounded-xl border border-border/80 bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
     >
       {url ? (
-        <img
+        // Unoptimised: identity photos are private, signed links, so the server mustn't fetch and cache them.
+        <Image
           src={url}
           alt=""
-          className={cn("size-full object-cover transition-transform duration-300", canOpen && "group-hover:scale-105")}
+          fill
+          sizes="12rem"
+          unoptimized
+          className={cn("object-cover transition-transform duration-300", canOpen && "group-hover:scale-105")}
         />
       ) : (
         <span className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">

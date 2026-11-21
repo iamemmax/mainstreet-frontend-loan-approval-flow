@@ -39,6 +39,17 @@ describe("identity prefill", () => {
     })
   })
 
+  it("with exact, sets every field to what the record says, so nothing from another person is left", () => {
+    expect(personPrefill({ ...IDENTITY, phone_number: "", date_of_birth: "" }, { exact: true })).toEqual({
+      first_name: "Azubike",
+      last_name: "Okafor",
+      date_of_birth: "",
+      phone: "",
+      email: "",
+      middle_name: "",
+    })
+  })
+
   it("takes the middle name from the full name on the record", () => {
     expect(middleNameOf({ ...IDENTITY, name: "Azubike Chukwuemeka Okafor" })).toBe("Chukwuemeka")
     expect(middleNameOf({ ...IDENTITY, name: "OKAFOR Azubike" })).toBe("")
