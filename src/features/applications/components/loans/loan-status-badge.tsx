@@ -3,7 +3,8 @@ import { ToneBadge } from "@/components/shared/status-badge"
 import type { Tone } from "@/components/shared/tone"
 import type { LoanListItem, LoanStage } from "@/features/api/types/loans/loans.types"
 
-const STAGE_STYLE: Record<LoanStage, { tone: Tone; icon: typeof Ban }> = {
+/** The tone and icon each stage is shown with, wherever stages appear. */
+export const STAGE_STYLE: Record<LoanStage, { tone: Tone; icon: typeof Ban }> = {
   APPLICATION: { tone: "neutral", icon: FileText },
   VERIFICATION: { tone: "info", icon: ShieldCheck },
   ASSESSMENT: { tone: "accent", icon: ClipboardCheck },

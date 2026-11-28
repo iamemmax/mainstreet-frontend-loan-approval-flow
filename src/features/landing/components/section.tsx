@@ -4,7 +4,7 @@ import { Reveal } from "./reveal"
 
 /** The page's width and side gutters, shared by every section. */
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12", className)}>{children}</div>
+  return <div className={cn("mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8", className)}>{children}</div>
 }
 
 /** The one word of a heading set in the brand colour. */

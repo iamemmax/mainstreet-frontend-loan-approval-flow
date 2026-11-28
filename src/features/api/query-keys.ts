@@ -19,10 +19,21 @@ export const QUERY_KEYS = {
   FETCH_LOAN_CREDIT_REPORT: ["loan-credit-report"],
   FETCH_LOAN_ASSESSMENT: ["loan-assessment"],
   FETCH_LOAN_COMMENTS: ["loan-comments"],
+  FETCH_LOAN_COUNTER_OFFERS: ["loan-counter-offers"],
   FETCH_LOAN_PRODUCTS: ["loan-products"],
   FETCH_LOAN_PRODUCT: ["loan-product"],
   FETCH_LOAN_PRODUCT_ACTIVITY: ["loan-product-activity"],
   FETCH_ACTIVITY_LOGS: ["activity-logs"],
   FETCH_ACTIVITY_LOG: ["activity-log"],
   FETCH_ACTIVITY_CATEGORIES: ["activity-categories"],
+  /** Every dashboard query starts with this, so one invalidation refreshes them all. */
+  DASHBOARD: ["dashboard"],
+  FETCH_DASHBOARD_OVERVIEW: ["dashboard", "overview"],
+  FETCH_DASHBOARD_MY_WORK: ["dashboard", "my-work"],
+  FETCH_DASHBOARD_MY_LOANS: ["dashboard", "my-loans"],
+  /** Every report query starts with this. */
+  REPORTS: ["reports"],
+  FETCH_REPORT_LOAN_PROGRESS: ["reports", "loan-progress"],
+  FETCH_REPORT_STAGE_DURATIONS: ["reports", "stage-durations"],
+  FETCH_REPORT_CANCELLATIONS: ["reports", "cancellations"],
 }

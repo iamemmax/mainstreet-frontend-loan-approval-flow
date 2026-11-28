@@ -1,0 +1,23 @@
+Welcome, {{ first_name }}
+
+You've been added to the Mainstreet MFB Loan Approval Flow as {{ role }}, {{ branch }}.
+
+Sign in with the details below, then change the password to one only you know.
+
+  Work email:          {{ email }}
+  Temporary password:  {{ temporary_password }}
+{% if password_expires_in_hours %}
+The temporary password works for {{ password_expires_in_hours }} hours. After that, ask your administrator for a new one.
+{% endif %}
+Sign in: {{ sign_in_url }}
+
+What happens next
+1. Sign in with your work email and the temporary password.
+2. Open Settings, then Password, and choose a new one that only you know.
+3. Your dashboard opens on the applications waiting at your step.
+
+Keep this to yourself. Mainstreet MFB will never ask for your password by email, phone or chat. If you weren't expecting this account, tell {{ support_email }} straight away.
+
+--
+Sent to {{ email }} because an administrator created a staff account for you.
+Mainstreet Microfinance Bank Limited · Loan Approval Flow

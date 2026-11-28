@@ -11,8 +11,6 @@ import {
   saveAssessment,
   transitionApplication,
 } from "../handlers/actions"
-import { dashboardSummary } from "../handlers/dashboard"
-import { reportsSummary } from "../handlers/reports"
 import { saveWorkflow } from "../handlers/workflows"
 import { findAccount, lookUpBvn } from "../handlers/accounts"
 import { analyseStatements } from "../handlers/statements"
@@ -242,77 +240,6 @@ describe("queues and summaries", () => {
     expect(work.pending.length + work.delegated.length).toBeGreaterThan(0)
     for (const i of work.overdue) expect(i.sla?.state).toBe("breached")
   })
-
-  it("builds the dashboard", () => {
-    const head = sessionFor("head_of_credit")
-    const d = dashboardSummary(store, head)
-    expect(d.focus).toBe("oversight")
-    expect(d.insights!.monthly).toHaveLength(6)
-    expect(d.insights!.stages.reduce((t, s) => t + s.count, 0)).toBeGreaterThan(0)
-  })
-
-  it("gives management the whole book and everyone else only their own work", () => {
-    const audit = reportsSummary(store, sessionFor("auditor"), { range: "all" })
-    const head = reportsSummary(store, sessionFor("head_of_credit"), { range: "all" })
-    if (audit.kind !== "management" || head.kind !== "management") throw new Error("expected management reports")
-    expect(audit.byBranch.length).toBeGreaterThan(0)
-    expect(audit.totals.applied.count).toBeGreaterThan(300)
-    // Management reports cover the whole book, not just the files a manager worked on.
-    expect(head.totals.applied.count).toBe(audit.totals.applied.count)
-    expect(audit.funnel.map((f) => f.count)).toEqual([...audit.funnel.map((f) => f.count)].sort((a, b) => b - a))
-
-    // Filters and period narrow it.
-    const branchId = store.reference.branches[0].id
-    const branch = reportsSummary(store, sessionFor("auditor"), { range: "all", branchId })
-    if (branch.kind !== "management") throw new Error("expected a management report")
-    expect(branch.totals.applied.count).toBeLessThan(audit.totals.applied.count)
-    const month = reportsSummary(store, sessionFor("auditor"), { range: "30d" })
-    if (month.kind !== "management") throw new Error("expected a management report")
-    expect(month.totals.applied.count).toBeLessThan(audit.totals.applied.count)
-
-    for (const [role, focus] of [
-      ["relationship_officer", "origination"],
-      ["credit_analyst", "assessment"],
-    ] as const) {
-      const r = reportsSummary(store, sessionFor(role), { range: "all" })
-      expect(r).toMatchObject({ kind: "personal", focus })
-      if (r.kind === "personal") expect(r.figures).toHaveLength(4)
-    }
-    expect(reportsSummary(store, sessionFor("finance_officer"), { range: "all" }).kind).toBe("finance")
-  })
-
-  it("gives each team its own dashboard and only its own work", () => {
-    // The credit manager verifies submitted files as well as deciding at their approval stage.
-    const manager = dashboardSummary(store, sessionFor("credit_manager"))
-    expect(manager.focus).toBe("approval")
-    expect(manager.queue!.total).toBeGreaterThan(0)
-    for (const i of manager.queue!.items)
-      expect(["start_verification", "run_checks", "complete_verification", "decide"]).toContain(i.action)
-    // Every file waiting for verification is in their queue, beyond the few the card shows.
-    const toVerify = store.applications.filter((a) => a.status === "submitted" || a.status === "in_verification")
-    expect(toVerify.length).toBeGreaterThan(0)
-    expect(manager.queue!.total).toBeGreaterThanOrEqual(toVerify.length)
-
-    const analyst = dashboardSummary(store, sessionFor("credit_analyst"))
-    for (const i of analyst.queue!.items) expect(["assess", "decide"]).toContain(i.action)
-
-    const finance = dashboardSummary(store, sessionFor("finance_officer"))
-    for (const i of finance.queue!.items) expect(i.action).toBe("hand_over")
-
-    const auditor = dashboardSummary(store, sessionFor("auditor"))
-    expect(auditor.queue).toBeNull()
-    expect(auditor.insights).not.toBeNull()
-
-    // Past-SLA work sorts to the top of the queue.
-    const cm = dashboardSummary(store, sessionFor("credit_manager"))
-    const states = cm.queue!.items.map((i) => i.sla?.state ?? "on_track")
-    expect(states).toEqual(
-      [...states].sort(
-        (a, b) => ["breached", "due_soon", "on_track"].indexOf(a) - ["breached", "due_soon", "on_track"].indexOf(b),
-      ),
-    )
-    for (const d of [manager, analyst, finance, auditor, cm]) expect(d.figures).toHaveLength(4)
-  })
 })
 
 describe("workflow builder", () => {
@@ -526,31 +453,6 @@ describe("statement analysis", () => {
     expect(() => analyseStatements(store, ro, { ...loan, statements: twoFromGtb })).toThrow(/from GTBank/)
     const seven = ["a", "b", "c", "d", "e", "f", "g"].map((name) => statement(`${name}.pdf`))
     expect(() => analyseStatements(store, ro, { ...loan, statements: seven })).toThrow(/at most 6/)
-  })
-})
-
-describe("dashboard charts", () => {
-  it("gives an officer six months of their own applications and where each one is now", () => {
-    const ro = sessionFor("relationship_officer")
-    const { charts } = dashboardSummary(store, ro)
-    expect(charts?.activity.months).toHaveLength(6)
-    const mine = store.applications.filter((a) => a.officerId === ro.user.id && a.status !== "rejected")
-    const counted = charts!.breakdown.rows.reduce((total, row) => total + row.count, 0)
-    expect(counted).toBe(mine.length)
-  })
-
-  it("splits an officer's submitted applications by outcome, and gives every role a split", () => {
-    const ro = sessionFor("relationship_officer")
-    const { mix } = dashboardSummary(store, ro)
-    const submitted = store.applications.filter((a) => a.officerId === ro.user.id && a.status !== "draft")
-    expect(mix!.parts.reduce((total, part) => total + part.count, 0)).toBe(submitted.length)
-    for (const role of ["credit_analyst", "credit_manager", "finance_officer", "admin"]) {
-      expect(dashboardSummary(store, sessionFor(role)).mix?.parts.length).toBeGreaterThan(1)
-    }
-  })
-
-  it("leaves managers with their own volume and stage charts", () => {
-    expect(dashboardSummary(store, sessionFor("credit_manager")).charts).toBeNull()
   })
 })
 

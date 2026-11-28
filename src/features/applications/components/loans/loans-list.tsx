@@ -21,6 +21,7 @@ import {
 import type { LoanStage, LoanStatus } from "@/features/api/types/loans/loans.types"
 import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { formatCount } from "@/lib/format/money"
+import { takeIntent } from "@/lib/navigation/intent"
 import { loanAccess, stageOfRole } from "../../utils/loan-access"
 import { loanColumns } from "./loan-columns"
 import { LoanQuickViews } from "./loan-quick-views"
@@ -83,8 +84,10 @@ export function LoansList() {
       }),
     [router, user],
   )
+  // A dashboard link may hand over starting filters, e.g. one stage's active applications.
+  const [intent] = useState(() => takeIntent("applications"))
   const table = useTableState<"created_at">({ sort: "created_at", pageSize: 20 })
-  const filters = useFilterState(FILTERS, { onChange: () => table.setPage(1) })
+  const filters = useFilterState(FILTERS, { initial: intent?.filters, onChange: () => table.setPage(1) })
   const { data: products } = useLoanProducts({ page_size: 100 })
   const productOptions = products?.results.map((product) => ({ value: product.id, label: product.name })) ?? []
   const filterDefs: FilterDef[] = [

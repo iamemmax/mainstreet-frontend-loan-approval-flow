@@ -7,7 +7,7 @@ import type { Permission } from "./permissions"
  */
 export const ROUTE_PERMISSIONS: ReadonlyArray<[prefix: string, permission: Permission | Permission[]]> = [
   ["/dashboard", "application:view"],
-  ["/my-work", "approval:act"],
+  ["/my-work", "application:view"],
   ["/applications/new", "application:create"],
   ["/applications", "application:view"],
   ["/handover", "handover:view"],

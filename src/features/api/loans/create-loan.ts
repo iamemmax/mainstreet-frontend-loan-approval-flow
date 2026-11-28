@@ -19,6 +19,8 @@ export function useCreateLoan() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.FETCH_LOANS })
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.FETCH_ACTIVITY_LOGS })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.REPORTS })
     },
   })
 }

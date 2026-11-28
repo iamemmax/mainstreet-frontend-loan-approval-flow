@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light" />
+    <title>Your Loan Approval Flow account</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f6f4f7">
+    <!-- The line most inboxes show beside the subject. -->
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
+      Your account is ready. Sign in with the temporary password inside, then change it to your own.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f6f4f7">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="max-width: 560px; font-family: Geist, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+          >
+            <!-- Logo and bank name -->
+            <tr>
+              <td style="padding: 0 4px 20px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="vertical-align: middle">
+                      <img src="https://res.cloudinary.com/iff0krbv/image/authenticated/s--3BoPhE8---/v1/uploads/2bb87c39-95c7-42e7-8a09-6e994d5c267c/document/logo_20261127_134650_328a037f.png" width="36" height="38" alt="Mainstreet MFB" style="display: block; border: 0" />
+                    </td>
+                    <td style="vertical-align: middle; padding-left: 10px">
+                      <div style="font-size: 15px; font-weight: 600; color: #1c1a1f">Mainstreet MFB</div>
+                      <div style="font-size: 12px; color: #6e6975">Loan Approval Flow</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Card -->
+            <tr>
+              <td style="background-color: #ffffff; border: 1px solid #e4e0e7; border-radius: 16px; overflow: hidden">
+                <!-- Header band -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background-color: #1b081b; padding: 28px 32px; border-radius: 16px 16px 0 0">
+                      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #c9f26b">
+                        Account created
+                      </div>
+                      <div style="margin-top: 8px; font-size: 24px; line-height: 1.25; font-weight: 600; color: #ffffff">
+                        Welcome, {{ first_name }}
+                      </div>
+                      <div style="margin-top: 6px; font-size: 14px; line-height: 1.5; color: #c7bfc9">
+                        You've been added to the Loan Approval Flow as {{ role }}, {{ branch }}.
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding: 28px 32px 8px; font-size: 15px; line-height: 1.6; color: #1c1a1f">
+                      Sign in with the details below, then change the password to one only you know.
+                    </td>
+                  </tr>
+
+                  <!-- Sign-in details -->
+                  <tr>
+                    <td style="padding: 12px 32px">
+                      <table
+                        role="presentation"
+                        width="100%"
+                        cellpadding="0"
+                        cellspacing="0"
+                        border="0"
+                        style="border: 1px solid #e4e0e7; border-radius: 12px; background-color: #faf9fb"
+                      >
+                        <tr>
+                          <td style="padding: 16px 20px; border-bottom: 1px solid #e4e0e7">
+                            <div style="font-size: 12px; color: #6e6975">Work email</div>
+                            <div style="margin-top: 2px; font-size: 15px; font-weight: 600; color: #1c1a1f; word-break: break-all">{{ email }}</div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 16px 20px">
+                            <div style="font-size: 12px; color: #6e6975">Temporary password</div>
+                            <div
+                              style="
+                                margin-top: 6px;
+                                display: inline-block;
+                                padding: 8px 14px;
+                                background-color: #ffffff;
+                                border: 1px dashed #7c1f74;
+                                border-radius: 8px;
+                                font-family: 'Geist Mono', SFMono-Regular, Menlo, Consolas, monospace;
+                                font-size: 18px;
+                                font-weight: 600;
+                                letter-spacing: 0.08em;
+                                color: #1c1a1f;
+                              "
+                            >
+                              {{ temporary_password }}
+                            </div>
+                            {% if password_expires_in_hours %}
+                            <div style="margin-top: 8px; font-size: 12px; color: #b25a07">
+                              It works for {{ password_expires_in_hours }} hours. After that, ask your administrator for a new one.
+                            </div>
+                            {% endif %}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- Button -->
+                  <tr>
+                    <td style="padding: 16px 32px 8px">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="background-color: #7c1f74; border-radius: 999px">
+                            <a
+                              href="{{ sign_in_url }}"
+                              style="
+                                display: inline-block;
+                                padding: 13px 28px;
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: #ffffff;
+                                text-decoration: none;
+                                border-radius: 999px;
+                              "
+                              >Sign in to your account &rarr;</a
+                            >
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- What happens next -->
+                  <tr>
+                    <td style="padding: 20px 32px 8px">
+                      <div style="font-size: 13px; font-weight: 600; color: #1c1a1f">What happens next</div>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top: 10px">
+                        <tr>
+                          <td style="vertical-align: top; padding: 0 10px 8px 0; font-size: 13px; font-weight: 600; color: #7c1f74">1</td>
+                          <td style="padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: #4a4550">
+                            Sign in with your work email and the temporary password.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="vertical-align: top; padding: 0 10px 8px 0; font-size: 13px; font-weight: 600; color: #7c1f74">2</td>
+                          <td style="padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: #4a4550">
+                            Open Settings, then Password, and choose a new one that only you know.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="vertical-align: top; padding: 0 10px 0 0; font-size: 13px; font-weight: 600; color: #7c1f74">3</td>
+                          <td style="font-size: 13px; line-height: 1.5; color: #4a4550">
+                            Your dashboard opens on the applications waiting at your step.
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- Security note -->
+                  <tr>
+                    <td style="padding: 20px 32px 28px">
+                      <table
+                        role="presentation"
+                        width="100%"
+                        cellpadding="0"
+                        cellspacing="0"
+                        border="0"
+                        style="background-color: #f4e2f1; border-radius: 10px"
+                      >
+                        <tr>
+                          <td style="padding: 14px 16px; font-size: 12px; line-height: 1.55; color: #4d1447">
+                            <strong>Keep this to yourself.</strong> Mainstreet MFB will never ask for your password by email,
+                            phone or chat. If you weren't expecting this account, tell
+                            <a href="mailto:{{ support_email }}" style="color: #7c1f74">{{ support_email }}</a> straight away.
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="padding: 20px 8px 0; font-size: 11px; line-height: 1.6; color: #8a8490; text-align: center; word-break: break-word">
+                Sent to {{ email }} because an administrator created a staff account for you.<br />
+                Mainstreet Microfinance Bank Limited &middot; Loan Approval Flow
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

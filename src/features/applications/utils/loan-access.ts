@@ -2,35 +2,41 @@ import type { LoanListItem, LoanStage } from "@/features/api/types/loans/loans.t
 import type { StaffRole } from "@/features/api/types/users/users.types"
 
 /**
- * The role that works an application at each stage, as the API enforces it. Later stages have no actions in the API
+ * The role that works an application at each stage, as the API enforces it. Disbursement has no actions in the API
  * yet, so nobody can change an application there.
  */
 const STAGE_OWNER: Partial<Record<LoanStage, StaffRole>> = {
   APPLICATION: "RELATIONSHIP_OFFICER",
   VERIFICATION: "CREDIT_MANAGER",
   ASSESSMENT: "CREDIT_ANALYST",
+  APPROVAL: "HEAD_OF_CREDIT",
+  OFFER: "FINAL_APPROVAL",
 }
 
 /**
  * Stages an application can be sent on from, and sent back from. From verification the credit manager sends it on
- * only once the checks are done; the page checks that.
+ * only once the checks are done, and from approval only once any counter offer is accepted; the page checks those.
  */
-const ADVANCES_FROM: readonly LoanStage[] = ["APPLICATION", "VERIFICATION"]
+const ADVANCES_FROM: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "APPROVAL"]
 /** Checks run in verification, by the credit manager who holds it. */
 const CHECKS_RUN_AT: readonly LoanStage[] = ["VERIFICATION"]
 /** The credit assessment is recorded in assessment, by the credit analyst who holds it. */
 const ASSESSED_AT: readonly LoanStage[] = ["ASSESSMENT"]
 /** Only the relationship officer edits an application, so only while it's with them. */
 const EDITABLE_AT: readonly LoanStage[] = ["APPLICATION"]
-const RETURNS_FROM: readonly LoanStage[] = ["VERIFICATION"]
+const RETURNS_FROM: readonly LoanStage[] = ["VERIFICATION", "ASSESSMENT", "APPROVAL", "OFFER"]
+/** Counter offers are made by the credit analyst at assessment and the head of credit at approval. */
+const COUNTER_OFFERS_AT: readonly LoanStage[] = ["ASSESSMENT", "APPROVAL"]
+/** Only the head of credit sends a counter offer, at approval. */
+const COUNTER_OFFERS_SENT_AT: readonly LoanStage[] = ["APPROVAL"]
 
 /** Who holds an application at each stage, for "With a credit manager". */
 export const STAGE_HOLDER: Record<LoanStage, string> = {
   APPLICATION: "the relationship officer",
   VERIFICATION: "a credit manager",
   ASSESSMENT: "a credit analyst",
-  APPROVAL: "the approvers",
-  OFFER: "the customer",
+  APPROVAL: "the head of credit",
+  OFFER: "final approval",
   DISBURSEMENT: "finance",
 }
 
@@ -39,8 +45,8 @@ export const SEND_TO_LABEL: Record<LoanStage, string> = {
   APPLICATION: "Send to officer",
   VERIFICATION: "Send to credit manager",
   ASSESSMENT: "Send to analyst",
-  APPROVAL: "Send for approval",
-  OFFER: "Send offer",
+  APPROVAL: "Send to head of credit",
+  OFFER: "Send to final approval",
   DISBURSEMENT: "Send to finance",
 }
 
@@ -56,6 +62,10 @@ export interface LoanAccess {
   canRunChecks: boolean
   /** Record the credit assessment: the credit analyst, at assessment. */
   canAssess: boolean
+  /** Make or delete a counter offer: the credit analyst at assessment, the head of credit at approval. */
+  canCounterOffer: boolean
+  /** Send a counter offer to the applicant: the head of credit, at approval. */
+  canSendCounterOffer: boolean
 }
 
 type AccessLoan = Pick<LoanListItem, "stage" | "status" | "relationship_officer">
@@ -79,6 +89,8 @@ export function loanAccess(loan: AccessLoan, user: { id: string; role: StaffRole
     canCancel: isMine,
     canRunChecks: isMine && CHECKS_RUN_AT.includes(loan.stage),
     canAssess: isMine && ASSESSED_AT.includes(loan.stage),
+    canCounterOffer: isMine && COUNTER_OFFERS_AT.includes(loan.stage),
+    canSendCounterOffer: isMine && COUNTER_OFFERS_SENT_AT.includes(loan.stage),
   }
 }
 

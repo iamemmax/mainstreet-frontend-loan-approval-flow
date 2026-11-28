@@ -6,8 +6,9 @@ import { Stagger, StaggerItem } from "@/components/shared/motion"
 import { BRAND } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 import { useEntryLink } from "../hooks/use-entry-link"
+import { CreditScoreCard } from "./floating-card"
 import { FloatingChip } from "./floating-chip"
-import { HeroPhone } from "./hero-phone"
+import { HeroDesktop } from "./hero-desktop"
 import { Reveal } from "./reveal"
 import { Accent, Container, PILL_LINK } from "./section"
 
@@ -21,20 +22,20 @@ const TEAMS = [
 
 /**
  * The opening, washed in plum behind the top bar: the headline and the way in on the left, an officer's desk
- * on a phone on the right with chips floating beside it.
+ * in a browser window on the right, with the approval and a credit score floating over it.
  */
 export function Hero() {
   const entry = useEntryLink()
 
   return (
     <section className="relative isolate -mt-16 overflow-hidden bg-gradient-to-b from-primary/20 via-primary/8 to-background pt-28 pb-16 sm:pt-32 lg:flex lg:min-h-[min(100svh,58rem)] lg:items-center lg:pt-24 lg:pb-12">
-      {/* A soft plum glow behind the phone, so the wash doesn't read as one flat band. */}
+      {/* A soft plum glow behind the window, so the wash doesn't read as one flat band. */}
       <div
         aria-hidden
         className="absolute top-0 -right-48 -z-10 size-[44rem] rounded-full bg-primary/15 blur-3xl motion-safe:animate-drift"
       />
       <Container>
-        <div className="grid items-center gap-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-10">
+        <div className="grid items-center gap-16 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
           {/* Each line arrives a beat after the last: badge, headline, text, buttons, teams. */}
           <Stagger gap={0.1}>
             <StaggerItem>
@@ -73,28 +74,22 @@ export function Hero() {
             </StaggerItem>
           </Stagger>
 
-          <Reveal delay={200} from="right" className="relative flex justify-center lg:justify-end lg:pr-10">
-            <div className="relative">
-              {/* A pale disc behind the phone gives it something to stand on. */}
+          <Reveal delay={200} from="right" className="relative flex min-w-0 justify-center lg:justify-end">
+            <div className="relative w-full max-w-[50rem]">
+              {/* A pale disc behind the window gives it something to stand on. */}
               <div
                 aria-hidden
-                className="absolute top-1/2 left-1/2 -z-10 size-[22rem] -translate-1/2 rounded-full bg-card/60 ring-1 ring-primary/10 sm:size-[30rem]"
+                className="absolute top-1/2 left-1/2 -z-10 size-[22rem] -translate-1/2 rounded-full bg-card/60 ring-1 ring-primary/10 sm:size-[34rem]"
               />
-              <HeroPhone />
+              <HeroDesktop className="w-full" />
               <FloatingChip
                 icon={CircleCheck}
                 label="Loan approved!"
                 tilt="right"
                 delay={0.8}
-                className="absolute top-16 -right-32 hidden sm:flex"
+                className="absolute -top-6 right-2 hidden sm:flex"
               />
-              <FloatingChip
-                label="Offer accepted"
-                value="₦18,500,000"
-                tilt="left"
-                delay={1.05}
-                className="absolute bottom-32 -left-28 hidden sm:flex"
-              />
+              <CreditScoreCard delay={1.05} className="absolute bottom-[22%] -left-4 hidden sm:block xl:-left-14" />
             </div>
           </Reveal>
         </div>

@@ -12,10 +12,12 @@ import { cn } from "@/lib/utils"
 import { useLoanAccess } from "../../hooks/use-loan-access"
 import { useLoanVerification } from "../../hooks/use-loan-verification"
 import { SEND_TO_LABEL, STAGE_HOLDER } from "../../utils/loan-access"
+import { useCounterOffers } from "@/features/api/loans/list-counter-offers"
 import { LoanIdentityPhotos } from "../loans/loan-identity"
 import { flatRepayment } from "../loans/repayment"
 import { nameOf } from "./format"
 import { CommentComposer, LoanCommentList } from "./loan-comments"
+import { counterOfferHold } from "./tabs/counter-offers/counter-offer-rules"
 import { neighbourStage, type LoanMove } from "./move-loan-dialog"
 
 /** What can happen to an application from the actions panel. */
@@ -42,8 +44,18 @@ function SendOnButton({ loan, onAction }: { loan: LoanDetail; onAction: (action:
       <Send aria-hidden /> {SEND_TO_LABEL[neighbourStage(loan.stage, "advance")]}
     </Button>
   )
+  if (loan.stage === "APPROVAL") return <SendOnAfterCounterOffer loan={loan} button={button} />
   if (loan.stage !== "VERIFICATION") return button
   return <SendOnAfterChecks loan={loan} next={STAGE_HOLDER[neighbourStage(loan.stage, "advance")]} button={button} />
+}
+
+/** The send-on button at approval, shown unless the latest counter offer still waits on the applicant. */
+function SendOnAfterCounterOffer({ loan, button }: { loan: LoanDetail; button: ReactNode }) {
+  const { data: offers, isPending } = useCounterOffers(loan.id)
+  if (isPending) return null
+  const hold = counterOfferHold(offers ?? [])
+  if (!hold) return button
+  return <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">{hold}</p>
 }
 
 /** The send-on button at verification, shown once the checks are done. `next` is who gets it, e.g. "a credit analyst". */

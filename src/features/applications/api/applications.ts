@@ -1,11 +1,9 @@
-import { z } from "zod"
 import { mockRequest } from "@/mocks/transport"
 import { getApplication, listApplications } from "@/mocks/handlers/applications"
 import {
   adjustOfferTerms,
   createApplication,
   decideOnApplication,
-  myWork,
   offerView,
   respondToOffer,
   runVerification,
@@ -20,7 +18,6 @@ import { postMessage, reviewApplication } from "@/mocks/handlers/messages"
 import { decisionInputSchema } from "@/features/workflow/schemas/workflow"
 import type { DecisionInput } from "@/features/workflow/types"
 import {
-  applicationListItemSchema,
   applicationListParamsSchema,
   applicationListSchema,
   adjustOfferInputSchema,
@@ -48,7 +45,6 @@ export const applicationKeys = {
   list: (params: ApplicationListParams) => [...applicationKeys.lists(), params] as const,
   details: () => [...applicationKeys.all, "detail"] as const,
   detail: (id: string) => [...applicationKeys.details(), id] as const,
-  myWork: () => [...applicationKeys.all, "my-work"] as const,
   offer: (token: string) => ["offer", token] as const,
   account: (accountNumber: string) => ["accounts", accountNumber] as const,
   bvn: (bvn: string) => ["bvn", bvn] as const,
@@ -155,19 +151,6 @@ export function adjustOffer(id: string, input: AdjustOfferInput, pin: string) {
   const body = adjustOfferInputSchema.parse(input)
   // No role permission: whoever the application is with at its current step may adjust the offer.
   return mockRequest(applicationSchema, ({ store, session }) => adjustOfferTerms(store, session, id, body, pin))
-}
-
-export const myWorkItemSchema = applicationListItemSchema.extend({ onBehalfOfName: z.string().nullable() })
-export const myWorkSchema = z.object({
-  pending: z.array(myWorkItemSchema),
-  delegated: z.array(myWorkItemSchema),
-  returned: z.array(myWorkItemSchema),
-  overdue: z.array(myWorkItemSchema),
-})
-
-// Real backend: apiFetch("/me/work", { schema: myWorkSchema })
-export function fetchMyWork() {
-  return mockRequest(myWorkSchema, ({ store, session }) => myWork(store, session), { permission: "approval:act" })
 }
 
 // Real backend: apiFetch(`/public/offers/${token}`, { schema: offerViewSchema })

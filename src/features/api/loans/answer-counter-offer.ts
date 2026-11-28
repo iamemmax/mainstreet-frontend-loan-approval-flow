@@ -1,0 +1,28 @@
+import { useMutation } from "@tanstack/react-query"
+
+import { adminTokenlessAxios } from "@/lib/axios"
+import {
+  counterOfferAnswerInputSchema,
+  counterOfferAnswerResponseSchema,
+} from "@/features/api/schemas/loans/counter-offers.schema"
+import type {
+  CounterOfferAnswer,
+  CounterOfferAnswerInput,
+  CounterOfferAnswerResponse,
+} from "@/features/api/types/loans/counter-offers.types"
+
+/**
+ * POST /api/v1/counter-offers/respond/: the applicant accepts or declines the counter offer sent for a loan, with the
+ * PIN from the email, without signing in. The answer is final. A wrong PIN is 400; after 5 wrong PINs the offer
+ * refuses every PIN until a new one is sent; 404 when nothing is waiting for an answer; 429 when tried too often.
+ */
+export async function answerCounterOfferRequest(input: CounterOfferAnswerInput): Promise<CounterOfferAnswer> {
+  const body = counterOfferAnswerInputSchema.parse(input)
+  const { data } = await adminTokenlessAxios.post<CounterOfferAnswerResponse>("/api/v1/counter-offers/respond/", body)
+  return counterOfferAnswerResponseSchema.parse(data).data
+}
+
+/** Answers a counter offer. The page shows a failure itself, beside the form. */
+export function useAnswerCounterOffer() {
+  return useMutation({ mutationFn: answerCounterOfferRequest, meta: { handlesOwnErrors: true } })
+}
