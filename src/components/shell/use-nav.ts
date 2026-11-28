@@ -2,7 +2,8 @@
 
 import { useMemo } from "react"
 import { useSession } from "@/features/auth/hooks/use-session"
-import { useApplications, useMyWork } from "@/features/applications/hooks/use-applications"
+import { useMyWork } from "@/features/api/dashboard/my-work"
+import { useApplications } from "@/features/applications/hooks/use-applications"
 import { can, canAny } from "@/lib/rbac/can"
 import { NAV_GROUPS, type NavGroup } from "./nav"
 
@@ -27,7 +28,7 @@ export function isActivePath(pathname: string, href: string, allHrefs: string[])
 
 export interface NavCount {
   value: number
-  /** Something is overdue — shown in red. */
+  /** Something needs attention, e.g. work returned — shown in red. */
   urgent: boolean
   label: string
 }
@@ -35,18 +36,20 @@ export interface NavCount {
 /** Live counts for the sidebar, keyed by nav href. Only fetched for roles that can see the item. */
 export function useNavCounts(): Record<string, NavCount> {
   const session = useSession()
-  const approver = can(session, "approval:act")
   const finance = can(session, "handover:view")
-  const { data: work } = useMyWork({ enabled: approver })
+  const { data: work } = useMyWork()
   const { data: handover } = useApplications({ status: ["offer_accepted"], pageSize: 5 }, { enabled: finance })
 
   const counts: Record<string, NavCount> = {}
-  if (work) {
-    const waiting = work.pending.length + work.delegated.length
+  // Roles without a stage have nothing waiting for them, so they get no count.
+  if (work && work.stages.length > 0) {
+    const { awaiting, returned } = work
     counts["/my-work"] = {
-      value: waiting,
-      urgent: work.overdue.length > 0,
-      label: work.overdue.length ? `${waiting} waiting, ${work.overdue.length} overdue` : `${waiting} waiting for you`,
+      value: awaiting.count,
+      urgent: returned.count > 0,
+      label: returned.count
+        ? `${awaiting.count} waiting for you, ${returned.count} returned`
+        : `${awaiting.count} waiting for you`,
     }
   }
   if (handover)

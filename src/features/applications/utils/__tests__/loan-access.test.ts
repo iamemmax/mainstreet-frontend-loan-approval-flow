@@ -4,8 +4,13 @@ const officer = { id: "ro-1", role: "RELATIONSHIP_OFFICER" as const }
 const otherOfficer = { id: "ro-2", role: "RELATIONSHIP_OFFICER" as const }
 const creditManager = { id: "cm-1", role: "CREDIT_MANAGER" as const }
 const analyst = { id: "ca-1", role: "CREDIT_ANALYST" as const }
+const headOfCredit = { id: "hc-1", role: "HEAD_OF_CREDIT" as const }
+const finalApproval = { id: "fa-1", role: "FINAL_APPROVAL" as const }
 
-function loanAt(stage: "APPLICATION" | "VERIFICATION" | "ASSESSMENT", status: "ACTIVE" | "CANCELLED" = "ACTIVE") {
+function loanAt(
+  stage: "APPLICATION" | "VERIFICATION" | "ASSESSMENT" | "APPROVAL" | "OFFER" | "DISBURSEMENT",
+  status: "ACTIVE" | "CANCELLED" = "ACTIVE",
+) {
   return { stage, status, relationship_officer: { id: officer.id, email: "", first_name: "", last_name: "" } }
 }
 
@@ -19,6 +24,8 @@ describe("loanAccess", () => {
       canCancel: true,
       canRunChecks: false,
       canAssess: false,
+      canCounterOffer: false,
+      canSendCounterOffer: false,
     })
   })
 
@@ -36,6 +43,8 @@ describe("loanAccess", () => {
       canCancel: true,
       canRunChecks: true,
       canAssess: false,
+      canCounterOffer: false,
+      canSendCounterOffer: false,
     })
     expect(loanAccess(loanAt("VERIFICATION"), officer).isMine).toBe(false)
   })
@@ -44,6 +53,32 @@ describe("loanAccess", () => {
     expect(loanAccess(loanAt("ASSESSMENT"), analyst)).toMatchObject({ isMine: true, canAssess: true, canEdit: false })
     expect(loanAccess(loanAt("VERIFICATION"), analyst).canAssess).toBe(false)
     expect(loanAccess(loanAt("ASSESSMENT"), creditManager).canAssess).toBe(false)
+  })
+
+  it("lets the analyst send on, return and make (not send) counter offers at ASSESSMENT", () => {
+    expect(loanAccess(loanAt("ASSESSMENT"), analyst)).toMatchObject({
+      canAdvance: true,
+      canReturn: true,
+      canCounterOffer: true,
+      canSendCounterOffer: false,
+    })
+  })
+
+  it("lets the head of credit send on, return, make and send counter offers at APPROVAL; final approval returns at OFFER", () => {
+    expect(loanAccess(loanAt("APPROVAL"), headOfCredit)).toMatchObject({
+      isMine: true,
+      canAdvance: true,
+      canReturn: true,
+      canCounterOffer: true,
+      canSendCounterOffer: true,
+    })
+    expect(loanAccess(loanAt("APPROVAL"), analyst).isMine).toBe(false)
+    expect(loanAccess(loanAt("OFFER"), finalApproval)).toMatchObject({
+      isMine: true,
+      canAdvance: false,
+      canReturn: true,
+    })
+    expect(loanAccess(loanAt("DISBURSEMENT"), finalApproval).isMine).toBe(false)
   })
 
   it("allows nothing on a cancelled application, at a stage without actions, or when signed out", () => {
@@ -57,6 +92,7 @@ describe("stageOfRole", () => {
     expect(stageOfRole("RELATIONSHIP_OFFICER")).toBe("APPLICATION")
     expect(stageOfRole("CREDIT_MANAGER")).toBe("VERIFICATION")
     expect(stageOfRole("CREDIT_ANALYST")).toBe("ASSESSMENT")
-    expect(stageOfRole("HEAD_OF_CREDIT")).toBeNull()
+    expect(stageOfRole("HEAD_OF_CREDIT")).toBe("APPROVAL")
+    expect(stageOfRole("FINAL_APPROVAL")).toBe("OFFER")
   })
 })

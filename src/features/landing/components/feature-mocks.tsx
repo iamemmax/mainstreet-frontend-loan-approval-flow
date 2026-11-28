@@ -1,4 +1,4 @@
-import { Check, FileText, Landmark, Timer } from "lucide-react"
+import { FileText, Landmark, Timer } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const STATEMENTS = [
@@ -88,42 +88,6 @@ export function RoutingMock() {
             {band}
           </div>
         ))}
-      </div>
-    </div>
-  )
-}
-
-/** The customer's offer on a phone: the terms and a single button to accept. Decorative. */
-export function OfferPhoneMock() {
-  return (
-    <div
-      aria-hidden
-      className="mx-auto w-[17.5rem] rounded-[2.6rem] border-[10px] border-foreground/90 bg-card p-1 shadow-[0_40px_80px_-30px_rgb(40_10_40/0.45)] motion-safe:animate-float"
-    >
-      <div className="overflow-hidden rounded-4xl">
-        <div className="bg-sidebar px-5 pt-8 pb-6 text-white">
-          <div className="text-[11px] text-white/55">Mainstreet MFB · Loan offer</div>
-          <div className="mt-3 text-xs text-white/60">You&apos;ve been offered</div>
-          <div className="font-display text-4xl leading-tight">₦18,500,000</div>
-          <div className="text-xs text-white/60">over 12 months</div>
-        </div>
-        <div className="space-y-2.5 px-5 py-5 text-xs">
-          {[
-            ["Monthly repayment", "₦1,642,000"],
-            ["Rate", "3.50% flat a month"],
-            ["Total repayable", "₦19,705,000"],
-            ["Valid until", "26 Nov 2026"],
-          ].map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-3 border-b pb-2.5 last:border-b-0">
-              <span className="text-muted-foreground">{label}</span>
-              <span className="font-medium">{value}</span>
-            </div>
-          ))}
-          <div className="mt-2 flex items-center justify-center gap-2 rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground">
-            <Check className="size-4" /> Accept offer
-          </div>
-          <div className="pt-1 text-center text-[10px] text-muted-foreground">Secure link · no app needed</div>
-        </div>
       </div>
     </div>
   )

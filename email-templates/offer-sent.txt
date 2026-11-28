@@ -1,0 +1,24 @@
+Hello {{ customer_first_name }},
+
+Good news: your loan has been approved. You've been offered {{ amount }} over {{ tenor_months }} months.
+
+Offer {{ offer_reference }}
+  Monthly repayment:  {{ monthly_repayment }}
+  Interest rate:      {{ interest_rate }}% flat a month
+{% if first_repayment_date %}  First repayment:    {{ first_repayment_date }}
+{% endif %}  Total repayable:    {{ total_repayable }}
+
+This offer is open until {{ expires_at }}. After that, contact your branch for a new one.
+
+Review and accept the offer (or decline it) here:
+{{ offer_url }}
+
+There's no app to download and no account to create.
+
+Questions? Speak to your relationship officer at {{ branch_name }} branch{% if branch_phone %} on {{ branch_phone }}{% endif %}.
+
+Only the most recent offer link works. Mainstreet MFB will never ask for your PIN, OTP, card details or password by email, phone or SMS.
+
+--
+Sent to {{ customer_email }} about your loan application with Mainstreet MFB.
+Mainstreet Microfinance Bank Limited is licensed by the Central Bank of Nigeria.

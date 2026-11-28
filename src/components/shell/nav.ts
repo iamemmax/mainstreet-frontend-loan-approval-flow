@@ -57,7 +57,8 @@ export const NAV_GROUPS: NavGroup[] = [
         title: "My work",
         href: "/my-work",
         icon: Inbox,
-        permission: "approval:act",
+        // Everyone has applications they booked, act on or worked on.
+        permission: "application:view",
         keywords: ["approvals", "queue", "pending"],
       },
       {

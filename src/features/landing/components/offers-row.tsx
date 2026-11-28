@@ -4,7 +4,7 @@ import { ArrowRight, Check, CircleCheck, Link2 } from "lucide-react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { useEntryLink } from "../hooks/use-entry-link"
-import { OfferPhoneMock } from "./feature-mocks"
+import { OfferBrowserMock } from "./offer-browser-mock"
 import { FloatingChip } from "./floating-chip"
 import { Reveal } from "./reveal"
 import { Accent, Container, PILL_LINK, SectionHeading } from "./section"
@@ -17,16 +17,16 @@ const CHECKLIST = [
   "Accepted loans reach finance complete and ready to disburse",
 ]
 
-/** Offers: the customer's phone on the left, what happens on the right, and the way in. */
+/** Offers: the customer's offer page on the left, what happens on the right, and the way in. */
 export function OffersRow() {
   const entry = useEntryLink()
 
   return (
     <section id="offers" className="scroll-mt-16 py-20 sm:py-28">
-      <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+      <Container className="grid items-center gap-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
         <Reveal from="left" className="relative lg:order-1">
-          <div className="flex justify-center rounded-4xl bg-gradient-to-br from-muted to-primary/8 px-6 py-12">
-            <OfferPhoneMock />
+          <div className="flex justify-center rounded-4xl bg-gradient-to-br from-muted to-primary/8 px-3 py-10 sm:px-6">
+            <OfferBrowserMock />
           </div>
           <FloatingChip
             icon={Link2}
@@ -42,7 +42,7 @@ export function OffersRow() {
             value="₦18,500,000"
             tilt="left"
             delay={0.85}
-            className="absolute bottom-12 -left-2 sm:-left-8"
+            className="absolute -bottom-5 -left-2 sm:-left-8"
           />
         </Reveal>
 
@@ -50,7 +50,7 @@ export function OffersRow() {
           <SectionHeading
             title={
               <>
-                Offers customers accept <Accent>from their phone</Accent>
+                Offers customers accept <Accent>from any device</Accent>
               </>
             }
             body="Once a loan is approved, the officer sends the offer. The customer reads the terms and accepts in a tap."

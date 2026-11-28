@@ -57,6 +57,8 @@ interface DataTableProps<TData, S extends string> {
   toolbar?: ReactNode
   bulkActions?: (selected: TData[], clear: () => void) => ReactNode
   pageSizeOptions?: number[]
+  /** False for a short preview that links to the full list instead of paging through it. */
+  paginated?: boolean
   "aria-label": string
   className?: string
 }
@@ -83,6 +85,7 @@ export function DataTable<TData, S extends string>({
   toolbar,
   bulkActions,
   pageSizeOptions,
+  paginated = true,
   className,
   ...aria
 }: DataTableProps<TData, S>) {
@@ -309,7 +312,9 @@ export function DataTable<TData, S extends string>({
             </TableBody>
           </Table>
         </div>
-        <DataTablePagination state={state} total={total} pageSizeOptions={pageSizeOptions} loading={showSkeleton} />
+        {paginated && (
+          <DataTablePagination state={state} total={total} pageSizeOptions={pageSizeOptions} loading={showSkeleton} />
+        )}
       </div>
     </div>
   )

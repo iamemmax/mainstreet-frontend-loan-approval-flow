@@ -18,6 +18,7 @@ import { MoveLoanDialog } from "./move-loan-dialog"
 import { StageNote } from "./stage-note"
 import { ActivityTab } from "./tabs/activity-tab"
 import { AssessmentTab } from "./tabs/assessment-tab"
+import { CounterOffersTab } from "./tabs/counter-offers-tab"
 import { CreditTab } from "./tabs/credit-tab"
 import { OverviewTab } from "./tabs/overview-tab"
 import { PartiesTab } from "./tabs/parties-tab"
@@ -68,7 +69,7 @@ export function LoanDetail({ id }: { id: string }) {
 
           <StageNote loan={loan} />
 
-          <nav aria-label="Application sections" className="flex gap-7 overflow-x-auto border-b">
+          <nav aria-label="Application sections" className="flex gap-6 overflow-x-auto border-b">
             {tabs.map((name) => (
               <button
                 key={name}
@@ -95,6 +96,7 @@ export function LoanDetail({ id }: { id: string }) {
             {shownTab === "verification" && <VerificationTab loan={loan} onAction={setAction} />}
             {shownTab === "credit" && <CreditTab loan={loan} />}
             {shownTab === "assessment" && <AssessmentTab loan={loan} />}
+            {shownTab === "offers" && <CounterOffersTab loan={loan} />}
             {shownTab === "activity" && <ActivityTab id={loan.id} />}
           </div>
 

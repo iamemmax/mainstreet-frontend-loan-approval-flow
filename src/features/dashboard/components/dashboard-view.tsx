@@ -1,137 +1,75 @@
 "use client"
 
-import { ChartColumn, FilePlus, FileText, Inbox, Landmark, type LucideIcon } from "lucide-react"
+import { FilePlus, FileText, Inbox } from "lucide-react"
 import Link from "next/link"
-import { ErrorState } from "@/components/shared/empty-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
+import { stageOfRole } from "@/features/applications/utils/loan-access"
+import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { useSession } from "@/features/auth/hooks/use-session"
 import { formatDate } from "@/lib/format/date"
-import { type ListIntent, setIntent } from "@/lib/navigation/intent"
-import type { Permission } from "@/lib/rbac/permissions"
-import { ROLE_PROFILE } from "@/lib/rbac/profiles"
-import { cn } from "@/lib/utils"
-import { useDashboardSummary } from "../hooks/use-dashboard"
-import type { DashboardFocus } from "../schemas/dashboard"
-import { AttentionCard } from "./attention-card"
-import { FigureRow } from "./figure-row"
-import { PerformanceFigures } from "./performance-figures"
-import { QueueCard } from "./queue-card"
-import { StageAgingCard } from "./stage-aging-card"
-import { MixCard } from "./mix-card"
-import { TeamCharts } from "./team-charts"
-import { VolumeCard } from "./volume-card"
+import { useNow } from "@/hooks/use-now"
+import { greeting, openApplications } from "../utils/totals"
+import { MyLoansCard } from "./my-loans-card"
+import { OverviewSection } from "./overview-section"
 
-function greeting(now: Date) {
-  const h = now.getHours()
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
+/** Relationship officers book; other stage holders open their queue; everyone else browses the applications. */
+function PrimaryAction({ isOfficer, stage }: { isOfficer: boolean; stage: ReturnType<typeof stageOfRole> }) {
+  if (isOfficer) {
+    return (
+      <Button asChild>
+        <Link href="/applications/new">
+          <FilePlus aria-hidden /> New application
+        </Link>
+      </Button>
+    )
+  }
+  if (stage) {
+    return (
+      <Button asChild>
+        <Link href="/applications" onClick={() => openApplications({ stage, status: "ACTIVE" })}>
+          <Inbox aria-hidden /> {LOAN_STAGE_LABELS[stage]} queue
+        </Link>
+      </Button>
+    )
+  }
+  return (
+    <Button variant="outline" asChild>
+      <Link href="/applications">
+        <FileText aria-hidden /> View applications
+      </Link>
+    </Button>
+  )
 }
 
-const DESCRIPTION: Record<DashboardFocus, string> = {
-  origination: "Your applications, returns and offers at a glance.",
-  assessment: "Applications waiting for credit assessment and your decision.",
-  approval: "Decisions waiting on you and how close they are to SLA.",
-  finance: "Accepted loans to hand over for disbursement.",
-  oversight: "Where the loan book stands and where it is slowing down.",
-}
-
-/** The one thing each team most often starts from the dashboard. */
-const PRIMARY: Record<
-  DashboardFocus,
-  { label: string; href: string; icon: LucideIcon; permission: Permission; intent?: ListIntent }
-> = {
-  origination: {
-    label: "New application",
-    href: "/applications/new",
-    icon: FilePlus,
-    permission: "application:create",
-  },
-  assessment: {
-    label: "Assessment queue",
-    href: "/applications",
-    icon: FileText,
-    permission: "assessment:edit",
-    intent: { filters: { status: "in_assessment" }, sort: "updatedAt", dir: "asc" },
-  },
-  approval: { label: "My work", href: "/my-work", icon: Inbox, permission: "approval:act" },
-  finance: { label: "Finance handover", href: "/handover", icon: Landmark, permission: "handover:view" },
-  oversight: { label: "Reports", href: "/reports", icon: ChartColumn, permission: "reports:view" },
-}
-
+/**
+ * The staff home page: the signed-in person's work at their stage, the book at a glance, and the applications they're
+ * involved in. Relationship officers see figures for the applications they booked; every other role, all of them.
+ */
 export function DashboardView() {
-  const { user, permissions } = useSession()
-  const { data, isPending, error, refetch } = useDashboardSummary()
-  const now = new Date()
-  const focus = data?.focus
-  const ctx = { userId: user.id, focus: focus ?? "oversight" }
-  const primary = focus && permissions.includes(PRIMARY[focus].permission) ? PRIMARY[focus] : null
-  // Until the summary arrives, lay out for a queue: most roles have one.
-  const hasQueue = isPending || !!data?.queue
-  const hasInsights = !!data?.insights
+  const { user } = useSession()
+  const {
+    authState: { user: apiUser },
+  } = useAuth()
+  const now = useNow(60_000)
+  const isOfficer = apiUser?.role === "RELATIONSHIP_OFFICER"
+  const stage = apiUser ? stageOfRole(apiUser.role) : null
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow={formatDate(now, "EEEE, d MMMM yyyy")}
         title={`${greeting(now)}, ${user.name.split(" ")[0]}`}
-        description={focus ? DESCRIPTION[focus] : "Here's what needs you today."}
-        actions={
-          primary ? (
-            <Button asChild>
-              <Link href={primary.href} onClick={() => primary.intent && setIntent("applications", primary.intent)}>
-                <primary.icon aria-hidden /> {primary.label}
-              </Link>
-            </Button>
-          ) : (
-            <Button variant="outline" asChild>
-              <Link href="/applications">View applications</Link>
-            </Button>
-          )
+        description={
+          isOfficer
+            ? "Your applications, from booking to offer."
+            : "Where applications stand, and what's waiting for you."
         }
+        actions={<PrimaryAction isOfficer={isOfficer} stage={stage} />}
       />
-
-      {error ? (
-        <Card>
-          <ErrorState error={error} onRetry={() => refetch()} title="Couldn't load the dashboard" />
-        </Card>
-      ) : (
-        <>
-          <FigureRow figures={data?.figures} ctx={ctx} loading={isPending} />
-          {ROLE_PROFILE[user.role].performanceOnDashboard && <PerformanceFigures />}
-          <div className="grid gap-4 lg:grid-cols-3">
-            {hasQueue ? (
-              <QueueCard queue={data?.queue} focus={focus} loading={isPending} className="lg:col-span-2" />
-            ) : (
-              <StageAgingCard
-                insights={data?.insights}
-                showTurnaround={focus !== "oversight"}
-                loading={isPending}
-                className="lg:col-span-2"
-              />
-            )}
-            <AttentionCard alerts={data?.alerts} ctx={ctx} loading={isPending} />
-          </div>
-          {/* Managers have the volume and stage charts below instead. */}
-          {!ROLE_PROFILE[user.role].insights && (
-            <TeamCharts charts={data?.charts} mix={data?.mix} loading={isPending} />
-          )}
-          {hasInsights && (
-            // Volume, the stage times (when not already shown above) and the split, in one row.
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <VolumeCard
-                monthly={data?.insights?.monthly}
-                loading={isPending}
-                className={cn(hasQueue ? "md:col-span-2 xl:col-span-1" : "xl:col-span-2")}
-              />
-              {hasQueue && (
-                <StageAgingCard insights={data?.insights} showTurnaround={focus !== "oversight"} loading={isPending} />
-              )}
-              <MixCard mix={data?.mix} loading={isPending} />
-            </div>
-          )}
-        </>
-      )}
+      <OverviewSection />
+      <MyLoansCard hasStage={stage !== null} isOfficer={isOfficer} />
     </div>
   )
 }

@@ -53,6 +53,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "offer:generate",
     "offer:send",
     "pii:reveal",
+    // Their reports cover only the applications they booked.
+    "reports:view",
   ],
   // The credit manager also verifies submitted applications: there is no separate verification team.
   credit_manager: [

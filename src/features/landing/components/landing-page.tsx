@@ -13,7 +13,8 @@ import { StepsSection } from "./steps-section"
  */
 export function LandingPage() {
   return (
-    <div className="min-h-svh bg-background">
+    // Clipped sideways: pictures that slide in from the edge must never make the page scroll left and right.
+    <div className="min-h-svh overflow-x-clip bg-background">
       <LandingNav />
       <main>
         <Hero />

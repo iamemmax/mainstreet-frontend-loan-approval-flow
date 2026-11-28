@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { auditKeys } from "@/features/audit/api/audit"
-import { dashboardKeys } from "@/features/dashboard/api/dashboard"
+import { QUERY_KEYS } from "@/features/api/query-keys"
 import { notificationKeys } from "@/features/notifications/api/notifications"
 import type { DecisionInput } from "@/features/workflow/types"
 import type { AssessmentInput } from "@/mocks/handlers/actions"
@@ -15,7 +15,6 @@ import {
   fetchBvnRecord,
   fetchApplication,
   fetchApplications,
-  fetchMyWork,
   fetchOffer,
   moveApplication,
   rejectOrReturn,
@@ -84,20 +83,15 @@ export function useApplication(id: string) {
   return useQuery({ queryKey: applicationKeys.detail(id), queryFn: () => fetchApplication(id), enabled: !!id })
 }
 
-export function useMyWork({ enabled = true } = {}) {
-  return useQuery({ queryKey: applicationKeys.myWork(), queryFn: fetchMyWork, refetchInterval: 60_000, enabled })
-}
-
 /** After any write, the detail is replaced and every list, queue and summary refetches. */
 function useOnApplicationChanged() {
   const queryClient = useQueryClient()
   return (app: Application) => {
     queryClient.setQueryData(applicationKeys.detail(app.id), app)
     void queryClient.invalidateQueries({ queryKey: applicationKeys.lists() })
-    void queryClient.invalidateQueries({ queryKey: applicationKeys.myWork() })
-    void queryClient.invalidateQueries({ queryKey: dashboardKeys.all })
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD })
     void queryClient.invalidateQueries({ queryKey: auditKeys.all })
-    void queryClient.invalidateQueries({ queryKey: ["reports"] })
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.REPORTS })
     void queryClient.invalidateQueries({ queryKey: notificationKeys.all })
   }
 }

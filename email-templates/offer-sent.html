@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light" />
+    <title>Your loan offer from Mainstreet MFB</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f6f4f7">
+    <!-- The line most inboxes show beside the subject. -->
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
+      You've been offered {{ amount }} over {{ tenor_months }} months. Review and accept by {{ expires_at }}.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f6f4f7">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="max-width: 560px; font-family: Geist, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+          >
+            <!-- Logo and bank name -->
+            <tr>
+              <td style="padding: 0 4px 20px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="vertical-align: middle">
+                      <img src="https://res.cloudinary.com/iff0krbv/image/authenticated/s--3BoPhE8---/v1/uploads/2bb87c39-95c7-42e7-8a09-6e994d5c267c/document/logo_20261127_134650_328a037f.png" width="36" height="38" alt="Mainstreet MFB" style="display: block; border: 0" />
+                    </td>
+                    <td style="vertical-align: middle; padding-left: 10px">
+                      <div style="font-size: 15px; font-weight: 600; color: #1c1a1f">Mainstreet MFB</div>
+                      <div style="font-size: 12px; color: #6e6975">Microfinance Bank</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Card -->
+            <tr>
+              <td style="background-color: #ffffff; border: 1px solid #e4e0e7; border-radius: 16px">
+                <!-- The offer -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background-color: #1b081b; padding: 28px 32px; border-radius: 16px 16px 0 0">
+                      <div style="font-size: 14px; color: #c7bfc9">Hello {{ customer_first_name }}, you've been offered</div>
+                      <div style="margin-top: 6px; font-size: 36px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; color: #ffffff">
+                        {{ amount }}
+                      </div>
+                      <div style="margin-top: 4px; font-size: 14px; color: #c7bfc9">
+                        over {{ tenor_months }} months &middot; Offer {{ offer_reference }}
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding: 28px 32px 8px; font-size: 15px; line-height: 1.6; color: #1c1a1f">
+                      Good news: your loan has been approved. Here are the terms. Read them, then accept the offer
+                      online. There's no app to download and no account to create.
+                    </td>
+                  </tr>
+
+                  <!-- Terms -->
+                  <tr>
+                    <td style="padding: 12px 32px">
+                      <table
+                        role="presentation"
+                        width="100%"
+                        cellpadding="0"
+                        cellspacing="0"
+                        border="0"
+                        style="border: 1px solid #e4e0e7; border-radius: 12px; font-size: 14px"
+                      >
+                        <tr>
+                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; color: #6e6975">Monthly repayment</td>
+                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">
+                            {{ monthly_repayment }}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; color: #6e6975">Interest rate</td>
+                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">
+                            {{ interest_rate }}% flat a month
+                          </td>
+                        </tr>
+                        {% if first_repayment_date %}
+                        <tr>
+                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; color: #6e6975">First repayment</td>
+                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">
+                            {{ first_repayment_date }}
+                          </td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                          <td style="padding: 13px 18px; background-color: #faf9fb; color: #1c1a1f; font-weight: 600; border-radius: 0 0 0 12px">
+                            Total repayable
+                          </td>
+                          <td
+                            style="
+                              padding: 13px 18px;
+                              background-color: #faf9fb;
+                              text-align: right;
+                              font-weight: 700;
+                              color: #1c1a1f;
+                              border-radius: 0 0 12px 0;
+                            "
+                          >
+                            {{ total_repayable }}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- Deadline -->
+                  <tr>
+                    <td style="padding: 8px 32px 4px">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #fdf3e7; border-radius: 10px">
+                        <tr>
+                          <td style="padding: 12px 16px; font-size: 13px; line-height: 1.5; color: #7a3d05">
+                            This offer is open until <strong>{{ expires_at }}</strong>. After that, contact your branch for a new one.
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- Button -->
+                  <tr>
+                    <td style="padding: 20px 32px 6px">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="background-color: #7c1f74; border-radius: 999px">
+                            <a
+                              href="{{ offer_url }}"
+                              style="
+                                display: inline-block;
+                                padding: 14px 30px;
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: #ffffff;
+                                text-decoration: none;
+                                border-radius: 999px;
+                              "
+                              >Review and accept offer &rarr;</a
+                            >
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 6px 32px 8px; font-size: 12px; line-height: 1.5; color: #6e6975">
+                      You can also decline it on the same page. If the button doesn't work, copy this link into your browser:<br />
+                      <a href="{{ offer_url }}" style="color: #7c1f74; word-break: break-all">{{ offer_url }}</a>
+                    </td>
+                  </tr>
+
+                  <!-- Help and safety -->
+                  <tr>
+                    <td style="padding: 20px 32px 28px">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #eeebf0">
+                        <tr>
+                          <td style="padding-top: 18px; font-size: 13px; line-height: 1.6; color: #4a4550">
+                            <strong style="color: #1c1a1f">Questions?</strong> Speak to your relationship officer at
+                            {{ branch_name }} branch{% if branch_phone %} on {{ branch_phone }}{% endif %}.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding-top: 12px; font-size: 12px; line-height: 1.6; color: #6e6975">
+                            Only the most recent offer link works. Mainstreet MFB will never ask for your PIN, OTP, card
+                            details or password by email, phone or SMS.
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="padding: 20px 8px 0; font-size: 11px; line-height: 1.6; color: #8a8490; text-align: center">
+                Sent to {{ customer_email }} about your loan application with Mainstreet MFB.<br />
+                Mainstreet Microfinance Bank Limited is licensed by the Central Bank of Nigeria.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
