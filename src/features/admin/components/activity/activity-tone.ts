@@ -16,6 +16,12 @@ export const ACTIVITY_TONE: Record<ActivityAction, Tone> = {
   ADVANCE: "info",
   RETURN: "warning",
   VERIFY: "success",
+  ANALYSE: "info",
+  RECOMMEND: "info",
+  SEND: "info",
+  ACCEPT: "success",
+  REJECT: "danger",
+  VOTE: "accent",
 }
 
 /** The badge colour for an entry's action; neutral for one the app doesn't know yet. */

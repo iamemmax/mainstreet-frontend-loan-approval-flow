@@ -20,6 +20,7 @@ export const QUERY_KEYS = {
   FETCH_LOAN_ASSESSMENT: ["loan-assessment"],
   FETCH_LOAN_COMMENTS: ["loan-comments"],
   FETCH_LOAN_COUNTER_OFFERS: ["loan-counter-offers"],
+  FETCH_LOAN_VOTES: ["loan-votes"],
   FETCH_LOAN_PRODUCTS: ["loan-products"],
   FETCH_LOAN_PRODUCT: ["loan-product"],
   FETCH_LOAN_PRODUCT_ACTIVITY: ["loan-product-activity"],

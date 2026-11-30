@@ -60,10 +60,11 @@ function loanAt(stage: LoanDetail["stage"]) {
 }
 
 describe("verification checks", () => {
-  it("needs CAC for SME and employer for Retail, ten checks either way; the licence check is optional", () => {
+  it("needs CAC for SME and employer for Retail, nine checks either way (no phone check); the licence check is optional", () => {
     expect(requiredLoanChecks(loanWith([]))).toContain("employer")
     expect(requiredLoanChecks(loanWith([], "SME-WCL"))).toContain("cac")
-    expect(requiredLoanChecks(loanWith([]))).toHaveLength(10)
+    expect(requiredLoanChecks(loanWith([]))).toHaveLength(9)
+    expect(requiredLoanChecks(loanWith([]))).not.toContain("phone")
     expect(requiredLoanChecks(loanWith([]))).not.toContain("drivers_license")
   })
 
@@ -84,7 +85,7 @@ describe("verification checks", () => {
     expect(pendingNote("bank_statement", reading)).toBe("The statement is still being read.")
     expect(pendingNote("bank_statement", loanWith([]))).toBe("No statement of account is attached.")
     const tally = tallyChecks(requiredLoanChecks(reading), loanCheckResults(reading))
-    expect(tally).toMatchObject({ notRun: 10, total: 10 })
+    expect(tally).toMatchObject({ notRun: 9, total: 9 })
   })
 })
 
@@ -190,7 +191,7 @@ describe("identity checks", () => {
 
 describe("running one check", () => {
   const at = "2026-11-19T10:00:00Z"
-  const result = (kind: "bvn" | "phone", status: "passed" | "failed") =>
+  const result = (kind: "bvn" | "blacklist", status: "passed" | "failed") =>
     new Map([[kind, { kind, status, detail: "", provider: "", at }]])
 
   it("offers the applicant's identity checks, again after a failure, but not once passed", () => {
@@ -200,8 +201,8 @@ describe("running one check", () => {
   })
 
   it("offers the other checks once, never the statement or a licence check without a number", () => {
-    expect(singleCheckFor("phone", loanWith([]), new Map())).toMatchObject({ standInKind: "phone" })
-    expect(singleCheckFor("phone", loanWith([]), result("phone", "failed"))).toBeNull()
+    expect(singleCheckFor("blacklist", loanWith([]), new Map())).toMatchObject({ standInKind: "blacklist" })
+    expect(singleCheckFor("blacklist", loanWith([]), result("blacklist", "failed"))).toBeNull()
     expect(singleCheckFor("bank_statement", loanWith([]), new Map())).toBeNull()
     expect(singleCheckFor("drivers_license", loanWith([]), new Map())).toBeNull()
   })

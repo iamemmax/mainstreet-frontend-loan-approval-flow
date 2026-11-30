@@ -1,6 +1,6 @@
 "use client"
 
-import { MailCheck, Send, Trash2 } from "lucide-react"
+import { MailCheck, Pencil, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import { ToneBadge } from "@/components/shared/status-badge"
@@ -23,7 +23,7 @@ function progressLine(offer: CounterOffer) {
   if (offer.sent_at)
     return `Sent by ${personName(offer.sent_by)} on ${formatDateTime(offer.sent_at)}, awaiting an answer`
   if (offer.status === "CANCELLED") return "Replaced by a later counter offer"
-  return "Not sent to the applicant yet"
+  return "Not sent yet. The head of credit sends it to the applicant at the offer stage."
 }
 
 /** Sends a pending counter offer by email, after a confirm. Outside production the PIN comes back and is shown. */
@@ -80,13 +80,16 @@ export function CounterOfferCard({
   offer,
   canDelete,
   canSend,
+  onChangeTerms,
 }: {
   loanId: string
   offer: CounterOffer
-  /** The credit analyst or head of credit at their stage, for a pending offer. */
+  /** The credit analyst or head of credit at their stage, for a pending offer. Also lets them change its terms. */
   canDelete: boolean
   /** The head of credit at offer, for a pending offer not sent yet. */
   canSend: boolean
+  /** Opens the form with this offer's terms. */
+  onChangeTerms?: () => void
 }) {
   const isPending = offer.status === "PENDING"
   return (
@@ -117,6 +120,11 @@ export function CounterOfferCard({
         {isPending && (canSend || canDelete) && (
           <div className="flex gap-2">
             {canDelete && <DeleteButton loanId={loanId} offer={offer} />}
+            {canDelete && onChangeTerms && (
+              <Button size="sm" variant="outline" onClick={onChangeTerms}>
+                <Pencil aria-hidden /> Change terms
+              </Button>
+            )}
             {canSend && !offer.sent && <SendButton loanId={loanId} offer={offer} />}
           </div>
         )}

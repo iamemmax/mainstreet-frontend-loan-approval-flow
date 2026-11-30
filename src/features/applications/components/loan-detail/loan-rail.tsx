@@ -1,6 +1,6 @@
 "use client"
 
-import { Ban, Eye, Pencil, Send, Undo2 } from "lucide-react"
+import { Ban, Eye, Pencil, Send, Undo2, Vote } from "lucide-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { MoneyText } from "@/components/shared/money-text"
@@ -20,8 +20,8 @@ import { CommentComposer, LoanCommentList } from "./loan-comments"
 import { counterOfferHold } from "./tabs/counter-offers/counter-offer-rules"
 import { neighbourStage, type LoanMove } from "./move-loan-dialog"
 
-/** What can happen to an application from the actions panel. */
-export type LoanAction = LoanMove | "cancel"
+/** What can happen to an application from the actions panel. "vote" opens the approval votes. */
+export type LoanAction = LoanMove | "cancel" | "vote"
 
 /** When and why it was cancelled. */
 function CancelledNote({ loan }: { loan: LoanDetail }) {
@@ -93,6 +93,11 @@ export function LoanActions({ loan, onAction }: { loan: LoanDetail; onAction: (a
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">At your stage: {loan.stage_label.toLowerCase()}.</p>
       {access.canAdvance && <SendOnButton loan={loan} onAction={onAction} />}
+      {access.canVote && (
+        <Button className="w-full" onClick={() => onAction("vote")}>
+          <Vote aria-hidden /> Vote on this application
+        </Button>
+      )}
       {access.canEdit && (
         <Button variant="outline" className="w-full" asChild>
           <Link href={`/applications/${loan.id}/edit`}>

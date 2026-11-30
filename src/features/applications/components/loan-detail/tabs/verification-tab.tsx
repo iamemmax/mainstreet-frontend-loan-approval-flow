@@ -8,7 +8,7 @@ import { useLoanAccess } from "../../../hooks/use-loan-access"
 import { useLoanVerification } from "../../../hooks/use-loan-verification"
 import { SEND_TO_LABEL } from "../../../utils/loan-access"
 import type { LoanAction } from "../loan-rail"
-import { CheckGroups } from "./verification/check-groups"
+import { ApplicantChecks } from "./verification/applicant-checks"
 import { CheckSummary } from "./verification/check-summary"
 import { OPTIONAL_LOAN_CHECKS, pendingNote } from "./verification/loan-checks"
 import { PeopleChecks } from "./verification/people-checks"
@@ -17,8 +17,8 @@ import { RunOneButton, useRunOneCheck } from "./verification/run-one-check"
 import { singleCheckFor } from "./verification/single-check"
 
 /**
- * The application's verification checks, laid out like the workflow page's: a summary with the credit manager's
- * next step (run the checks, then send it to the analyst), the four check groups, then each check in the picked group.
+ * The application's verification checks: a summary with the credit manager's next step (run the checks, then send
+ * it to the analyst), every check on the applicant by group, then the guarantors' and next of kin's, all in one style.
  */
 export function VerificationTab({ loan, onAction }: { loan: LoanDetail; onAction: (action: LoanAction) => void }) {
   const { canRunChecks, canAdvance } = useLoanAccess(loan)
@@ -48,7 +48,8 @@ export function VerificationTab({ loan, onAction }: { loan: LoanDetail; onAction
         action={action}
         otherFailures={othersFailed}
       />
-      <CheckGroups
+      <ApplicantChecks
+        loan={loan}
         required={required}
         optional={OPTIONAL_LOAN_CHECKS}
         results={results}

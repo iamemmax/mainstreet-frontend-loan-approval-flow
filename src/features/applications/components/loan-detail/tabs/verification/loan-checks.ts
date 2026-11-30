@@ -23,7 +23,6 @@ export function requiredLoanChecks(loan: LoanDetail): CheckKind[] {
   return [
     "bvn",
     "nin",
-    "phone",
     isSmeLoan(loan) ? "cac" : "employer",
     "bank_statement",
     "bureau_crc",
@@ -93,13 +92,12 @@ export function loanCheckResults(
   return results
 }
 
-/** What a check that hasn't run says instead, where the application explains why. */
+/** Why a check hasn't run, where the application explains it; empty when there's nothing more to say. */
 export function pendingNote(kind: CheckKind, loan: LoanDetail): string {
   if (kind === "cac" && !numberFor("CAC", loan.loan_applicant))
     return "No RC number is on the application, so there's nothing to check."
-  if (kind === "drivers_license")
-    return "Optional. It runs with the other checks; it passes only if the ID is a driver's licence."
-  if (kind !== "bank_statement") return "This check hasn't run yet."
+  if (kind === "drivers_license") return "Runs with the other checks; it passes only if the ID is a driver's licence."
+  if (kind !== "bank_statement") return ""
   if (loan.statements.length === 0) return "No statement of account is attached."
   return "The statement is still being read."
 }

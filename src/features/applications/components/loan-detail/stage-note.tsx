@@ -18,8 +18,9 @@ function latestNote(loan: LoanDetail): LoanStageAction | null {
 }
 
 /**
- * The note that came with the application to this stage, shown like a message: who wrote it, what they did with
- * the application, when, and what they said. A return is amber, since it asks for something to be fixed.
+ * The note that came with the application to this stage, as a slim strip along the bottom of the summary card: who
+ * wrote it, what they did with the application, when, and what they said. A return is tinted amber, since it asks for
+ * something to be fixed.
  */
 export function StageNote({ loan }: { loan: LoanDetail }) {
   const note = latestNote(loan)
@@ -29,16 +30,18 @@ export function StageNote({ loan }: { loan: LoanDetail }) {
   const stage = LOAN_STAGE_LABELS[note.to_stage]
 
   return (
-    <section aria-label={isReturn ? "Returned with a note" : "Note for this stage"} className="flex items-start gap-3">
-      <Avatar name={who} className="mt-0.5 size-8 text-[11px]" />
-      <div
-        className={cn(
-          "min-w-0 flex-1 rounded-2xl rounded-tl-sm border px-4 py-3 shadow-xs",
-          isReturn ? "border-warning/30 bg-warning/[0.06]" : "border-border/80 bg-card",
-        )}
-      >
+    <div
+      role="note"
+      aria-label={isReturn ? "Returned with a note" : "Note for this stage"}
+      className={cn(
+        "flex items-start gap-3 border-t px-5 py-3 sm:px-6",
+        isReturn ? "border-warning/30 bg-warning/[0.06]" : "border-border/80 bg-muted/30",
+      )}
+    >
+      <Avatar name={who} className="size-7 text-[10px]" />
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-sm font-semibold">{who}</span>
+          <span className="text-sm font-medium">{who}</span>
           <ToneBadge
             tone={isReturn ? "warning" : "accent"}
             icon={isReturn ? <Undo2 aria-hidden /> : <Send aria-hidden />}
@@ -54,8 +57,8 @@ export function StageNote({ loan }: { loan: LoanDetail }) {
             {formatRelative(note.created_at)}
           </time>
         </div>
-        <p className="mt-1.5 text-sm break-words whitespace-pre-line">{note.reason}</p>
+        <p className="mt-1 text-sm break-words whitespace-pre-line">{note.reason}</p>
       </div>
-    </section>
+    </div>
   )
 }

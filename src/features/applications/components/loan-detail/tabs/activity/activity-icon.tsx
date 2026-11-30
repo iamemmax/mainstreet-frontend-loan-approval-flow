@@ -1,6 +1,9 @@
 import {
   Ban,
+  Calculator,
+  CircleCheck,
   CircleDot,
+  CircleX,
   FilePlus,
   LogIn,
   Pencil,
@@ -10,6 +13,7 @@ import {
   ShieldCheck,
   Trash2,
   Undo2,
+  Vote,
   type LucideIcon,
 } from "lucide-react"
 import { TONE_TILE } from "@/components/shared/tone"
@@ -28,6 +32,12 @@ const ACTION_ICON: Record<string, LucideIcon> = {
   ADVANCE: Send,
   RETURN: Undo2,
   VERIFY: ShieldCheck,
+  ANALYSE: Calculator,
+  RECOMMEND: Calculator,
+  SEND: Send,
+  ACCEPT: CircleCheck,
+  REJECT: CircleX,
+  VOTE: Vote,
 }
 
 /** An entry's action as a small coloured tile: green for added, blue for changes and moves, red for removals. */

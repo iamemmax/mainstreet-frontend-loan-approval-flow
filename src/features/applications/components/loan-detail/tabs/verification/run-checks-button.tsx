@@ -25,19 +25,20 @@ export function RunChecksButton({
 }) {
   const pin = usePinConfirm()
   const runVerification = useRunLoanVerification(loan)
-  const label = `Run ${pluralize(outstanding, "check")}`
+  // Everyone's checks run together, the guarantors' and next of kin's included.
+  const label = "Run all checks"
   return (
     <Button
       className="shrink-0"
       onClick={() =>
         pin.confirm({
-          title: label,
+          title: "Run all outstanding checks",
           icon: Play,
           description:
             "Identity, bureau and screening requests go to the providers in your name. Bureau enquiries are billed to the Bank.",
           facts: [
             { label: "Application", value: <span className="font-mono">{loan.reference}</span> },
-            { label: "Checks", value: `${outstanding} outstanding` },
+            { label: "Checks", value: `${pluralize(outstanding, "check")} to run, everyone's included` },
           ],
           confirmLabel: "Run checks",
           run: async (code) => {

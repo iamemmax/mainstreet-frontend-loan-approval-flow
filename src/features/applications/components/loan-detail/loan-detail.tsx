@@ -24,6 +24,7 @@ import { OverviewTab } from "./tabs/overview-tab"
 import { PartiesTab } from "./tabs/parties-tab"
 import { LOAN_TAB_LABELS, visibleLoanTabs, type LoanTab } from "./tabs/tabs"
 import { VerificationTab } from "./tabs/verification-tab"
+import { VotesTab } from "./tabs/votes-tab"
 
 const BACK_LINK = (
   <Link
@@ -44,6 +45,9 @@ export function LoanDetail({ id }: { id: string }) {
   // The action being confirmed in a dialog, if any.
   const [action, setAction] = useState<LoanAction | null>(null)
 
+  // Voting happens on its tab; every other action is confirmed in a dialog.
+  const onAction = (next: LoanAction) => (next === "vote" ? setTab("votes") : setAction(next))
+
   if (error) return <LoanError error={error} onRetry={() => refetch()} />
   if (isPending) return <DetailSkeleton />
   const tabs = visibleLoanTabs(loan, user?.role)
@@ -56,18 +60,17 @@ export function LoanDetail({ id }: { id: string }) {
 
       {/* The panel's top lines up with the summary card. */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-5">
           <LoanSummary
             loan={loan}
             actions={
               // On wide screens the actions live at the top of the side panel.
               <div className="mt-4 xl:hidden">
-                <LoanActions loan={loan} onAction={setAction} />
+                <LoanActions loan={loan} onAction={onAction} />
               </div>
             }
+            footer={<StageNote loan={loan} />}
           />
-
-          <StageNote loan={loan} />
 
           <nav aria-label="Application sections" className="flex gap-6 overflow-x-auto border-b">
             {tabs.map((name) => (
@@ -93,10 +96,11 @@ export function LoanDetail({ id }: { id: string }) {
           <div className="@container min-w-0">
             {shownTab === "overview" && <OverviewTab loan={loan} onOpenTab={setTab} />}
             {shownTab === "parties" && <PartiesTab loan={loan} />}
-            {shownTab === "verification" && <VerificationTab loan={loan} onAction={setAction} />}
+            {shownTab === "verification" && <VerificationTab loan={loan} onAction={onAction} />}
             {shownTab === "credit" && <CreditTab loan={loan} />}
             {shownTab === "assessment" && <AssessmentTab loan={loan} />}
             {shownTab === "offers" && <CounterOffersTab loan={loan} />}
+            {shownTab === "votes" && <VotesTab loan={loan} />}
             {shownTab === "activity" && <ActivityTab id={loan.id} />}
           </div>
 
@@ -108,7 +112,7 @@ export function LoanDetail({ id }: { id: string }) {
 
         <LoanRail
           loan={loan}
-          onAction={setAction}
+          onAction={onAction}
           className="max-xl:hidden xl:sticky xl:top-[6.5rem] xl:max-h-[calc(100svh-9.5rem)]"
         />
       </div>
