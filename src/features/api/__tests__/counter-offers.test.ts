@@ -140,7 +140,7 @@ describe("counter offer endpoints", () => {
 })
 
 describe("counterOfferHold", () => {
-  it("holds approval while the latest counter offer isn't accepted, and not otherwise", () => {
+  it("holds offer while the latest counter offer isn't accepted, and not otherwise", () => {
     expect(counterOfferHold([])).toBeNull()
     expect(counterOfferHold([{ ...OFFER, status: "ACCEPTED" }])).toBeNull()
     expect(counterOfferHold([OFFER])).toMatch(/Send the counter offer/)

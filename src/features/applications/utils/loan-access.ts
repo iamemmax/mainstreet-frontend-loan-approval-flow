@@ -2,41 +2,45 @@ import type { LoanListItem, LoanStage } from "@/features/api/types/loans/loans.t
 import type { StaffRole } from "@/features/api/types/users/users.types"
 
 /**
- * The role that works an application at each stage, as the API enforces it. Disbursement has no actions in the API
- * yet, so nobody can change an application there.
+ * The role that works an application at each stage, as the backend's LoanStage assigns them: the head of credit at
+ * offer, final approval at approval, finance at disbursement.
  */
 const STAGE_OWNER: Partial<Record<LoanStage, StaffRole>> = {
   APPLICATION: "RELATIONSHIP_OFFICER",
   VERIFICATION: "CREDIT_MANAGER",
   ASSESSMENT: "CREDIT_ANALYST",
-  APPROVAL: "HEAD_OF_CREDIT",
-  OFFER: "FINAL_APPROVAL",
+  OFFER: "HEAD_OF_CREDIT",
+  APPROVAL: "FINAL_APPROVAL",
+  DISBURSEMENT: "FINANCE_MANAGER",
 }
 
 /**
  * Stages an application can be sent on from, and sent back from. From verification the credit manager sends it on
- * only once the checks are done, and from approval only once any counter offer is accepted; the page checks those.
+ * only once the checks are done, and from offer only once any counter offer is accepted; the page checks those.
+ * Final approval sends an approved application on to finance. Finance has no actions on it yet.
  */
-const ADVANCES_FROM: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "APPROVAL"]
+const ADVANCES_FROM: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "OFFER", "APPROVAL"]
 /** Checks run in verification, by the credit manager who holds it. */
 const CHECKS_RUN_AT: readonly LoanStage[] = ["VERIFICATION"]
 /** The credit assessment is recorded in assessment, by the credit analyst who holds it. */
 const ASSESSED_AT: readonly LoanStage[] = ["ASSESSMENT"]
 /** Only the relationship officer edits an application, so only while it's with them. */
 const EDITABLE_AT: readonly LoanStage[] = ["APPLICATION"]
-const RETURNS_FROM: readonly LoanStage[] = ["VERIFICATION", "ASSESSMENT", "APPROVAL", "OFFER"]
-/** Counter offers are made by the credit analyst at assessment and the head of credit at approval. */
-const COUNTER_OFFERS_AT: readonly LoanStage[] = ["ASSESSMENT", "APPROVAL"]
-/** Only the head of credit sends a counter offer, at approval. */
-const COUNTER_OFFERS_SENT_AT: readonly LoanStage[] = ["APPROVAL"]
+const RETURNS_FROM: readonly LoanStage[] = ["VERIFICATION", "ASSESSMENT", "OFFER", "APPROVAL"]
+/** An application can be cancelled at any stage before the money moves. */
+const CANCELS_AT: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "OFFER", "APPROVAL"]
+/** Counter offers are made by the credit analyst at assessment and the head of credit at offer. */
+const COUNTER_OFFERS_AT: readonly LoanStage[] = ["ASSESSMENT", "OFFER"]
+/** Only the head of credit sends a counter offer, at offer. */
+const COUNTER_OFFERS_SENT_AT: readonly LoanStage[] = ["OFFER"]
 
 /** Who holds an application at each stage, for "With a credit manager". */
 export const STAGE_HOLDER: Record<LoanStage, string> = {
   APPLICATION: "the relationship officer",
   VERIFICATION: "a credit manager",
   ASSESSMENT: "a credit analyst",
-  APPROVAL: "the head of credit",
-  OFFER: "final approval",
+  OFFER: "the head of credit",
+  APPROVAL: "final approval",
   DISBURSEMENT: "finance",
 }
 
@@ -45,8 +49,8 @@ export const SEND_TO_LABEL: Record<LoanStage, string> = {
   APPLICATION: "Send to officer",
   VERIFICATION: "Send to credit manager",
   ASSESSMENT: "Send to analyst",
-  APPROVAL: "Send to head of credit",
-  OFFER: "Send to final approval",
+  OFFER: "Send to head of credit",
+  APPROVAL: "Send to final approval",
   DISBURSEMENT: "Send to finance",
 }
 
@@ -62,9 +66,9 @@ export interface LoanAccess {
   canRunChecks: boolean
   /** Record the credit assessment: the credit analyst, at assessment. */
   canAssess: boolean
-  /** Make or delete a counter offer: the credit analyst at assessment, the head of credit at approval. */
+  /** Make or delete a counter offer: the credit analyst at assessment, the head of credit at offer. */
   canCounterOffer: boolean
-  /** Send a counter offer to the applicant: the head of credit, at approval. */
+  /** Send a counter offer to the applicant: the head of credit, at offer. */
   canSendCounterOffer: boolean
 }
 
@@ -86,7 +90,7 @@ export function loanAccess(loan: AccessLoan, user: { id: string; role: StaffRole
     canEdit: isMine && EDITABLE_AT.includes(loan.stage),
     canAdvance: isMine && ADVANCES_FROM.includes(loan.stage),
     canReturn: isMine && RETURNS_FROM.includes(loan.stage),
-    canCancel: isMine,
+    canCancel: isMine && CANCELS_AT.includes(loan.stage),
     canRunChecks: isMine && CHECKS_RUN_AT.includes(loan.stage),
     canAssess: isMine && ASSESSED_AT.includes(loan.stage),
     canCounterOffer: isMine && COUNTER_OFFERS_AT.includes(loan.stage),

@@ -1,23 +1,36 @@
 Hello {{ customer_first_name }},
 
-Good news: your loan has been approved. You've been offered {{ amount }} over {{ tenor_months }} months.
+We've reviewed your application for a {{ loan_product }} loan. We can't lend on the terms you asked for, but we can offer you the terms below. Read them, then accept or decline.
 
-Offer {{ offer_reference }}
-  Monthly repayment:  {{ monthly_repayment }}
-  Interest rate:      {{ interest_rate }}% flat a month
-{% if first_repayment_date %}  First repayment:    {{ first_repayment_date }}
-{% endif %}  Total repayable:    {{ total_repayable }}
-
+Offer details
+  Amount:             {{ amount }} (you asked for {{ requested_amount }})
+  Tenor:              {{ tenor_months }} months (you asked for {{ requested_tenor_months }})
+  Interest rate:      {{ interest_rate }}% flat a month (you asked for {{ requested_interest_rate }}%)
+  Monthly repayment:  {{ monthly_repayment }} (you asked for {{ requested_monthly_repayment }})
+  Total repayable:    {{ total_repayable }}
+{% if comment %}
+A note from the bank:
+{{ comment }}
+{% endif %}
+Loan reference: {{ loan_reference }}
+Product:        {{ loan_product }}
+Branch:         {{ branch_name }}
+{% if expires_at %}
 This offer is open until {{ expires_at }}. After that, contact your branch for a new one.
+{% endif %}
+Your PIN to confirm your answer: {{ pin }}
 
-Review and accept the offer (or decline it) here:
-{{ offer_url }}
+Accept the offer:
+{{ app_url }}/counter-offer?loan_id={{ loan_id }}&status=accept
 
-There's no app to download and no account to create.
+Decline it:
+{{ app_url }}/counter-offer?loan_id={{ loan_id }}&status=decline
+
+The page asks for the PIN above. Your answer is final once you confirm it. There's no app to download and no account to create.
 
 Questions? Speak to your relationship officer at {{ branch_name }} branch{% if branch_phone %} on {{ branch_phone }}{% endif %}.
 
-Only the most recent offer link works. Mainstreet MFB will never ask for your PIN, OTP, card details or password by email, phone or SMS.
+Never share this PIN. Mainstreet MFB will never ask for it, or for your OTP, card details or password, by phone or SMS.
 
 --
 Sent to {{ customer_email }} about your loan application with Mainstreet MFB.

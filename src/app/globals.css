@@ -55,21 +55,24 @@
   --chart-5: oklch(0.756 0.101 332.3); /* Plum 300 */
 
   /* Data marks (validated with the dataviz palette checks). One series takes --chart-bar; ordered
-     stages take the five --chart-stage steps, light to dark (dark to light in dark mode). */
+     stages each take their own --chart-stage hue (brand plum, then blue, orange, aqua, yellow, violet), in flow
+     order, so neighbouring stages always differ. */
   --chart-bar: oklch(0.46 0.16 332);
-  --chart-stage-1: oklch(0.76 0.1 332);
-  --chart-stage-2: oklch(0.665 0.13 332);
-  --chart-stage-3: oklch(0.57 0.15 332);
-  --chart-stage-4: oklch(0.475 0.16 332);
-  --chart-stage-5: oklch(0.38 0.14 332);
-  /* Text printed inside a stage block: near-black on the light steps, white on the deep ones. */
-  --chart-stage-ink-light: oklch(0.2 0.01 304);
-  --chart-stage-ink-dark: oklch(1 0 0);
-  --chart-stage-1-ink: var(--chart-stage-ink-light);
-  --chart-stage-2-ink: var(--chart-stage-ink-light);
+  --chart-stage-1: #882b7f;
+  --chart-stage-2: #257de0;
+  --chart-stage-3: #f47230;
+  --chart-stage-4: #00b894;
+  --chart-stage-5: #f2a600;
+  --chart-stage-6: #6a4ce2;
+  /* Text printed inside a stage block: white, except near-black on yellow. */
+  --chart-stage-ink-light: #0b0b0b;
+  --chart-stage-ink-dark: #ffffff;
+  --chart-stage-1-ink: var(--chart-stage-ink-dark);
+  --chart-stage-2-ink: var(--chart-stage-ink-dark);
   --chart-stage-3-ink: var(--chart-stage-ink-dark);
   --chart-stage-4-ink: var(--chart-stage-ink-dark);
-  --chart-stage-5-ink: var(--chart-stage-ink-dark);
+  --chart-stage-5-ink: var(--chart-stage-ink-light);
+  --chart-stage-6-ink: var(--chart-stage-ink-dark);
 
   /* Citron — key actions on dark grounds and good-news highlights */
   --brand-accent: oklch(0.905 0.168 123.9);
@@ -124,16 +127,12 @@
   --chart-5: oklch(0.529 0.019 304.5);
 
   --chart-bar: oklch(0.632 0.147 333.3);
-  --chart-stage-1: oklch(0.46 0.12 332);
-  --chart-stage-2: oklch(0.55 0.14 332);
-  --chart-stage-3: oklch(0.64 0.145 332);
-  --chart-stage-4: oklch(0.73 0.12 332);
-  --chart-stage-5: oklch(0.82 0.085 332);
-  --chart-stage-1-ink: var(--chart-stage-ink-dark);
-  --chart-stage-2-ink: var(--chart-stage-ink-dark);
-  --chart-stage-3-ink: var(--chart-stage-ink-light);
-  --chart-stage-4-ink: var(--chart-stage-ink-light);
-  --chart-stage-5-ink: var(--chart-stage-ink-light);
+  --chart-stage-1: #bd64af;
+  --chart-stage-2: #338ced;
+  --chart-stage-3: #e76624;
+  --chart-stage-4: #00a888;
+  --chart-stage-5: #d28e05;
+  --chart-stage-6: #9887ef;
 
   --brand-accent: oklch(0.905 0.168 123.9);
 
@@ -195,6 +194,7 @@
   --color-chart-stage-3: var(--chart-stage-3);
   --color-chart-stage-4: var(--chart-stage-4);
   --color-chart-stage-5: var(--chart-stage-5);
+  --color-chart-stage-6: var(--chart-stage-6);
 
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);

@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, CircleCheck, CircleX, Loader2, ShieldCheck, X } from "lucide-react"
+import { Check, CircleCheck, CircleX, MailOpen, ShieldCheck, X } from "lucide-react"
 import { useState } from "react"
 import { BrandMark } from "@/components/shell/app-sidebar"
 import { Button } from "@/components/ui/button"
@@ -13,12 +13,12 @@ import { errorMessage, getApiErrorDetails } from "@/lib/api/errors"
 import { BRAND } from "@/lib/brand"
 import { formatDateTime } from "@/lib/format/date"
 import { formatNaira, nairaToKobo } from "@/lib/format/money"
-
-type Answer = "accept" | "decline"
+import type { LinkedAnswer } from "../utils/linked-loan-id"
+import { AnswerPinDialog } from "./answer-pin-dialog"
 
 /** What each refusal from the API means for the applicant. */
 const ERROR_BY_STATUS: Record<number, string> = {
-  400: "The loan ID or PIN isn't right. Check the email and try again. After 5 wrong PINs the offer locks until we send a new one.",
+  400: "That PIN isn't right. Check the email and try again. After 5 wrong PINs the offer locks until we send a new one.",
   404: "There's no counter offer waiting for an answer on this loan. It may have been answered already, or replaced by a newer one.",
   429: "Too many tries. Please wait an hour, then try again.",
 }
@@ -56,21 +56,44 @@ function AnswerResult({ result }: { result: CounterOfferAnswer }) {
   )
 }
 
-/**
- * The page a counter-offer email links to: the applicant enters the PIN from the email and accepts or declines the
- * new terms, without signing in. The loan ID comes from the link when it carries one. The answer is final.
- */
-export function CounterOfferAnswerView({ loanId: linkedLoanId }: { loanId: string }) {
-  const [loanId, setLoanId] = useState(linkedLoanId)
-  const [pin, setPin] = useState("")
-  // The answer being confirmed; the API takes it as final, so it's asked twice.
-  const [confirming, setConfirming] = useState<Answer | null>(null)
-  const { mutate: answer, data: result, error, isPending, reset } = useAnswerCounterOffer()
-  const canAnswer = loanId.trim() !== "" && /^\d{4,10}$/.test(pin)
+/** Accept or Decline, for when the link didn't say which, or the applicant closed the PIN dialog. */
+function AnswerButtons({ disabled, onChoose }: { disabled: boolean; onChoose: (answer: LinkedAnswer) => void }) {
+  return (
+    <div className="flex gap-2">
+      <Button variant="outline" className="flex-1" disabled={disabled} onClick={() => onChoose("decline")}>
+        <X aria-hidden /> Decline
+      </Button>
+      <Button className="flex-1" disabled={disabled} onClick={() => onChoose("accept")}>
+        <Check aria-hidden /> Accept offer
+      </Button>
+    </div>
+  )
+}
 
-  // A refused answer goes back to the PIN, so the applicant fixes it before choosing again.
-  const submit = (status: Answer) =>
-    answer({ loan_id: loanId.trim(), pin, status }, { onError: () => setConfirming(null) })
+/**
+ * The page the counter-offer email's Accept and Decline buttons open. The terms are in the email; here the applicant
+ * only confirms their answer with the PIN from the same email, without signing in. When the link says which button
+ * they pressed, the PIN dialog opens straight away. The loan id comes from the link; it's asked for only when the
+ * link has none. The answer is final.
+ */
+export function CounterOfferAnswerView({
+  loanId: linkedLoanId,
+  answer: linkedAnswer = null,
+}: {
+  loanId: string
+  /** The button pressed in the email, when the link says. */
+  answer?: LinkedAnswer | null
+}) {
+  const [loanId, setLoanId] = useState(linkedLoanId)
+  // The answer being confirmed in the PIN dialog; opens at once when the link carries it and a loan id.
+  const [confirming, setConfirming] = useState<LinkedAnswer | null>(linkedLoanId ? linkedAnswer : null)
+  const { mutate: answer, data: result, error, isPending, reset } = useAnswerCounterOffer()
+  const hasLoanId = loanId.trim() !== ""
+
+  const close = () => {
+    setConfirming(null)
+    reset()
+  }
 
   return (
     <div className="min-h-svh bg-muted/30">
@@ -89,10 +112,14 @@ export function CounterOfferAnswerView({ loanId: linkedLoanId }: { loanId: strin
         ) : (
           <Card>
             <CardContent className="space-y-5 py-2">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/[0.08] text-primary">
+                <MailOpen className="size-5" aria-hidden />
+              </span>
               <div className="space-y-1">
                 <h1 className="text-xl font-semibold tracking-tight">Answer your counter offer</h1>
                 <p className="text-sm text-muted-foreground">
-                  Enter the PIN from our email to accept or decline the new terms. Your answer is final.
+                  The new terms are in the email we sent you. Choose your answer, then confirm it with the PIN from the
+                  same email.
                 </p>
               </div>
               {!linkedLoanId && (
@@ -101,75 +128,13 @@ export function CounterOfferAnswerView({ loanId: linkedLoanId }: { loanId: strin
                   <Input
                     id="loan-id"
                     value={loanId}
-                    onChange={(event) => {
-                      setLoanId(event.target.value)
-                      reset()
-                    }}
+                    onChange={(event) => setLoanId(event.target.value)}
                     placeholder="From the email"
                     autoComplete="off"
                   />
                 </div>
               )}
-              <div className="space-y-1.5">
-                <Label htmlFor="pin">PIN</Label>
-                <Input
-                  id="pin"
-                  value={pin}
-                  onChange={(event) => {
-                    setPin(event.target.value.replace(/\D/g, "").slice(0, 10))
-                    setConfirming(null)
-                    reset()
-                  }}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  className="tabular h-12 text-center text-lg tracking-[0.4em]"
-                  placeholder="••••••"
-                  aria-invalid={Boolean(error)}
-                />
-              </div>
-              {error && <p className="text-sm text-destructive">{failureMessage(error)}</p>}
-
-              {confirming ? (
-                <div className="space-y-3 rounded-xl bg-muted/60 p-4">
-                  <p className="text-sm font-medium">
-                    {confirming === "accept" ? "Accept this offer?" : "Decline this offer?"} You can&apos;t change your
-                    answer afterwards.
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => setConfirming(null)}
-                      disabled={isPending}
-                    >
-                      Go back
-                    </Button>
-                    <Button
-                      className="flex-1"
-                      variant={confirming === "accept" ? "default" : "destructive"}
-                      onClick={() => submit(confirming)}
-                      disabled={isPending}
-                    >
-                      {isPending && <Loader2 className="animate-spin" aria-hidden />}
-                      {confirming === "accept" ? "Yes, accept" : "Yes, decline"}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    disabled={!canAnswer}
-                    onClick={() => setConfirming("decline")}
-                  >
-                    <X aria-hidden /> Decline
-                  </Button>
-                  <Button className="flex-1" disabled={!canAnswer} onClick={() => setConfirming("accept")}>
-                    <Check aria-hidden /> Accept offer
-                  </Button>
-                </div>
-              )}
+              <AnswerButtons disabled={!hasLoanId} onChoose={setConfirming} />
             </CardContent>
           </Card>
         )}
@@ -177,6 +142,17 @@ export function CounterOfferAnswerView({ loanId: linkedLoanId }: { loanId: strin
           {BRAND.bank_name} is licensed by the Central Bank of Nigeria. We will never ask for your PIN by phone or SMS.
         </p>
       </main>
+      <AnswerPinDialog
+        // A fresh PIN field for each answer chosen.
+        key={confirming ?? "closed"}
+        answer={result ? null : confirming}
+        isPending={isPending}
+        error={error ? failureMessage(error) : null}
+        onClose={close}
+        onSubmit={(pin) => {
+          if (confirming) answer({ loan_id: loanId.trim(), pin, status: confirming })
+        }}
+      />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 "use client"
 
-import { MessageSquareText, Undo2 } from "lucide-react"
+import { Send, Undo2 } from "lucide-react"
+import { ToneBadge } from "@/components/shared/status-badge"
 import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 import type { LoanDetail, LoanStageAction } from "@/features/api/types/loans/loans.types"
 import { formatDateTime, formatRelative } from "@/lib/format/date"
@@ -17,54 +18,43 @@ function latestNote(loan: LoanDetail): LoanStageAction | null {
 }
 
 /**
- * The note that came with the application to this stage: what to fix after a return, or the sender's note after
- * it was sent on. Nothing when there's no note.
+ * The note that came with the application to this stage, shown like a message: who wrote it, what they did with
+ * the application, when, and what they said. A return is amber, since it asks for something to be fixed.
  */
 export function StageNote({ loan }: { loan: LoanDetail }) {
   const note = latestNote(loan)
   if (!note) return null
   const isReturn = note.action === "RETURN"
-  const Icon = isReturn ? Undo2 : MessageSquareText
   const who = note.performed_by ? titleCase(nameOf(note.performed_by)) : "A colleague"
-  const stage = LOAN_STAGE_LABELS[note.to_stage].toLowerCase()
+  const stage = LOAN_STAGE_LABELS[note.to_stage]
 
   return (
-    <section
-      aria-label={isReturn ? "Returned with a note" : "Note for this stage"}
-      className={cn(
-        "relative overflow-hidden rounded-2xl border bg-card py-4 pr-5 pl-6 shadow-[0_1px_2px_0_rgb(16_24_40/0.04)]",
-        "before:absolute before:inset-y-0 before:left-0 before:w-1",
-        isReturn ? "border-warning/30 before:bg-warning" : "border-border/80 before:bg-primary",
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <Avatar name={who} className="size-9 text-xs" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <p className="text-sm">
-              <span className="font-semibold">{who}</span>{" "}
-              <span className="text-muted-foreground">
-                {isReturn ? `returned it to ${stage}` : `sent it to ${stage}`}
-              </span>
-            </p>
-            <time
-              dateTime={note.created_at}
-              title={formatDateTime(note.created_at)}
-              className="text-xs whitespace-nowrap text-muted-foreground"
-            >
-              {formatRelative(note.created_at)}
-            </time>
-          </div>
-          <div
-            className={cn(
-              "mt-2 flex gap-2.5 rounded-xl px-3.5 py-2.5 text-sm",
-              isReturn ? "bg-warning/[0.08]" : "bg-muted/60",
-            )}
+    <section aria-label={isReturn ? "Returned with a note" : "Note for this stage"} className="flex items-start gap-3">
+      <Avatar name={who} className="mt-0.5 size-8 text-[11px]" />
+      <div
+        className={cn(
+          "min-w-0 flex-1 rounded-2xl rounded-tl-sm border px-4 py-3 shadow-xs",
+          isReturn ? "border-warning/30 bg-warning/[0.06]" : "border-border/80 bg-card",
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm font-semibold">{who}</span>
+          <ToneBadge
+            tone={isReturn ? "warning" : "accent"}
+            icon={isReturn ? <Undo2 aria-hidden /> : <Send aria-hidden />}
+            className="h-5 text-[11px]"
           >
-            <Icon className={cn("mt-0.5 size-4 shrink-0", isReturn ? "text-warning" : "text-primary")} aria-hidden />
-            <p className="min-w-0 break-words whitespace-pre-line">{note.reason}</p>
-          </div>
+            {isReturn ? `Returned to ${stage.toLowerCase()}` : `Sent to ${stage.toLowerCase()}`}
+          </ToneBadge>
+          <time
+            dateTime={note.created_at}
+            title={formatDateTime(note.created_at)}
+            className="ml-auto text-xs whitespace-nowrap text-muted-foreground"
+          >
+            {formatRelative(note.created_at)}
+          </time>
         </div>
+        <p className="mt-1.5 text-sm break-words whitespace-pre-line">{note.reason}</p>
       </div>
     </section>
   )

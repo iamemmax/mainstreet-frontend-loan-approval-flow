@@ -12,7 +12,7 @@ import { onCounterOffersChanged } from "./on-counter-offers-changed"
 /**
  * POST /api/v1/loans/{id}/counter-offers/: offers the applicant different terms, within the loan product's ranges.
  * A counter offer still pending is cancelled first. The credit analyst at ASSESSMENT or the head of credit at
- * APPROVAL only (403 otherwise, 409 at any other stage).
+ * OFFER only (403 otherwise, 409 at any other stage).
  */
 export async function createCounterOfferRequest({
   loanId,

@@ -1,12 +1,11 @@
 "use client"
 
 import { Eye, EyeOff, Lock } from "lucide-react"
-import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useCan } from "@/features/auth/hooks/use-session"
 import { formatPhone, maskPhone, maskValue } from "@/lib/format/mask"
 import { cn } from "@/lib/utils"
+import { useTimedReveal } from "./reveal-toggle"
 
 type MaskKind = "bvn" | "nin" | "phone" | "account" | "id"
 
@@ -15,6 +14,11 @@ interface MaskedValueProps {
   kind: MaskKind
   /** Called when the value is revealed, so the reveal can be audited. */
   onReveal?: () => void
+  /**
+   * Set when a group reveal (`useTimedReveal` + `RevealToggle`) controls this value: it then shows no icon of its own.
+   * Left out, the value has its own eye button.
+   */
+  revealed?: boolean
   className?: string
 }
 
@@ -25,25 +29,27 @@ const LABEL: Record<MaskKind, string> = {
   account: "account number",
   id: "ID number",
 }
-const REMASK_AFTER_MS = 30_000
+/** The value as shown: masked, or in full once revealed. */
+function shownValue(value: string, kind: MaskKind, revealed: boolean) {
+  if (kind === "phone") return revealed ? formatPhone(value) : maskPhone(value)
+  return revealed ? value : maskValue(value)
+}
 
 /** Sensitive identifiers are masked by default; revealing needs `pii:reveal`. */
-export function MaskedValue({ value, kind, onReveal, className }: MaskedValueProps) {
-  const allowed = useCan("pii:reveal")
-  const [revealed, setRevealed] = useState(false)
+export function MaskedValue({ value, kind, onReveal, revealed: groupRevealed, className }: MaskedValueProps) {
+  const { allowed, revealed, toggle } = useTimedReveal()
 
-  useEffect(() => {
-    if (!revealed) return
-    const id = setTimeout(() => setRevealed(false), REMASK_AFTER_MS)
-    return () => clearTimeout(id)
-  }, [revealed])
-
-  const masked = kind === "phone" ? maskPhone(value) : maskValue(value)
-  const clear = kind === "phone" ? formatPhone(value) : value
+  if (groupRevealed !== undefined) {
+    return (
+      <span className={cn("tabular font-mono text-[0.8125rem]", className)}>
+        {shownValue(value, kind, groupRevealed)}
+      </span>
+    )
+  }
 
   return (
     <span className={cn("inline-flex items-center gap-1", className)}>
-      <span className="tabular font-mono text-[0.8125rem]">{revealed ? clear : masked}</span>
+      <span className="tabular font-mono text-[0.8125rem]">{shownValue(value, kind, revealed)}</span>
       {allowed ? (
         <Button
           type="button"
@@ -53,7 +59,7 @@ export function MaskedValue({ value, kind, onReveal, className }: MaskedValuePro
           aria-pressed={revealed}
           onClick={() => {
             if (!revealed) onReveal?.()
-            setRevealed((r) => !r)
+            toggle()
           }}
         >
           {revealed ? <EyeOff aria-hidden /> : <Eye aria-hidden />}

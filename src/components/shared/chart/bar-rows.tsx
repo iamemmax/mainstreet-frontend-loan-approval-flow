@@ -15,28 +15,18 @@ export interface BarRowItem {
   figure: ReactNode
   /** A quieter figure under it, e.g. the amount. */
   subFigure?: ReactNode
-  /** A second value on the same scale, drawn as a ringed dot on the bar (e.g. the median). */
-  marker?: number
   /** Makes the row a link, e.g. to the list it summarises. */
   href?: string
   /** Runs just before the link opens, e.g. to hand filters to the list. */
   onNavigate?: () => void
 }
 
-/** One row's bar: a rounded fill on a faint track, with the optional marker dot. */
+/** One row's bar: a rounded fill on a faint track. */
 function RowBar({ item, max }: { item: BarRowItem; max: number }) {
   const width = max > 0 ? (item.value / max) * 100 : 0
-  const markerAt = item.marker !== undefined && max > 0 ? (item.marker / max) * 100 : null
   return (
-    <div className="relative h-2 rounded-full bg-muted">
+    <div className="h-2 rounded-full bg-muted">
       <div className="h-full rounded-full" style={{ width: `${width}%`, background: item.color }} />
-      {markerAt !== null && (
-        <span
-          className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-card"
-          style={{ left: `${markerAt}%` }}
-          aria-hidden
-        />
-      )}
     </div>
   )
 }
@@ -68,7 +58,7 @@ const ROW =
  * the values are readable without hovering. Rows with a link highlight on hover.
  */
 export function BarRows({ items, max, className }: { items: BarRowItem[]; max?: number; className?: string }) {
-  const scale = max ?? Math.max(0, ...items.map((item) => Math.max(item.value, item.marker ?? 0)))
+  const scale = max ?? Math.max(0, ...items.map((item) => item.value))
   return (
     <ul className={cn("@container divide-y divide-border/70", className)}>
       {items.map((item) => (

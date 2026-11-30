@@ -62,7 +62,7 @@ const COLUMNS: ColumnDef<LoanProgress>[] = [
   },
 ]
 
-/** Every active application and how far it is to offer, newest first, a page at a time. */
+/** Every active application and how far it is through the flow, newest first, a page at a time. */
 export function ProgressTable({
   data,
   table,

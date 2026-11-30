@@ -21,7 +21,7 @@ function averageShare(average: string | null | undefined) {
 }
 
 /**
- * Typical days from booking to offer: the stage averages added up. A dash until every stage has sent something on,
+ * Typical days through the whole flow: the stage averages added up. A dash until every stage has sent something on,
  * since a missing stage would understate it.
  */
 function daysToOfferText(rows: StageDuration[]) {
@@ -50,14 +50,14 @@ export function ReportFigures({ progress }: { progress: LoanProgressPage | undef
           hint: "Active applications",
         },
         {
-          label: "Average progress to offer",
+          label: "Average progress",
           icon: Gauge,
           value: summary && averageText(summary.average_percent),
           share: averageShare(summary?.average_percent),
-          hint: "Application 0%, offer 100%",
+          hint: "Of the way through the flow",
         },
         {
-          label: "Typical time to offer",
+          label: "Typical time through the flow",
           icon: Clock,
           value: durations && daysToOfferText(durations),
           hint: "Stage averages added up",

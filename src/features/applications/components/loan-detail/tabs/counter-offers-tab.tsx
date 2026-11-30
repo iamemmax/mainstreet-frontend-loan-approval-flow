@@ -8,13 +8,14 @@ import { useCounterOffers } from "@/features/api/loans/list-counter-offers"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
 import { useLoanAccess } from "../../../hooks/use-loan-access"
 import { Section } from "../../detail/ui"
+import { AcceptedLock } from "./counter-offers/accepted-lock"
 import { CounterOfferCard } from "./counter-offers/counter-offer-card"
 import { CounterOfferForm } from "./counter-offers/counter-offer-form"
 import { counterOfferHold } from "./counter-offers/counter-offer-rules"
 
 /**
  * Counter offers: different terms for the applicant. The credit analyst (at assessment) or head of credit (at
- * approval) makes them, the head of credit sends them, and the applicant answers by email.
+ * offer) makes them, the head of credit sends them, and the applicant answers by email.
  */
 export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   const access = useLoanAccess(loan)
@@ -29,8 +30,10 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   }
   if (isPending) return <Skeleton className="h-72 w-full rounded-2xl" />
 
-  const hold = loan.stage === "APPROVAL" ? counterOfferHold(offers) : null
+  const hold = loan.stage === "OFFER" ? counterOfferHold(offers) : null
   const hasPending = offers.some((offer) => offer.status === "PENDING")
+  // The list is newest first: once the latest is accepted, the terms are agreed.
+  const accepted = offers[0]?.status === "ACCEPTED" ? offers[0] : null
 
   return (
     <div className="space-y-5">
@@ -40,7 +43,12 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
           {hold}
         </p>
       )}
-      {access.canCounterOffer && <CounterOfferForm loan={loan} replacesPending={hasPending} />}
+      {access.canCounterOffer && accepted && (
+        <AcceptedLock offer={accepted}>
+          <CounterOfferForm loan={loan} replacesPending={false} />
+        </AcceptedLock>
+      )}
+      {access.canCounterOffer && !accepted && <CounterOfferForm loan={loan} replacesPending={hasPending} />}
       <Section
         title="Counter offers"
         description={offers.length ? "Newest first" : undefined}

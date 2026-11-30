@@ -85,7 +85,7 @@ export function CounterOfferCard({
   offer: CounterOffer
   /** The credit analyst or head of credit at their stage, for a pending offer. */
   canDelete: boolean
-  /** The head of credit at approval, for a pending offer not sent yet. */
+  /** The head of credit at offer, for a pending offer not sent yet. */
   canSend: boolean
 }) {
   const isPending = offer.status === "PENDING"

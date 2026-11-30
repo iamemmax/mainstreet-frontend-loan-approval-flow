@@ -44,12 +44,12 @@ function SendOnButton({ loan, onAction }: { loan: LoanDetail; onAction: (action:
       <Send aria-hidden /> {SEND_TO_LABEL[neighbourStage(loan.stage, "advance")]}
     </Button>
   )
-  if (loan.stage === "APPROVAL") return <SendOnAfterCounterOffer loan={loan} button={button} />
+  if (loan.stage === "OFFER") return <SendOnAfterCounterOffer loan={loan} button={button} />
   if (loan.stage !== "VERIFICATION") return button
   return <SendOnAfterChecks loan={loan} next={STAGE_HOLDER[neighbourStage(loan.stage, "advance")]} button={button} />
 }
 
-/** The send-on button at approval, shown unless the latest counter offer still waits on the applicant. */
+/** The send-on button at offer, shown unless the latest counter offer still waits on the applicant. */
 function SendOnAfterCounterOffer({ loan, button }: { loan: LoanDetail; button: ReactNode }) {
   const { data: offers, isPending } = useCounterOffers(loan.id)
   if (isPending) return null

@@ -4,6 +4,7 @@ import { History, Loader2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { EmptyState, ErrorState } from "@/components/shared/empty-state"
 import { FilterBar, useFilterState, type FilterDef } from "@/components/shared/filter-bar"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -24,7 +25,6 @@ import { formatDate } from "@/lib/format/date"
 import { formatCount, pluralize } from "@/lib/format/money"
 import { ActivityDetailSheet } from "./activity/activity-detail-sheet"
 import { ActivityTable } from "./activity/activity-table"
-import { AdminPage } from "./admin-page"
 
 const PAGE_SIZE = 50
 
@@ -70,7 +70,7 @@ function apiDate(iso: string | undefined) {
   return iso ? formatDate(iso, "yyyy-MM-dd") : undefined
 }
 
-/** Who did what, and when: sign-ins, user changes and loan product changes. */
+/** Who did what, and when, across the whole system. Every staff role can read it. */
 export function ActivityLog() {
   const filters = useFilterState(FILTER_SHAPE)
   const { data: categories } = useActivityCategories()
@@ -88,7 +88,11 @@ export function ActivityLog() {
   const logs = data?.pages.flatMap((page) => page.results)
 
   return (
-    <AdminPage title="Activity log" description="Every sign-in and every change to users and loan products.">
+    <div className="space-y-6">
+      <PageHeader
+        title="Activity log"
+        description="Who did what, and when: applications moved, checked, returned or cancelled, and every other change."
+      />
       <div className="rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_0_rgb(16_24_40/0.04)]">
         <div className="space-y-4 border-b px-5 py-5 sm:px-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -134,6 +138,6 @@ export function ActivityLog() {
         </div>
       </div>
       <ActivityDetailSheet log={openLog} onClose={() => setOpenLog(null)} />
-    </AdminPage>
+    </div>
   )
 }

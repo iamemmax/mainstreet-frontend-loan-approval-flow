@@ -1,37 +1,58 @@
 import { MoneyText } from "@/components/shared/money-text"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { LoanProgressPage, ProgressBucket } from "@/features/api/types/reports/reports.types"
-import { isChartedStage, STAGE_COLOR } from "@/features/dashboard/utils/stage-colors"
+import { isChartedStage } from "@/features/dashboard/utils/stage-colors"
 import { amountKobo } from "@/features/dashboard/utils/totals"
-import { formatCount } from "@/lib/format/money"
+import { formatCount, pluralize } from "@/lib/format/money"
+import { cn } from "@/lib/utils"
 import { ReportCard } from "./report-card"
 import { StageSplitBar } from "./stage-split-bar"
+import { StageSwatch } from "./stage-swatch"
 
-/** The split's legend, which is also its table: each stage's key, how far along it is, count and amount. */
-function StageLegend({ buckets }: { buckets: ProgressBucket[] }) {
+/** Name, count and value columns, shared by the header and every row so they line up. */
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_3rem_7.5rem] items-center gap-x-3"
+
+/** The applications in progress and what they add up to, above the bar. */
+function ActiveTotal({ buckets }: { buckets: ProgressBucket[] }) {
+  let count = 0
+  let amount = 0
+  for (const bucket of buckets) {
+    count += bucket.count
+    amount += amountKobo(bucket.total_amount)
+  }
   return (
-    <ul className="divide-y divide-border/70">
-      {buckets.map((bucket) => (
-        <li key={bucket.stage} className="flex items-center gap-2.5 py-2.5 text-sm sm:gap-3">
-          <span
-            className="size-2.5 shrink-0 rounded-sm"
-            style={{ background: STAGE_COLOR[bucket.stage] }}
-            aria-hidden
-          />
-          <span className="min-w-0 flex-1 truncate font-medium">{bucket.stage_label}</span>
-          <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">{bucket.percent}%</span>
-          <span className="tabular w-7 shrink-0 text-right font-semibold">{formatCount(bucket.count)}</span>
-          <MoneyText
-            value={amountKobo(bucket.total_amount)}
-            className="shrink-0 text-right text-xs text-muted-foreground"
-          />
-        </li>
-      ))}
-    </ul>
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-sm font-medium">{pluralize(count, "application")} in progress</span>
+      <MoneyText value={amount} className="text-sm text-muted-foreground" />
+    </div>
   )
 }
 
-/** How active applications split across the stages, with how far each stage is towards offer. */
+/** One stage: its colour, name and how far through the flow it is, then its count and value. Empty stages stay quiet. */
+function StageRow({ bucket }: { bucket: ProgressBucket }) {
+  const isEmpty = bucket.count === 0
+  return (
+    <li className={cn(COLUMNS, "py-2.5")}>
+      <span className="flex min-w-0 items-center gap-3">
+        <StageSwatch stage={bucket.stage} isEmpty={isEmpty} />
+        <span className="min-w-0">
+          <span className={cn("block truncate text-sm font-medium", isEmpty && "text-muted-foreground")}>
+            {bucket.stage_label}
+          </span>
+          <span className="block text-xs text-muted-foreground">{bucket.percent}% through</span>
+        </span>
+      </span>
+      <span className={cn("tabular text-right text-sm font-semibold", isEmpty && "font-normal text-muted-foreground")}>
+        {formatCount(bucket.count)}
+      </span>
+      <span className="tabular text-right text-sm text-muted-foreground">
+        {isEmpty ? "—" : <MoneyText value={amountKobo(bucket.total_amount)} />}
+      </span>
+    </li>
+  )
+}
+
+/** How active applications split across the stages: one bar of shares, then each stage's count and value. */
 export function ProgressCard({
   data,
   error,
@@ -46,7 +67,7 @@ export function ProgressCard({
   return (
     <ReportCard
       title="Where applications are"
-      description="Active applications by stage, and how far each stage is towards offer."
+      description="Active applications by stage, in flow order."
       error={error}
       onRetry={onRetry}
     >
@@ -54,8 +75,22 @@ export function ProgressCard({
       {summary && summary.count === 0 && <p className="text-sm text-muted-foreground">No active applications.</p>}
       {summary && summary.count > 0 && (
         <div className="space-y-4">
-          <StageSplitBar buckets={buckets} />
-          <StageLegend buckets={buckets} />
+          <div className="space-y-2.5">
+            <ActiveTotal buckets={buckets} />
+            <StageSplitBar buckets={buckets} />
+          </div>
+          <div>
+            <div className={cn(COLUMNS, "border-b pb-2 text-xs text-muted-foreground")}>
+              <span>Stage</span>
+              <span className="text-right">Count</span>
+              <span className="text-right">Value</span>
+            </div>
+            <ul className="divide-y divide-border/70">
+              {buckets.map((bucket) => (
+                <StageRow key={bucket.stage} bucket={bucket} />
+              ))}
+            </ul>
+          </div>
         </div>
       )}
     </ReportCard>

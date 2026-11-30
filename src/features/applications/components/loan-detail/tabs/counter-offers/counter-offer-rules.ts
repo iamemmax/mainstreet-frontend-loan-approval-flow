@@ -13,8 +13,8 @@ export const COUNTER_OFFER_TONE: Record<CounterOffer["status"], Tone> = {
 }
 
 /**
- * Why the head of credit can't send the application on to offer yet, or null when they can. The API holds it at
- * approval while the latest counter offer (the list is newest first) isn't accepted; with none, nothing holds it.
+ * Why the head of credit can't send the application on to final approval yet, or null when they can. The API holds it at
+ * offer while the latest counter offer (the list is newest first) isn't accepted; with none, nothing holds it.
  */
 export function counterOfferHold(offers: CounterOffer[]): string | null {
   const latest = offers[0]
@@ -23,7 +23,7 @@ export function counterOfferHold(offers: CounterOffer[]): string | null {
     return "The applicant declined the counter offer. Make a new one, or return the application."
   }
   if (!latest.sent) return "Send the counter offer, and wait for the applicant to accept it, before sending this on."
-  return "Waiting for the applicant to accept the counter offer before this can go to offer."
+  return "Waiting for the applicant to accept the counter offer before this can go to final approval."
 }
 
 /** A naira decimal from the API as a display amount, e.g. "1000000.00" → "₦1,000,000". */
