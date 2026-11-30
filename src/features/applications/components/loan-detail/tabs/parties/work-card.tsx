@@ -38,10 +38,10 @@ export function WorkCard({ applicant }: { applicant: LoanApplicant }) {
   const isSameAddress =
     applicant.registered_address.trim().toLowerCase() === applicant.business_address.trim().toLowerCase()
   return (
-    <Section title="Work">
-      <div className="space-y-5">
+    <Section title="Work" description="The applicant's business and where it operates">
+      <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary">
             <Store className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -65,7 +65,7 @@ export function WorkCard({ applicant }: { applicant: LoanApplicant }) {
           </Tile>
         </dl>
 
-        <div className="space-y-3">
+        <div className="space-y-3 pt-1">
           <Address label="Business address" value={applicant.business_address} />
           {isSameAddress ? (
             <p className="pl-11 text-xs text-muted-foreground">Registered at the same address.</p>

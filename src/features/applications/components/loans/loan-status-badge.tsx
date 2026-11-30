@@ -8,8 +8,8 @@ export const STAGE_STYLE: Record<LoanStage, { tone: Tone; icon: typeof Ban }> = 
   APPLICATION: { tone: "neutral", icon: FileText },
   VERIFICATION: { tone: "info", icon: ShieldCheck },
   ASSESSMENT: { tone: "accent", icon: ClipboardCheck },
-  APPROVAL: { tone: "warning", icon: BadgeCheck },
-  OFFER: { tone: "success", icon: FileSignature },
+  OFFER: { tone: "warning", icon: FileSignature },
+  APPROVAL: { tone: "success", icon: BadgeCheck },
   DISBURSEMENT: { tone: "success", icon: Banknote },
 }
 

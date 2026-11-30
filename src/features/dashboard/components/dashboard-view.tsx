@@ -63,7 +63,7 @@ export function DashboardView() {
         title={`${greeting(now)}, ${user.name.split(" ")[0]}`}
         description={
           isOfficer
-            ? "Your applications, from booking to offer."
+            ? "Your applications, from booking to disbursement."
             : "Where applications stand, and what's waiting for you."
         }
         actions={<PrimaryAction isOfficer={isOfficer} stage={stage} />}

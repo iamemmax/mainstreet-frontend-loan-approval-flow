@@ -11,7 +11,7 @@ import { onCounterOffersChanged } from "./on-counter-offers-changed"
 
 /**
  * POST /api/v1/loans/{id}/counter-offers/{offer_id}/send/: emails a pending counter offer to the applicant with a new
- * one-time PIN and the link to answer it. A counter offer is sent once (409 after). The head of credit, at APPROVAL.
+ * one-time PIN and the link to answer it. A counter offer is sent once (409 after). The head of credit, at OFFER.
  * Outside production nothing is emailed and the PIN comes back instead.
  */
 export async function sendCounterOfferRequest({ loanId, offerId }: CounterOfferRef): Promise<CounterOfferSent> {

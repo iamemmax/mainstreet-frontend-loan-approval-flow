@@ -12,16 +12,19 @@ export const LOAN_STATUS_LABELS: Record<(typeof LOAN_STATUSES)[number], string> 
   CANCELLED: "Cancelled",
 }
 
-/** Where an application is in the approval flow, in order. */
-export const LOAN_STAGES = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "APPROVAL", "OFFER", "DISBURSEMENT"] as const
+/**
+ * Where an application is in the approval flow, in order, as the backend's LoanStage defines it: the relationship
+ * officer, credit manager, credit analyst, head of credit (offer), final approval (approval), then finance.
+ */
+export const LOAN_STAGES = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "OFFER", "APPROVAL", "DISBURSEMENT"] as const
 export const loanStageSchema = z.enum(LOAN_STAGES)
 
 export const LOAN_STAGE_LABELS: Record<(typeof LOAN_STAGES)[number], string> = {
   APPLICATION: "Application",
   VERIFICATION: "Verification",
   ASSESSMENT: "Assessment",
-  APPROVAL: "Approval",
   OFFER: "Offer",
+  APPROVAL: "Approval",
   DISBURSEMENT: "Disbursement",
 }
 

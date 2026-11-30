@@ -38,7 +38,7 @@ function PipelineTooltip({ active, payload }: Partial<TooltipContentProps<number
 }
 
 /**
- * Active applications at each stage as a bar chart, in flow order, coloured light to deep as they near offer. Each
+ * Active applications at each stage as a bar chart, in flow order, each stage in its own colour. Each
  * bar's value sits on top; clicking a bar opens that stage's applications.
  */
 export function PipelineChart({

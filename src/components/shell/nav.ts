@@ -10,7 +10,6 @@ import {
   Landmark,
   Package,
   Plug,
-  ScrollText,
   ShieldCheck,
   Bell,
   FileCode,
@@ -92,6 +91,14 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: "reports:view",
         keywords: ["dashboard", "analytics"],
       },
+      {
+        title: "Activity log",
+        href: "/activity",
+        icon: History,
+        // Every staff role reads the activity trail.
+        permission: "application:view",
+        keywords: ["audit", "sign-ins", "changes", "who did what"],
+      },
     ],
   },
   {
@@ -147,14 +154,6 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Bell,
         permission: "admin:notifications",
         keywords: ["sms", "email"],
-      },
-      { title: "Audit log", href: "/admin/audit", icon: ScrollText, permission: "audit:view" },
-      {
-        title: "Activity log",
-        href: "/admin/activity",
-        icon: History,
-        permission: "admin:activity",
-        keywords: ["sign-ins", "changes", "who did what"],
       },
       {
         title: "Integrations",

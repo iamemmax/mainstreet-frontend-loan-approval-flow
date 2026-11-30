@@ -8,14 +8,12 @@ import type { DecisionInput } from "@/features/workflow/types"
 import type { AssessmentInput } from "@/mocks/handlers/actions"
 import {
   adjustOffer,
-  answerOffer,
   applicationKeys,
   decideApplication,
   fetchAccount,
   fetchBvnRecord,
   fetchApplication,
   fetchApplications,
-  fetchOffer,
   moveApplication,
   rejectOrReturn,
   runChecks,
@@ -156,18 +154,4 @@ export function useCreateApplication() {
 export function useSaveDraft(id: string) {
   const onChanged = useOnApplicationChanged()
   return useMutation({ mutationFn: (input: NewApplicationInput) => saveDraft(id, input), onSuccess: onChanged })
-}
-
-export function useOffer(token: string) {
-  return useQuery({ queryKey: applicationKeys.offer(token), queryFn: () => fetchOffer(token), retry: false })
-}
-
-export function useAnswerOffer(token: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (accept: boolean) => answerOffer(token, accept),
-    // The customer page shows its own message; the staff error modal isn't for customers.
-    meta: { handlesOwnErrors: true },
-    onSuccess: (view) => queryClient.setQueryData(applicationKeys.offer(token), view),
-  })
 }

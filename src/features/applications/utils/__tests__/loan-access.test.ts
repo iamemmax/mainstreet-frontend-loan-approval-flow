@@ -6,9 +6,10 @@ const creditManager = { id: "cm-1", role: "CREDIT_MANAGER" as const }
 const analyst = { id: "ca-1", role: "CREDIT_ANALYST" as const }
 const headOfCredit = { id: "hc-1", role: "HEAD_OF_CREDIT" as const }
 const finalApproval = { id: "fa-1", role: "FINAL_APPROVAL" as const }
+const finance = { id: "fm-1", role: "FINANCE_MANAGER" as const }
 
 function loanAt(
-  stage: "APPLICATION" | "VERIFICATION" | "ASSESSMENT" | "APPROVAL" | "OFFER" | "DISBURSEMENT",
+  stage: "APPLICATION" | "VERIFICATION" | "ASSESSMENT" | "OFFER" | "APPROVAL" | "DISBURSEMENT",
   status: "ACTIVE" | "CANCELLED" = "ACTIVE",
 ) {
   return { stage, status, relationship_officer: { id: officer.id, email: "", first_name: "", last_name: "" } }
@@ -64,19 +65,38 @@ describe("loanAccess", () => {
     })
   })
 
-  it("lets the head of credit send on, return, make and send counter offers at APPROVAL; final approval returns at OFFER", () => {
-    expect(loanAccess(loanAt("APPROVAL"), headOfCredit)).toMatchObject({
+  it("lets the head of credit send on, return, make and send counter offers at OFFER", () => {
+    expect(loanAccess(loanAt("OFFER"), headOfCredit)).toMatchObject({
       isMine: true,
       canAdvance: true,
       canReturn: true,
+      canCancel: true,
       canCounterOffer: true,
       canSendCounterOffer: true,
     })
-    expect(loanAccess(loanAt("APPROVAL"), analyst).isMine).toBe(false)
-    expect(loanAccess(loanAt("OFFER"), finalApproval)).toMatchObject({
+    expect(loanAccess(loanAt("OFFER"), analyst).isMine).toBe(false)
+    expect(loanAccess(loanAt("OFFER"), finalApproval).isMine).toBe(false)
+  })
+
+  it("lets final approval send on to finance, return and cancel at APPROVAL, without counter offers", () => {
+    expect(loanAccess(loanAt("APPROVAL"), finalApproval)).toMatchObject({
       isMine: true,
-      canAdvance: false,
+      canAdvance: true,
       canReturn: true,
+      canCancel: true,
+      canCounterOffer: false,
+      canSendCounterOffer: false,
+    })
+    expect(loanAccess(loanAt("APPROVAL"), headOfCredit).isMine).toBe(false)
+  })
+
+  it("gives finance disbursement, with no actions there yet", () => {
+    expect(loanAccess(loanAt("DISBURSEMENT"), finance)).toMatchObject({
+      isMine: true,
+      canEdit: false,
+      canAdvance: false,
+      canReturn: false,
+      canCancel: false,
     })
     expect(loanAccess(loanAt("DISBURSEMENT"), finalApproval).isMine).toBe(false)
   })
@@ -92,7 +112,8 @@ describe("stageOfRole", () => {
     expect(stageOfRole("RELATIONSHIP_OFFICER")).toBe("APPLICATION")
     expect(stageOfRole("CREDIT_MANAGER")).toBe("VERIFICATION")
     expect(stageOfRole("CREDIT_ANALYST")).toBe("ASSESSMENT")
-    expect(stageOfRole("HEAD_OF_CREDIT")).toBe("APPROVAL")
-    expect(stageOfRole("FINAL_APPROVAL")).toBe("OFFER")
+    expect(stageOfRole("HEAD_OF_CREDIT")).toBe("OFFER")
+    expect(stageOfRole("FINAL_APPROVAL")).toBe("APPROVAL")
+    expect(stageOfRole("FINANCE_MANAGER")).toBe("DISBURSEMENT")
   })
 })

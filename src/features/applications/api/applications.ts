@@ -4,8 +4,6 @@ import {
   adjustOfferTerms,
   createApplication,
   decideOnApplication,
-  offerView,
-  respondToOffer,
   runVerification,
   saveAssessment,
   transitionApplication,
@@ -26,7 +24,6 @@ import {
   customerAccountSchema,
   messageInputSchema,
   newApplicationInputSchema,
-  offerViewSchema,
   statementAnalysisInputSchema,
   statementAnalysisSchema,
 } from "../schemas/application"
@@ -45,7 +42,6 @@ export const applicationKeys = {
   list: (params: ApplicationListParams) => [...applicationKeys.lists(), params] as const,
   details: () => [...applicationKeys.all, "detail"] as const,
   detail: (id: string) => [...applicationKeys.details(), id] as const,
-  offer: (token: string) => ["offer", token] as const,
   account: (accountNumber: string) => ["accounts", accountNumber] as const,
   bvn: (bvn: string) => ["bvn", bvn] as const,
 }
@@ -151,14 +147,4 @@ export function adjustOffer(id: string, input: AdjustOfferInput, pin: string) {
   const body = adjustOfferInputSchema.parse(input)
   // No role permission: whoever the application is with at its current step may adjust the offer.
   return mockRequest(applicationSchema, ({ store, session }) => adjustOfferTerms(store, session, id, body, pin))
-}
-
-// Real backend: apiFetch(`/public/offers/${token}`, { schema: offerViewSchema })
-export function fetchOffer(token: string) {
-  return mockRequest(offerViewSchema, ({ store }) => offerView(store, token), { auth: false })
-}
-
-// Real backend: apiFetch(`/public/offers/${token}/response`, { method: "POST", body: { accept }, schema: offerViewSchema })
-export function answerOffer(token: string, accept: boolean) {
-  return mockRequest(offerViewSchema, ({ store }) => respondToOffer(store, token, accept), { auth: false })
 }

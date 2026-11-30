@@ -10,7 +10,7 @@
   <body style="margin: 0; padding: 0; background-color: #f6f4f7">
     <!-- The line most inboxes show beside the subject. -->
     <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
-      You've been offered {{ amount }} over {{ tenor_months }} months. Review and accept by {{ expires_at }}.
+      We can offer you {{ amount }} over {{ tenor_months }} months for loan {{ loan_reference }}. Accept or decline it here.
     </div>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f6f4f7">
@@ -47,13 +47,13 @@
                 <!-- The offer -->
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="background-color: #1b081b; padding: 28px 32px; border-radius: 16px 16px 0 0">
-                      <div style="font-size: 14px; color: #c7bfc9">Hello {{ customer_first_name }}, you've been offered</div>
+                    <td style="background-color: #1b081b; padding: 28px 24px; border-radius: 16px 16px 0 0">
+                      <div style="font-size: 14px; color: #c7bfc9">Hello {{ customer_first_name }}, we can offer you</div>
                       <div style="margin-top: 6px; font-size: 36px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; color: #ffffff">
                         {{ amount }}
                       </div>
                       <div style="margin-top: 4px; font-size: 14px; color: #c7bfc9">
-                        over {{ tenor_months }} months &middot; Offer {{ offer_reference }}
+                        over {{ tenor_months }} months &middot; {{ monthly_repayment }} a month
                       </div>
                     </td>
                   </tr>
@@ -61,15 +61,16 @@
 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="padding: 28px 32px 8px; font-size: 15px; line-height: 1.6; color: #1c1a1f">
-                      Good news: your loan has been approved. Here are the terms. Read them, then accept the offer
-                      online. There's no app to download and no account to create.
+                    <td style="padding: 28px 24px 8px; font-size: 15px; line-height: 1.6; color: #1c1a1f">
+                      We've reviewed your application for a {{ loan_product }} loan. We can't lend on the terms you asked
+                      for, but we can offer you the terms below. Read them, then accept or decline.
                     </td>
                   </tr>
 
-                  <!-- Terms -->
+                  <!-- Offer details: what they asked for beside what we offer -->
                   <tr>
-                    <td style="padding: 12px 32px">
+                    <td style="padding: 12px 24px">
+                      <div style="padding: 0 2px 8px; font-size: 13px; font-weight: 600; color: #1c1a1f">Offer details</div>
                       <table
                         role="presentation"
                         width="100%"
@@ -79,39 +80,35 @@
                         style="border: 1px solid #e4e0e7; border-radius: 12px; font-size: 14px"
                       >
                         <tr>
-                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; color: #6e6975">Monthly repayment</td>
-                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">
-                            {{ monthly_repayment }}
-                          </td>
+                          <td style="padding: 10px 12px; border-bottom: 1px solid #e4e0e7; background-color: #faf9fb; border-radius: 12px 0 0 0; font-size: 12px; color: #6e6975"></td>
+                          <td style="padding: 10px 12px; border-bottom: 1px solid #e4e0e7; background-color: #faf9fb; text-align: right; font-size: 12px; color: #6e6975">You asked for</td>
+                          <td style="padding: 10px 12px; border-bottom: 1px solid #e4e0e7; background-color: #faf9fb; border-radius: 0 12px 0 0; text-align: right; font-size: 12px; font-weight: 600; color: #7c1f74">Our offer</td>
                         </tr>
                         <tr>
-                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; color: #6e6975">Interest rate</td>
-                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">
-                            {{ interest_rate }}% flat a month
-                          </td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; color: #6e6975">Amount</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; color: #8a8490">{{ requested_amount }}</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">{{ amount }}</td>
                         </tr>
-                        {% if first_repayment_date %}
                         <tr>
-                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; color: #6e6975">First repayment</td>
-                          <td style="padding: 13px 18px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">
-                            {{ first_repayment_date }}
-                          </td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; color: #6e6975">Tenor</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; color: #8a8490">{{ requested_tenor_months }} months</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">{{ tenor_months }} months</td>
                         </tr>
-                        {% endif %}
                         <tr>
-                          <td style="padding: 13px 18px; background-color: #faf9fb; color: #1c1a1f; font-weight: 600; border-radius: 0 0 0 12px">
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; color: #6e6975">Interest rate <span style="font-size: 12px">(flat, a month)</span></td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; color: #8a8490">{{ requested_interest_rate }}%</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">{{ interest_rate }}%</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; color: #6e6975">Monthly repayment</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; color: #8a8490">{{ requested_monthly_repayment }}</td>
+                          <td style="padding: 11px 12px; border-bottom: 1px solid #eeebf0; text-align: right; font-weight: 600; color: #1c1a1f">{{ monthly_repayment }}</td>
+                        </tr>
+                        <tr>
+                          <td colspan="2" style="padding: 11px 12px; background-color: #faf9fb; color: #1c1a1f; font-weight: 600; border-radius: 0 0 0 12px">
                             Total repayable
                           </td>
-                          <td
-                            style="
-                              padding: 13px 18px;
-                              background-color: #faf9fb;
-                              text-align: right;
-                              font-weight: 700;
-                              color: #1c1a1f;
-                              border-radius: 0 0 12px 0;
-                            "
-                          >
+                          <td style="padding: 11px 12px; background-color: #faf9fb; text-align: right; font-weight: 700; color: #1c1a1f; border-radius: 0 0 12px 0">
                             {{ total_repayable }}
                           </td>
                         </tr>
@@ -119,9 +116,46 @@
                     </td>
                   </tr>
 
-                  <!-- Deadline -->
+                  {% if comment %}
+                  <!-- The note the bank wrote with the offer -->
                   <tr>
-                    <td style="padding: 8px 32px 4px">
+                    <td style="padding: 8px 24px 4px">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f1f7; border-left: 3px solid #7c1f74; border-radius: 0 10px 10px 0">
+                        <tr>
+                          <td style="padding: 12px 16px; font-size: 14px; line-height: 1.55; color: #1c1a1f">
+                            <div style="margin-bottom: 4px; font-size: 12px; color: #6e6975">A note from the bank</div>
+                            {{ comment }}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  {% endif %}
+
+                  <!-- The loan this offer is for -->
+                  <tr>
+                    <td style="padding: 12px 24px 4px">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 13px">
+                        <tr>
+                          <td style="padding: 4px 0; color: #6e6975">Loan reference</td>
+                          <td style="padding: 4px 0; text-align: right; font-family: 'Geist Mono', Menlo, Consolas, monospace; color: #1c1a1f">{{ loan_reference }}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 4px 0; color: #6e6975">Product</td>
+                          <td style="padding: 4px 0; text-align: right; color: #1c1a1f">{{ loan_product }}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 4px 0; color: #6e6975">Branch</td>
+                          <td style="padding: 4px 0; text-align: right; color: #1c1a1f">{{ branch_name }}</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  {% if expires_at %}
+                  <!-- Deadline, when the offer has one -->
+                  <tr>
+                    <td style="padding: 12px 24px 4px">
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #fdf3e7; border-radius: 10px">
                         <tr>
                           <td style="padding: 12px 16px; font-size: 13px; line-height: 1.5; color: #7a3d05">
@@ -131,25 +165,42 @@
                       </table>
                     </td>
                   </tr>
+                  {% endif %}
 
-                  <!-- Button -->
+                  <!-- PIN -->
                   <tr>
-                    <td style="padding: 20px 32px 6px">
+                    <td style="padding: 16px 24px 4px">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px dashed #d8cfdc; border-radius: 12px">
+                        <tr>
+                          <td style="padding: 14px 18px; font-size: 13px; color: #6e6975">
+                            Your PIN to confirm your answer
+                            <div style="margin-top: 4px; font-family: 'Geist Mono', Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; letter-spacing: 0.3em; color: #1c1a1f">
+                              {{ pin }}
+                            </div>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- Accept and Decline: each opens the answer page, which asks for the PIN above. -->
+                  <tr>
+                    <td style="padding: 20px 24px 6px">
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                         <tr>
                           <td style="background-color: #7c1f74; border-radius: 999px">
                             <a
-                              href="{{ offer_url }}"
-                              style="
-                                display: inline-block;
-                                padding: 14px 30px;
-                                font-size: 15px;
-                                font-weight: 600;
-                                color: #ffffff;
-                                text-decoration: none;
-                                border-radius: 999px;
-                              "
-                              >Review and accept offer &rarr;</a
+                              href="{{ app_url }}/counter-offer?loan_id={{ loan_id }}&amp;status=accept"
+                              style="display: inline-block; padding: 14px 22px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 999px"
+                              >Accept offer</a
+                            >
+                          </td>
+                          <td style="width: 8px"></td>
+                          <td style="border: 1px solid #e4e0e7; border-radius: 999px">
+                            <a
+                              href="{{ app_url }}/counter-offer?loan_id={{ loan_id }}&amp;status=decline"
+                              style="display: inline-block; padding: 13px 20px; font-size: 15px; font-weight: 600; color: #1c1a1f; text-decoration: none; border-radius: 999px"
+                              >Decline</a
                             >
                           </td>
                         </tr>
@@ -157,15 +208,16 @@
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding: 6px 32px 8px; font-size: 12px; line-height: 1.5; color: #6e6975">
-                      You can also decline it on the same page. If the button doesn't work, copy this link into your browser:<br />
-                      <a href="{{ offer_url }}" style="color: #7c1f74; word-break: break-all">{{ offer_url }}</a>
+                    <td style="padding: 6px 24px 8px; font-size: 12px; line-height: 1.5; color: #6e6975">
+                      Your answer is final once you confirm it with the PIN. If the buttons don't work, open
+                      <span style="word-break: break-all">{{ app_url }}/counter-offer?loan_id={{ loan_id }}</span> in your
+                      browser.
                     </td>
                   </tr>
 
                   <!-- Help and safety -->
                   <tr>
-                    <td style="padding: 20px 32px 28px">
+                    <td style="padding: 20px 24px 28px">
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #eeebf0">
                         <tr>
                           <td style="padding-top: 18px; font-size: 13px; line-height: 1.6; color: #4a4550">
@@ -175,8 +227,8 @@
                         </tr>
                         <tr>
                           <td style="padding-top: 12px; font-size: 12px; line-height: 1.6; color: #6e6975">
-                            Only the most recent offer link works. Mainstreet MFB will never ask for your PIN, OTP, card
-                            details or password by email, phone or SMS.
+                            Never share this PIN. Mainstreet MFB will never ask for it, or for your OTP, card details or
+                            password, by phone or SMS.
                           </td>
                         </tr>
                       </table>
