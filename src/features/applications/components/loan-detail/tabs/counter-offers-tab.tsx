@@ -1,6 +1,7 @@
 "use client"
 
 import { HandCoins, Info } from "lucide-react"
+import { useState } from "react"
 import { EmptyState, ErrorState } from "@/components/shared/empty-state"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,6 +20,8 @@ import { counterOfferHold } from "./counter-offers/counter-offer-rules"
  */
 export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   const access = useLoanAccess(loan)
+  // The pending offer whose terms are being changed, if any.
+  const [changingId, setChangingId] = useState<string | null>(null)
   const { data: offers, error, isPending, refetch } = useCounterOffers(loan.id)
 
   if (error) {
@@ -34,6 +37,9 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   const hasPending = offers.some((offer) => offer.status === "PENDING")
   // The list is newest first: once the latest is accepted, the terms are agreed.
   const accepted = offers[0]?.status === "ACCEPTED" ? offers[0] : null
+  const changing = offers.find((offer) => offer.id === changingId && offer.status === "PENDING") ?? null
+  // With an offer pending, its card carries the actions; the form opens only to change it.
+  const showForm = access.canCounterOffer && !accepted && (!hasPending || changing !== null)
 
   return (
     <div className="space-y-5">
@@ -48,7 +54,16 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
           <CounterOfferForm loan={loan} replacesPending={false} />
         </AcceptedLock>
       )}
-      {access.canCounterOffer && !accepted && <CounterOfferForm loan={loan} replacesPending={hasPending} />}
+      {showForm && (
+        // Keyed by the offer, so switching which offer is changed starts the form from its terms.
+        <CounterOfferForm
+          key={changing?.id ?? "new"}
+          loan={loan}
+          replacesPending={hasPending}
+          changing={changing}
+          onDone={() => setChangingId(null)}
+        />
+      )}
       <Section
         title="Counter offers"
         description={offers.length ? "Newest first" : undefined}
@@ -70,6 +85,7 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
                 offer={offer}
                 canDelete={access.canCounterOffer}
                 canSend={access.canSendCounterOffer}
+                onChangeTerms={offer.id === changingId ? undefined : () => setChangingId(offer.id)}
               />
             ))}
           </ul>

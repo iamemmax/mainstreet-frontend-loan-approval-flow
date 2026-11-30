@@ -15,6 +15,12 @@ export const ACTIVITY_ACTIONS = [
   "ADVANCE",
   "RETURN",
   "VERIFY",
+  "ANALYSE",
+  "RECOMMEND",
+  "SEND",
+  "ACCEPT",
+  "REJECT",
+  "VOTE",
 ] as const
 export const activityActionSchema = z.enum(ACTIVITY_ACTIONS)
 
@@ -32,6 +38,12 @@ export const ACTIVITY_ACTION_LABELS: Record<(typeof ACTIVITY_ACTIONS)[number], s
   ADVANCE: "Move to next stage",
   RETURN: "Return",
   VERIFY: "Verify",
+  ANALYSE: "Analyse",
+  RECOMMEND: "Recommend",
+  SEND: "Send",
+  ACCEPT: "Accept",
+  REJECT: "Reject",
+  VOTE: "Vote",
 }
 
 export const ACTIVITY_SOURCES = ["API", "ADMIN", "COMMAND", "SYSTEM"] as const

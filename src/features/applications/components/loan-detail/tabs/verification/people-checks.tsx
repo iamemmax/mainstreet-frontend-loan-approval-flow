@@ -1,15 +1,11 @@
 "use client"
 
-import { CircleCheck, CircleDashed, CircleX, type LucideIcon } from "lucide-react"
 import { InitialsAvatar } from "@/components/shared/initials-avatar"
-import { ToneBadge } from "@/components/shared/status-badge"
-import { TONE_TEXT, type Tone } from "@/components/shared/tone"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { LoanDetail, LoanIdentityCheckType } from "@/features/api/types/loans/loans.types"
-import { pluralize } from "@/lib/format/money"
-import { cn } from "@/lib/utils"
 import type { VerificationResult } from "../../../../types"
 import { nameOf, titleCase } from "../../format"
+import { CheckRow, OverallBadge, stateOf } from "./check-row"
 import {
   IDENTITY_CHECK,
   peopleOf,
@@ -21,67 +17,9 @@ import {
 import { RunOneButton, type SingleCheck } from "./run-one-check"
 import { personSingleCheck } from "./single-check"
 
-type CheckState = "passed" | "failed" | "not_run"
-
-/** How each state of a check looks: its icon, colour and word. */
-const CHECK_STATE: Record<CheckState, { icon: LucideIcon; tone: Tone; word: string }> = {
-  passed: { icon: CircleCheck, tone: "success", word: "Passed" },
-  failed: { icon: CircleX, tone: "danger", word: "Failed" },
-  not_run: { icon: CircleDashed, tone: "neutral", word: "Not run yet" },
-}
-
-/** A check's state from its latest result. */
-function stateOf(result: VerificationResult | null): CheckState {
-  if (!result) return "not_run"
-  return result.status === "passed" ? "passed" : "failed"
-}
-
 interface PersonResult {
   type: LoanIdentityCheckType
   result: VerificationResult | null
-}
-
-/** Where the person stands overall, for the badge beside their name. */
-function OverallBadge({ results }: { results: PersonResult[] }) {
-  const failed = results.filter(({ result }) => stateOf(result) === "failed").length
-  const notRun = results.filter(({ result }) => stateOf(result) === "not_run").length
-  if (failed > 0) {
-    return <ToneBadge tone="danger">{pluralize(failed, "check")} failed</ToneBadge>
-  }
-  if (notRun > 0) return <ToneBadge tone="neutral">{pluralize(notRun, "check")} to run</ToneBadge>
-  return (
-    <ToneBadge tone="success" icon={<CircleCheck aria-hidden />}>
-      All passed
-    </ToneBadge>
-  )
-}
-
-/** One check on its own row: icon, name and result, the reason when it failed, and a way to run it again. */
-function CheckRow({
-  type,
-  result,
-  onRun,
-}: PersonResult & {
-  /** Runs this check on its own; left out when it passed or the person can't run checks. */
-  onRun?: () => void
-}) {
-  const state = stateOf(result)
-  const { icon: Icon, tone, word } = CHECK_STATE[state]
-  return (
-    <li className="flex items-start gap-3 px-3.5 py-2.5">
-      <Icon className={cn("mt-0.5 size-4 shrink-0", TONE_TEXT[tone])} aria-hidden />
-      <div className="min-w-0 flex-1">
-        <div className="text-sm">
-          <span className="font-medium">{IDENTITY_CHECK[type].label}</span>
-          <span className={cn("ml-2", state === "passed" ? "text-muted-foreground" : TONE_TEXT[tone])}>{word}</span>
-        </div>
-        {state === "failed" && result?.detail && (
-          <p className="mt-0.5 text-xs text-muted-foreground">{result.detail}</p>
-        )}
-      </div>
-      {onRun && <RunOneButton hasFailed={state === "failed"} onRun={onRun} />}
-    </li>
-  )
 }
 
 /** One person: who they are, where they stand overall, then each of their checks. */
@@ -103,12 +41,21 @@ function PersonChecks({
           <div className="font-medium break-words">{name}</div>
           <div className="text-xs text-muted-foreground">{person.role}</div>
         </div>
-        <OverallBadge results={results} />
+        <OverallBadge states={results.map(({ result }) => stateOf(result))} />
       </div>
       <ul className="divide-y divide-border/70 rounded-lg border border-border/80 sm:ml-12">
         {results.map(({ type, result }) => {
+          const state = stateOf(result)
           const single = onRun && result?.status !== "passed" ? personSingleCheck(type, person) : null
-          return <CheckRow key={type} type={type} result={result} onRun={single ? () => onRun?.(single) : undefined} />
+          return (
+            <CheckRow
+              key={type}
+              label={IDENTITY_CHECK[type].label}
+              state={state}
+              detail={state === "failed" ? result?.detail : undefined}
+              action={single && <RunOneButton hasFailed={state === "failed"} onRun={() => onRun?.(single)} />}
+            />
+          )
         })}
       </ul>
     </li>

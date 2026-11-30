@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useLoanProduct } from "@/features/api/loan-products/get-loan-product"
 import { useCreateCounterOffer } from "@/features/api/loans/create-counter-offer"
+import type { CounterOffer } from "@/features/api/types/loans/counter-offers.types"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
 import { errorMessage, getApiErrorDetails } from "@/lib/api/errors"
 import { Section } from "../../../detail/ui"
@@ -21,14 +22,23 @@ import { counterOfferFormSchema, nairaText, type CounterOfferFormValues } from "
 /** The API's field names, so its field errors land on the right input. */
 const FIELDS: (keyof CounterOfferFormValues)[] = ["amount", "tenor_months", "interest_rate", "comment"]
 
-/** The form starts from the application's own terms. */
-function startingValues(loan: LoanDetail): CounterOfferFormValues {
+/** The form starts from the offer being changed, or else from the application's own terms. */
+function startingValues(loan: LoanDetail, changing: CounterOffer | null): CounterOfferFormValues {
+  const terms = changing ?? loan
   return {
-    amount: String(Math.round(Number(loan.amount))),
-    tenor_months: String(loan.tenor_months),
-    interest_rate: Number(loan.interest_rate).toFixed(2),
-    comment: "",
+    amount: String(Math.round(Number(terms.amount))),
+    tenor_months: String(terms.tenor_months),
+    interest_rate: Number(terms.interest_rate).toFixed(2),
+    comment: changing?.comment ?? "",
   }
+}
+
+/** The line under the form's title. */
+function formDescription(changing: CounterOffer | null, replacesPending: boolean) {
+  if (changing?.sent) return "Saving replaces the offer the applicant was sent; its PIN stops working."
+  if (changing) return "Saving replaces the pending counter offer with these terms."
+  if (replacesPending) return "The counter offer still pending is replaced by this one."
+  return "Offer the applicant different terms."
 }
 
 /** What the typed terms cost a month, worked out the way the API does (flat rate). */
@@ -51,13 +61,26 @@ function MonthlyPreview({ control }: { control: Control<CounterOfferFormValues> 
 
 /**
  * Different terms for the applicant: amount, tenor and rate within the loan product's ranges, and a note they'll
- * read in the email. Making one replaces a counter offer that's still pending.
+ * read in the email. Making one replaces a counter offer that's still pending, which is how terms are changed: the
+ * API has no edit, so `changing` starts the form from that offer and saving makes a new one in its place.
  */
-export function CounterOfferForm({ loan, replacesPending }: { loan: LoanDetail; replacesPending: boolean }) {
+export function CounterOfferForm({
+  loan,
+  replacesPending,
+  changing = null,
+  onDone,
+}: {
+  loan: LoanDetail
+  replacesPending: boolean
+  /** The pending offer whose terms are being changed. */
+  changing?: CounterOffer | null
+  /** Closes the form after a change is saved, or when the change is dropped. */
+  onDone?: () => void
+}) {
   const { data: product } = useLoanProduct(loan.loan_product.id)
   const form = useForm<CounterOfferFormValues>({
     resolver: zodResolver(counterOfferFormSchema(product)),
-    defaultValues: startingValues(loan),
+    defaultValues: startingValues(loan, changing),
   })
   const { mutate: create, isPending, error, reset } = useCreateCounterOffer()
 
@@ -74,8 +97,9 @@ export function CounterOfferForm({ loan, replacesPending }: { loan: LoanDetail; 
       },
       {
         onSuccess: () => {
-          toast.success("Counter offer made")
-          form.reset(startingValues(loan))
+          toast.success(changing ? "Counter offer changed" : "Counter offer made")
+          form.reset(startingValues(loan, null))
+          onDone?.()
         },
         // Field errors go on their inputs; anything else shows under the form.
         onError: (failure) => {
@@ -90,12 +114,8 @@ export function CounterOfferForm({ loan, replacesPending }: { loan: LoanDetail; 
 
   return (
     <Section
-      title="Make a counter offer"
-      description={
-        replacesPending
-          ? "The counter offer still pending is replaced by this one."
-          : "Offer the applicant different terms."
-      }
+      title={changing ? "Change the counter offer" : "Make a counter offer"}
+      description={formDescription(changing, replacesPending)}
     >
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && reset()} className="space-y-5">
@@ -173,10 +193,15 @@ export function CounterOfferForm({ loan, replacesPending }: { loan: LoanDetail; 
           {error && !getApiErrorDetails(error).fieldErrors && (
             <p className="text-sm text-destructive">{errorMessage(error)}</p>
           )}
-          <div className="flex justify-end border-t pt-5">
-            <Button type="submit" disabled={isPending}>
+          <div className="flex justify-end gap-2 border-t pt-5">
+            {changing && (
+              <Button type="button" variant="outline" onClick={onDone} disabled={isPending}>
+                Keep current terms
+              </Button>
+            )}
+            <Button type="submit" disabled={isPending || (changing !== null && !form.formState.isDirty)}>
               {isPending ? <Loader2 className="animate-spin" aria-hidden /> : <HandCoins aria-hidden />}
-              Make counter offer
+              {changing ? "Save new terms" : "Make counter offer"}
             </Button>
           </div>
         </form>

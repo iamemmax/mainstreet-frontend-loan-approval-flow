@@ -14,15 +14,18 @@ import { nameOf, titleCase } from "./format"
 /** One figure in the strip under the name. */
 function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 bg-card px-5 py-3.5 sm:px-6">
+    <div className="min-w-0 bg-card px-5 py-3 sm:px-6">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 truncate text-[15px] font-semibold tabular-nums">{children}</dd>
     </div>
   )
 }
 
-/** Who applied and where it stands, with the reference, product and date, then the request's key figures. */
-export function LoanSummary({ loan, actions }: { loan: LoanDetail; actions: ReactNode }) {
+/**
+ * Who applied and where it stands, with the reference, product and date, then the request's key figures. `footer`
+ * runs along the card's bottom edge, e.g. the note that came with the application to this stage.
+ */
+export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actions: ReactNode; footer?: ReactNode }) {
   const name = titleCase(nameOf(loan.loan_applicant))
   const copy = () => {
     void navigator.clipboard?.writeText(loan.reference)
@@ -34,8 +37,8 @@ export function LoanSummary({ loan, actions }: { loan: LoanDetail; actions: Reac
       aria-label="Application summary"
       className="@container overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_0_rgb(16_24_40/0.04)]"
     >
-      <header className="flex items-start gap-4 px-5 py-5 sm:px-6">
-        <Avatar name={name} className="hidden size-14 rounded-2xl text-lg @md:flex" />
+      <header className="flex items-start gap-4 px-5 py-4 sm:px-6">
+        <Avatar name={name} className="hidden size-12 rounded-xl text-base @md:flex" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{name}</h1>
@@ -73,6 +76,7 @@ export function LoanSummary({ loan, actions }: { loan: LoanDetail; actions: Reac
         <Figure label="Monthly rate">{Number(loan.interest_rate).toFixed(2)}% flat</Figure>
         <Figure label="Branch">{loan.branch.name}</Figure>
       </dl>
+      {footer}
     </section>
   )
 }

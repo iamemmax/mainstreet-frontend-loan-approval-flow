@@ -17,9 +17,10 @@ const STAGE_OWNER: Partial<Record<LoanStage, StaffRole>> = {
 /**
  * Stages an application can be sent on from, and sent back from. From verification the credit manager sends it on
  * only once the checks are done, and from offer only once any counter offer is accepted; the page checks those.
- * Final approval sends an approved application on to finance. Finance has no actions on it yet.
+ * The API has no next stage after approval yet (409), so final approval votes, returns or cancels instead. Finance has
+ * no actions on it yet.
  */
-const ADVANCES_FROM: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "OFFER", "APPROVAL"]
+const ADVANCES_FROM: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "OFFER"]
 /** Checks run in verification, by the credit manager who holds it. */
 const CHECKS_RUN_AT: readonly LoanStage[] = ["VERIFICATION"]
 /** The credit assessment is recorded in assessment, by the credit analyst who holds it. */
@@ -33,6 +34,8 @@ const CANCELS_AT: readonly LoanStage[] = ["APPLICATION", "VERIFICATION", "ASSESS
 const COUNTER_OFFERS_AT: readonly LoanStage[] = ["ASSESSMENT", "OFFER"]
 /** Only the head of credit sends a counter offer, at offer. */
 const COUNTER_OFFERS_SENT_AT: readonly LoanStage[] = ["OFFER"]
+/** Final approval users vote at approval, each once; a vote can be changed while it's still there. */
+const VOTES_AT: readonly LoanStage[] = ["APPROVAL"]
 
 /** Who holds an application at each stage, for "With a credit manager". */
 export const STAGE_HOLDER: Record<LoanStage, string> = {
@@ -70,6 +73,8 @@ export interface LoanAccess {
   canCounterOffer: boolean
   /** Send a counter offer to the applicant: the head of credit, at offer. */
   canSendCounterOffer: boolean
+  /** Cast or change a final approval vote: final approval, at approval. */
+  canVote: boolean
 }
 
 type AccessLoan = Pick<LoanListItem, "stage" | "status" | "relationship_officer">
@@ -95,6 +100,7 @@ export function loanAccess(loan: AccessLoan, user: { id: string; role: StaffRole
     canAssess: isMine && ASSESSED_AT.includes(loan.stage),
     canCounterOffer: isMine && COUNTER_OFFERS_AT.includes(loan.stage),
     canSendCounterOffer: isMine && COUNTER_OFFERS_SENT_AT.includes(loan.stage),
+    canVote: isMine && VOTES_AT.includes(loan.stage),
   }
 }
 

@@ -27,6 +27,7 @@ describe("loanAccess", () => {
       canAssess: false,
       canCounterOffer: false,
       canSendCounterOffer: false,
+      canVote: false,
     })
   })
 
@@ -46,6 +47,7 @@ describe("loanAccess", () => {
       canAssess: false,
       canCounterOffer: false,
       canSendCounterOffer: false,
+      canVote: false,
     })
     expect(loanAccess(loanAt("VERIFICATION"), officer).isMine).toBe(false)
   })
@@ -62,6 +64,7 @@ describe("loanAccess", () => {
       canReturn: true,
       canCounterOffer: true,
       canSendCounterOffer: false,
+      canVote: false,
     })
   })
 
@@ -73,21 +76,25 @@ describe("loanAccess", () => {
       canCancel: true,
       canCounterOffer: true,
       canSendCounterOffer: true,
+      canVote: false,
     })
     expect(loanAccess(loanAt("OFFER"), analyst).isMine).toBe(false)
     expect(loanAccess(loanAt("OFFER"), finalApproval).isMine).toBe(false)
   })
 
-  it("lets final approval send on to finance, return and cancel at APPROVAL, without counter offers", () => {
+  it("lets final approval vote, return and cancel at APPROVAL, without sending on or counter offers", () => {
     expect(loanAccess(loanAt("APPROVAL"), finalApproval)).toMatchObject({
       isMine: true,
-      canAdvance: true,
+      canVote: true,
+      canAdvance: false,
       canReturn: true,
       canCancel: true,
       canCounterOffer: false,
       canSendCounterOffer: false,
     })
     expect(loanAccess(loanAt("APPROVAL"), headOfCredit).isMine).toBe(false)
+    expect(loanAccess(loanAt("OFFER"), finalApproval).canVote).toBe(false)
+    expect(loanAccess({ ...loanAt("APPROVAL"), status: "CANCELLED" }, finalApproval).canVote).toBe(false)
   })
 
   it("gives finance disbursement, with no actions there yet", () => {
