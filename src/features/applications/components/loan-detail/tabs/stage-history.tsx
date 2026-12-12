@@ -2,18 +2,23 @@
 
 import { Send, Undo2 } from "lucide-react"
 import { Timeline } from "@/components/shared/timeline"
-import { LOAN_STAGE_LABELS, LOAN_STAGES } from "@/features/api/schemas/loans/loans.schema"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 import type { LoanDetail, LoanStage, LoanStageAction } from "@/features/api/types/loans/loans.types"
 import { cn } from "@/lib/utils"
+import { useLoanRoute } from "../../../hooks/use-loan-route"
+import { LOAN_ROUTES } from "../../../utils/loan-route"
 import { Section } from "../../detail/ui"
 import { nameOf } from "../format"
 
 type StageState = "done" | "current" | "cancelled" | "upcoming"
 
-/** Done before the current stage, current at it, upcoming after. A cancelled application stops where it was. */
-function stageState(stage: LoanStage, loan: LoanDetail): StageState {
-  const index = LOAN_STAGES.indexOf(stage)
-  const current = LOAN_STAGES.indexOf(loan.stage)
+/**
+ * Done before the current stage, current at it, upcoming after, by place on the application's route. A cancelled
+ * application stops where it was.
+ */
+function stageState(stage: LoanStage, loan: LoanDetail, route: readonly LoanStage[]): StageState {
+  const index = route.indexOf(stage)
+  const current = route.indexOf(loan.stage)
   if (index < current) return "done"
   if (index > current) return "upcoming"
   return loan.status === "CANCELLED" ? "cancelled" : "current"
@@ -27,13 +32,23 @@ const BAR: Record<StageState, string> = {
   upcoming: "bg-muted",
 }
 
-/** The six stages as one bar, each labelled; on phones, one line names the current stage instead. */
+/**
+ * The application's stages as one bar, each labelled (six for retail, five for SME); on phones, one line names the
+ * current stage instead.
+ */
 function StageTrack({ loan }: { loan: LoanDetail }) {
+  const { category } = useLoanRoute(loan)
+  // Until the category is known, the SME route stands in: it holds the stages both share.
+  const route = category ? LOAN_ROUTES[category] : LOAN_ROUTES.SME
   return (
     <div>
-      <ol aria-label="Stages" className="grid grid-cols-6 gap-1.5">
-        {LOAN_STAGES.map((stage) => {
-          const state = stageState(stage, loan)
+      <ol
+        aria-label="Stages"
+        className="grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${route.length}, minmax(0, 1fr))` }}
+      >
+        {route.map((stage) => {
+          const state = stageState(stage, loan, route)
           return (
             <li key={stage} aria-current={state === "current" ? "step" : undefined} className="min-w-0">
               <span aria-hidden className={cn("block h-1.5 rounded-full", BAR[state])} />
@@ -52,14 +67,14 @@ function StageTrack({ loan }: { loan: LoanDetail }) {
         })}
       </ol>
       <p className="mt-2 text-xs text-muted-foreground sm:hidden">
-        Stage {LOAN_STAGES.indexOf(loan.stage) + 1} of {LOAN_STAGES.length} ·{" "}
+        Stage {route.indexOf(loan.stage) + 1} of {route.length} ·{" "}
         <span className="font-medium text-foreground">{loan.stage_label}</span>
       </p>
     </div>
   )
 }
 
-/** "Verification → Application". */
+/** "Branch manager → Relationship officer". */
 function moveTitle(action: LoanStageAction) {
   return `${LOAN_STAGE_LABELS[action.from_stage]} → ${LOAN_STAGE_LABELS[action.to_stage]}`
 }
@@ -73,7 +88,7 @@ export function StageHistory({ loan }: { loan: LoanDetail }) {
         <StageTrack loan={loan} />
         {moves.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Not moved yet: it&apos;s been at application since it was booked.
+            Not moved yet: it&apos;s been with the relationship officer since it was booked.
           </p>
         ) : (
           <Timeline

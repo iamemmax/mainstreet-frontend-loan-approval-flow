@@ -1,33 +1,45 @@
 import { z } from "zod"
-import { branchSummarySchema, userSummarySchema } from "../common/summary.schema"
+import { branchSummarySchema, regionSummarySchema, userSummarySchema } from "../common/summary.schema"
 import { pageFields, responseFields } from "../common/response.schema"
 
-/** The API's staff roles. */
+/** The API's staff roles. Each loan stage is named after the role that works it. */
 export const STAFF_ROLES = [
-  "RELATIONSHIP_OFFICER",
-  "CREDIT_MANAGER",
-  "CREDIT_ANALYST",
-  "HEAD_OF_CREDIT",
-  "FINAL_APPROVAL",
-  "FINANCE_MANAGER",
   "SYSTEM_ADMINISTRATOR",
+  "RELATIONSHIP_OFFICER",
+  "BRANCH_MANAGER",
+  "TEAM_LEAD",
+  "BRANCH_SUPERVISOR",
+  "HEAD_RETAIL",
+  "HEAD_SME",
+  "CREDIT_ANALYST",
+  "MCC",
 ] as const
 
 export const staffRoleSchema = z.enum(STAFF_ROLES)
 
 /** What each API role is called in the app, everywhere a role is shown or picked. */
 export const STAFF_ROLE_LABELS: Record<(typeof STAFF_ROLES)[number], string> = {
-  RELATIONSHIP_OFFICER: "Relationship officer",
-  CREDIT_MANAGER: "Credit manager",
-  CREDIT_ANALYST: "Credit analyst",
-  HEAD_OF_CREDIT: "Head of credit",
-  FINAL_APPROVAL: "Final approval",
-  FINANCE_MANAGER: "Finance manager",
   SYSTEM_ADMINISTRATOR: "System administrator",
+  RELATIONSHIP_OFFICER: "Relationship officer",
+  BRANCH_MANAGER: "Branch manager",
+  TEAM_LEAD: "Team lead",
+  BRANCH_SUPERVISOR: "Branch supervisor",
+  HEAD_RETAIL: "Branch supervisor",
+  HEAD_SME: "Head SME",
+  CREDIT_ANALYST: "Credit analyst",
+  MCC: "MCC",
 }
 
+/** The three levels of the Micro Credit Committee. New MCC members start at level 1. */
+export const MCC_LEVELS = [1, 2, 3] as const
+/**
+ * The roles the app shows. The old branch supervisor role (BRANCH_SUPERVISOR) is retired: head retail is now called the
+ * branch supervisor. The backend still has the role until it drops it.
+ */
+export const SHOWN_STAFF_ROLES = STAFF_ROLES.filter((role) => role !== "BRANCH_SUPERVISOR")
+
 /** Roles an administrator can give a new user. System administrators are only created on the server. */
-export const ASSIGNABLE_ROLES = STAFF_ROLES.filter((role) => role !== "SYSTEM_ADMINISTRATOR")
+export const ASSIGNABLE_ROLES = SHOWN_STAFF_ROLES.filter((role) => role !== "SYSTEM_ADMINISTRATOR")
 
 /** A staff user as the API returns them (UserOut). */
 export const staffUserSchema = z.object({
@@ -37,24 +49,23 @@ export const staffUserSchema = z.object({
   last_name: z.string(),
   role: staffRoleSchema,
   role_label: z.string(),
+  /** The loan flows their role is part of (RETAIL, SME); empty for system administrators. */
+  role_categories: z.array(z.string()).default([]),
   /** Branch they work from; null when none. */
   branch: branchSummarySchema.nullable(),
+  /** Their branch's region; null when they have no branch. */
+  region: regionSummarySchema.nullable().default(null),
+  /** MCC members only: their level, 1 to 3; null for everyone else. */
+  mcc_level: z.number().int().nullable().default(null),
   /** False while they still have the default password they were given. */
   changed_password: z.boolean(),
+  /** Whether they've set the security PIN that confirms advancing and returning applications. */
+  has_pin: z.boolean().default(false),
   is_active: z.boolean(),
   /** ISO date-time; null until their first sign-in. */
   last_login: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
-})
-
-/** GET /users/ query parameters. */
-export const userListParamsSchema = z.object({
-  page: z.number().int().positive().optional(),
-  page_size: z.number().int().positive().max(100).optional(),
-  search: z.string().optional(),
-  role: z.array(staffRoleSchema).optional(),
-  is_active: z.boolean().optional(),
 })
 
 /** POST /users/ */
@@ -101,3 +112,6 @@ export const accountActionSchema = z.object({
 
 /** POST /users/{id}/suspend/ and /unsuspend/ */
 export const accountActionResponseSchema = z.object({ ...responseFields, data: accountActionSchema })
+
+/** PUT /users/{id}/branch/ and /mcc-level/: the user after the change. */
+export const staffUserResponseSchema = z.object({ ...responseFields, data: staffUserSchema })

@@ -37,38 +37,38 @@ const OVERVIEW = {
     ],
     by_stage: [
       {
-        stage: "APPLICATION",
-        stage_label: "Application",
+        stage: "RELATIONSHIP_OFFICER",
+        stage_label: "Relationship officer",
         count: 9,
         total_amount: "12500000.00",
       },
       {
-        stage: "VERIFICATION",
-        stage_label: "Verification",
+        stage: "BRANCH_MANAGER",
+        stage_label: "Branch manager",
         count: 8,
         total_amount: "11000000.00",
       },
       {
-        stage: "ASSESSMENT",
-        stage_label: "Assessment",
+        stage: "CREDIT_ANALYST",
+        stage_label: "Credit analyst",
         count: 7,
         total_amount: "10500000.00",
       },
       {
-        stage: "APPROVAL",
-        stage_label: "Approval",
+        stage: "MCC",
+        stage_label: "MCC",
         count: 5,
         total_amount: "8000000.00",
       },
       {
-        stage: "OFFER",
-        stage_label: "Offer",
+        stage: "HEAD_SME",
+        stage_label: "Head SME",
         count: 7,
         total_amount: "12000000.00",
       },
       {
-        stage: "DISBURSEMENT",
-        stage_label: "Disbursement",
+        stage: "TEAM_LEAD",
+        stage_label: "Team lead",
         count: 0,
         total_amount: "0.00",
       },
@@ -90,8 +90,8 @@ const MY_WORK = {
   data: {
     stages: [
       {
-        stage: "ASSESSMENT",
-        stage_label: "Assessment",
+        stage: "CREDIT_ANALYST",
+        stage_label: "Credit analyst",
       },
     ],
     awaiting: {
@@ -121,8 +121,8 @@ const MY_LOANS = {
       {
         id: "8091a2b3-c4d5-4e6f-8a7b-9c0d1e2f3a4b",
         reference: "LA-20261113-0001",
-        stage: "ASSESSMENT",
-        stage_label: "Assessment",
+        stage: "CREDIT_ANALYST",
+        stage_label: "Credit analyst",
         status: "ACTIVE",
         status_label: "Active",
         loan_product: {
@@ -198,43 +198,49 @@ const LOAN_PROGRESS = {
       average_percent: "47.22",
       by_percent: [
         {
-          stage: "APPLICATION",
-          stage_label: "Application",
+          category: "RETAIL",
+          stage: "RELATIONSHIP_OFFICER",
+          stage_label: "Relationship officer",
           percent: 0,
           count: 9,
           total_amount: "12500000.00",
         },
         {
-          stage: "VERIFICATION",
-          stage_label: "Verification",
+          category: "RETAIL",
+          stage: "BRANCH_MANAGER",
+          stage_label: "Branch manager",
           percent: 25,
           count: 8,
           total_amount: "11000000.00",
         },
         {
-          stage: "ASSESSMENT",
-          stage_label: "Assessment",
+          category: "RETAIL",
+          stage: "CREDIT_ANALYST",
+          stage_label: "Credit analyst",
           percent: 50,
           count: 7,
           total_amount: "10500000.00",
         },
         {
-          stage: "APPROVAL",
-          stage_label: "Approval",
+          category: "RETAIL",
+          stage: "MCC",
+          stage_label: "MCC",
           percent: 75,
           count: 5,
           total_amount: "8000000.00",
         },
         {
-          stage: "OFFER",
-          stage_label: "Offer",
+          category: "RETAIL",
+          stage: "HEAD_SME",
+          stage_label: "Head SME",
           percent: 100,
           count: 7,
           total_amount: "12000000.00",
         },
         {
-          stage: "DISBURSEMENT",
-          stage_label: "Disbursement",
+          category: "RETAIL",
+          stage: "TEAM_LEAD",
+          stage_label: "Team lead",
           percent: 100,
           count: 0,
           total_amount: "0.00",
@@ -249,8 +255,8 @@ const LOAN_PROGRESS = {
         id: "8091a2b3-c4d5-4e6f-8a7b-9c0d1e2f3a4b",
         reference: "LA-20261113-0001",
         applicant_name: "Azubike Chukwuemeka Okafor",
-        stage: "ASSESSMENT",
-        stage_label: "Assessment",
+        stage: "CREDIT_ANALYST",
+        stage_label: "Credit analyst",
         percent: 50,
         amount: "1500000.00",
         created_at: "2026-11-13T09:30:00+01:00",
@@ -265,33 +271,33 @@ const STAGE_DURATIONS = {
   message: "Stage durations retrieved successfully.",
   data: [
     {
-      stage: "APPLICATION",
-      stage_label: "Application",
-      next_stage: "VERIFICATION",
+      stage: "RELATIONSHIP_OFFICER",
+      stage_label: "Relationship officer",
+      next_stages: ["BRANCH_MANAGER"],
       advanced_count: 33,
       average_days: "1.84",
       median_days: "1.20",
     },
     {
-      stage: "VERIFICATION",
-      stage_label: "Verification",
-      next_stage: "ASSESSMENT",
+      stage: "BRANCH_MANAGER",
+      stage_label: "Branch manager",
+      next_stages: ["CREDIT_ANALYST"],
       advanced_count: 25,
       average_days: "2.40",
       median_days: "2.05",
     },
     {
-      stage: "ASSESSMENT",
-      stage_label: "Assessment",
-      next_stage: "APPROVAL",
+      stage: "CREDIT_ANALYST",
+      stage_label: "Credit analyst",
+      next_stages: ["MCC"],
       advanced_count: 18,
       average_days: "3.12",
       median_days: "2.90",
     },
     {
-      stage: "APPROVAL",
-      stage_label: "Approval",
-      next_stage: "OFFER",
+      stage: "MCC",
+      stage_label: "MCC",
+      next_stages: ["HEAD_SME"],
       advanced_count: 7,
       average_days: "1.50",
       median_days: "1.00",
@@ -340,12 +346,12 @@ describe("dashboard requests", () => {
     expect(get).toHaveBeenCalledWith("/api/v1/dashboard/overview/")
     expect(overview.loans).toEqual({ count: 42, total_amount: "61250000.00" })
     expect(overview.by_stage.map((row) => row.stage)).toEqual([
-      "APPLICATION",
-      "VERIFICATION",
-      "ASSESSMENT",
-      "APPROVAL",
-      "OFFER",
-      "DISBURSEMENT",
+      "RELATIONSHIP_OFFICER",
+      "BRANCH_MANAGER",
+      "CREDIT_ANALYST",
+      "MCC",
+      "HEAD_SME",
+      "TEAM_LEAD",
     ])
     expect(overview.counter_offers.pending).toBe(2)
   })
@@ -353,7 +359,7 @@ describe("dashboard requests", () => {
   it("reads the caller's work", async () => {
     get.mockResolvedValue({ data: MY_WORK })
     const work = await fetchMyWorkRequest()
-    expect(work.stages).toEqual([{ stage: "ASSESSMENT", stage_label: "Assessment" }])
+    expect(work.stages).toEqual([{ stage: "CREDIT_ANALYST", stage_label: "Credit analyst" }])
     expect(work.awaiting.count).toBe(7)
     expect(work.returned.count).toBe(2)
   })
@@ -376,7 +382,7 @@ describe("report requests", () => {
     const progress = await fetchLoanProgressRequest({ page: 2, page_size: 20 })
     expect(get.mock.calls[0][1].params).toEqual({ page: 2, page_size: 20 })
     expect(progress.summary.average_percent).toBe("47.22")
-    expect(progress.summary.by_percent.find((bucket) => bucket.stage === "OFFER")?.percent).toBe(100)
+    expect(progress.summary.by_percent.find((bucket) => bucket.stage === "HEAD_SME")?.percent).toBe(100)
     expect(progress.results[0].percent).toBe(50)
   })
 
@@ -384,7 +390,11 @@ describe("report requests", () => {
     get.mockResolvedValue({ data: STAGE_DURATIONS })
     const durations = await fetchStageDurationsRequest()
     expect(durations).toHaveLength(4)
-    expect(durations[0]).toMatchObject({ stage: "APPLICATION", next_stage: "VERIFICATION", average_days: "1.84" })
+    expect(durations[0]).toMatchObject({
+      stage: "RELATIONSHIP_OFFICER",
+      next_stages: ["BRANCH_MANAGER"],
+      average_days: "1.84",
+    })
   })
 
   it("reads cancellations by reason", async () => {

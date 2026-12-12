@@ -31,6 +31,19 @@ describe("getApiErrorDetails", () => {
     expect(getApiErrorDetails(new AxiosError("Network Error"))).toMatchObject({ code: "network", retryable: true })
   })
 
+  it("tells the security PIN's errors apart, so the move dialog can answer them", () => {
+    const failed = (status: number, message: string, data: unknown = null) =>
+      getApiErrorDetails(httpError(status, { status: "failed", response_code: status, message, data }))
+    expect(
+      failed(400, "pin: The security PIN is wrong: 4 tries left.", {
+        pin: ["The security PIN is wrong: 4 tries left."],
+      }),
+    ).toMatchObject({ code: "invalid_pin", message: "The security PIN is wrong: 4 tries left." })
+    expect(failed(403, "Set your security PIN (POST /api/v1/auth/pin/) before advancing.").code).toBe("pin_not_set")
+    expect(failed(403, "Your security PIN is locked after 5 wrong tries: set a new one.").code).toBe("pin_locked")
+    expect(failed(403, "Only a branch manager can change it.").code).toBe("forbidden")
+  })
+
   it("reads the stand-in backend's errors too", () => {
     expect(getApiErrorDetails(new ApiError(409, "conflict", "Changed."))).toMatchObject({
       status: 409,

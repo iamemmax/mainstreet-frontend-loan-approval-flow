@@ -15,15 +15,15 @@ const CHECK_ENDPOINT: Record<LoanIdentityCheckType, { path: string; field: strin
 export interface CheckLoanIdentityInput {
   id: string
   type: LoanIdentityCheckType
-  /** The person checked: the applicant's, the next of kin's or a guarantor's `id` on the application. */
+  /** The person checked: the applicant's or a guarantor's `id` on the application. */
   personId: string
   /** That person's own number for this check: their BVN, NIN, RC number or driver's licence number. */
   number: string
 }
 
 /**
- * POST /api/v1/loans/{id}/verify/{bvn,nin,cac,drivers-license}/: at verification, a credit manager checks one person's
- * name (the applicant, the next of kin or a guarantor) against an identity already verified with identities/verify/...
+ * POST /api/v1/loans/{id}/verify/{bvn,nin,cac,drivers-license}/: at the identity check stage (BRANCH_MANAGER for retail, TEAM_LEAD for SME), that role checks one person's
+ * name (the applicant or a guarantor) against an identity already verified with identities/verify/...
  * (404 if it isn't). The result is saved on that person (`bvn_verified` and so on) and comes back with 200 either way.
  * Every person's BVN and NIN must pass before the application can move to assessment.
  */

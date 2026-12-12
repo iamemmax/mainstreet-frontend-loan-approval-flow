@@ -38,8 +38,8 @@ describe("vote rules", () => {
     expect(stillToVoteLine({ count: 1, includesMe: true })).toBe("You haven't voted yet")
     expect(stillToVoteLine({ count: 2, includesMe: true })).toBe("You and 1 other haven't voted yet")
     expect(stillToVoteLine({ count: 3, includesMe: true })).toBe("You and 2 others haven't voted yet")
-    expect(stillToVoteLine({ count: 1, includesMe: false })).toBe("1 final approver hasn't voted yet")
-    expect(stillToVoteLine({ count: 4, includesMe: false })).toBe("4 final approvers haven't voted yet")
+    expect(stillToVoteLine({ count: 1, includesMe: false })).toBe("1 MCC member hasn't voted yet")
+    expect(stillToVoteLine({ count: 4, includesMe: false })).toBe("4 MCC members haven't voted yet")
   })
 
   it("notices a changed vote", () => {

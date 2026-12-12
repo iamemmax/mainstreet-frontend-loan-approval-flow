@@ -6,7 +6,7 @@ import { loanVoteListResponseSchema } from "@/features/api/schemas/loans/loan-vo
 import type { LoanVoteListResponse, LoanVotes } from "@/features/api/types/loans/loan-votes.types"
 
 /**
- * GET /api/v1/loans/{id}/votes/: the final approval votes, oldest first, with the tally. Every staff role can read
+ * GET /api/v1/loans/{id}/votes/: the MCC votes, oldest first, with the tally. Every staff role can read
  * them; relationship officers only on applications they booked (403 otherwise).
  */
 export async function fetchLoanVotesRequest(loanId: string): Promise<LoanVotes> {
@@ -14,7 +14,7 @@ export async function fetchLoanVotesRequest(loanId: string): Promise<LoanVotes> 
   return loanVoteListResponseSchema.parse(data).data
 }
 
-/** An application's final approval votes. A failed load shows on the page itself, with a retry. */
+/** An application's MCC votes. A failed load shows on the page itself, with a retry. */
 export function useLoanVotes(loanId: string) {
   return useQuery({
     queryKey: [...QUERY_KEYS.FETCH_LOAN_VOTES, loanId],

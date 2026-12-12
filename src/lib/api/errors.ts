@@ -52,6 +52,16 @@ function codeForStatus(status: number) {
   return "http_error"
 }
 
+/**
+ * The security PIN's own codes, so a form can answer them in place: a wrong PIN (400 on `pin`), none set yet, or
+ * locked after 5 wrong tries (both 403). The API has no code for the 403s, so they're told apart by the message.
+ */
+function pinCode(status: number, message: string, fieldErrors: Record<string, string[]> | null): string | null {
+  if (status === 400 && fieldErrors?.pin) return "invalid_pin"
+  if (status !== 403 || !/security PIN/i.test(message)) return null
+  return /locked/i.test(message) ? "pin_locked" : "pin_not_set"
+}
+
 function detailsFrom(status: number, code: string, message: string, extra: unknown): ApiErrorDetails {
   const fieldErrors = fieldErrorsSchema.safeParse(extra)
   return {
@@ -69,6 +79,8 @@ export function getApiErrorDetails(error: unknown): ApiErrorDetails {
   if (isApiError(error)) return detailsFrom(error.status, error.code, error.message, error.details)
   // The response arrived but doesn't match its schema; reading it again won't help.
   if (error instanceof z.ZodError) {
+    // Says which field didn't match, so a change on the API side is quick to find.
+    if (process.env.NODE_ENV !== "production") console.error("Response didn't match its schema:", error.issues)
     const message = "The server sent a response we couldn't read. Please try again later."
     return { ...detailsFrom(0, "invalid_response", message, null), retryable: false }
   }
@@ -80,6 +92,8 @@ export function getApiErrorDetails(error: unknown): ApiErrorDetails {
     const body = errorBodySchema.safeParse(data)
     const message = body.success ? body.data.message : "Something went wrong on our side. Please try again."
     const details = detailsFrom(status, codeForStatus(status), message, body.success ? body.data.data : null)
+    const pin = pinCode(status, message, details.fieldErrors)
+    if (pin) return { ...details, code: pin, message: details.fieldErrors?.pin?.[0] ?? message }
     // A 401 only means the session ended when a token was sent; without one (signing in) the details were wrong.
     if (status === 401 && !error.config?.headers?.Authorization) {
       return { ...details, code: "invalid_credentials", sessionExpired: false }

@@ -14,19 +14,17 @@ const IDENTITY_TYPE: Partial<Record<CheckKind, LoanIdentityCheckType>> = {
 }
 
 /**
- * What a check card can run on its own, or null. Nothing that passed, nor the statement (the API reads it). An
- * identity check needs the applicant's number, and can run again after a failure; the others run once.
+ * What a check card can run on its own, or null: an identity check with the applicant's number that hasn't passed, so
+ * it can run again after a failure. The statement isn't run here; the API reads it.
  */
 export function singleCheckFor(
   kind: CheckKind,
   loan: LoanDetail,
   results: Map<CheckKind, VerificationResult>,
 ): SingleCheck | null {
-  const result = results.get(kind)
-  if (kind === "bank_statement" || result?.status === "passed") return null
   const type = IDENTITY_TYPE[kind]
+  if (!type || results.get(kind)?.status === "passed") return null
   const label = CHECK_LABELS[kind].name
-  if (!type) return result ? null : { label, standInKind: kind }
   const [applicant] = peopleOf(loan)
   if (!numberFor(type, applicant.record)) return null
   return { label, identity: { type, person: applicant } }

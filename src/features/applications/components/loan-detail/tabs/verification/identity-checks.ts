@@ -1,8 +1,8 @@
 import type {
+  Guarantor,
   LoanApplicant,
   LoanDetail,
   LoanIdentityCheckType,
-  NextOfKin,
 } from "@/features/api/types/loans/loans.types"
 import type { VerificationResult } from "../../../../types"
 
@@ -18,11 +18,11 @@ export interface IdentityCheckResult {
 }
 
 /** Anyone on the application whose identity is checked; every one carries their own check results. */
-export type CheckedPerson = LoanApplicant | NextOfKin
+export type CheckedPerson = LoanApplicant | Guarantor
 
 /** A person on the application, as the Verification tab lists them. */
 export interface ApplicationPerson {
-  /** e.g. "Applicant", "Next of kin", "Guarantor 2". */
+  /** e.g. "Applicant", "Guarantor 2". */
   role: string
   record: CheckedPerson
 }
@@ -40,7 +40,10 @@ export const IDENTITY_CHECK: Record<
   DRIVERS_LICENSE: { kind: "drivers_license", flag: "drivers_license_verified", label: "driver's licence" },
 }
 
-/** The checks every person must pass before the application can leave verification, as the API requires. */
+/**
+ * The checks every person gets. A guarantor's BVN and NIN are optional, so a check runs (and must pass) only when the
+ * number was given; one left blank never holds the application back.
+ */
 export const REQUIRED_FOR_EVERYONE: readonly LoanIdentityCheckType[] = ["BVN", "NIN"]
 
 /** The applicant's identity checks: CAC only for SME applicants; the licence is optional. */
@@ -48,12 +51,11 @@ export function identityChecksFor(isSme: boolean): LoanIdentityCheckType[] {
   return isSme ? ["BVN", "NIN", "DRIVERS_LICENSE", "CAC"] : ["BVN", "NIN", "DRIVERS_LICENSE"]
 }
 
-/** The applicant, the next of kin, then the guarantors in order. */
+/** The applicant, then the guarantors in order. */
 export function peopleOf(loan: LoanDetail): ApplicationPerson[] {
   const guarantors = [...loan.guarantors].sort((a, b) => a.position - b.position)
   return [
     { role: "Applicant", record: loan.loan_applicant },
-    { role: "Next of kin", record: loan.next_of_kin },
     ...guarantors.map((guarantor) => ({ role: `Guarantor ${guarantor.position + 1}`, record: guarantor })),
   ]
 }
@@ -148,7 +150,7 @@ export function isRequiredCheck(type: LoanIdentityCheckType) {
   return !OPTIONAL_CHECKS.includes(type)
 }
 
-/** How many of the next of kin's and guarantors' BVN and NIN checks failed. The applicant's show on their own cards. */
+/** How many of the guarantors' BVN and NIN checks failed. The applicant's show on their own cards. */
 export function failedOtherPeople(loan: LoanDetail, session: IdentityCheckResult[]): number {
   let failed = 0
   for (const person of peopleOf(loan).filter((candidate) => candidate.role !== "Applicant")) {

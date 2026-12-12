@@ -37,7 +37,7 @@ function neededAtStage(
 /**
  * Work-based access. Without "See all applications", staff see only what they
  * own, what they have worked on, and what is waiting on them right now, so
- * e.g. the final committee never sees a loan still at the Credit Manager.
+ * e.g. the final committee never sees a loan still at an earlier desk.
  */
 export function canSeeApplication(store: MockStore, session: Session, app: Application, now = new Date()) {
   if (session.permissions.includes("application:view_all")) return true

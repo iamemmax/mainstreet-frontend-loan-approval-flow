@@ -17,9 +17,9 @@ const MAX_BYTES = 20 * 1024 * 1024
 
 /** What the picker offers and the hint says, per purpose. */
 const PICKER: Record<UploadPurpose, { accept: string; types: string }> = {
-  STATEMENT: { accept: ".pdf,.csv,.xls,.xlsx", types: "PDF, CSV or Excel" },
-  COLLATERAL_DOCUMENT: { accept: ".pdf,.jpg,.jpeg,.png", types: "PDF, JPEG or PNG" },
-  DOCUMENT: { accept: ".pdf,.jpg,.jpeg,.png", types: "PDF, JPEG or PNG" },
+  STATEMENT: { accept: ".pdf,application/pdf", types: "PDF" },
+  COLLATERAL_DOCUMENT: { accept: ".pdf,.jpg,.jpeg,.png", types: "PDF, JPG or PNG" },
+  DOCUMENT: { accept: ".pdf,.jpg,.jpeg,.png", types: "PDF, JPG or PNG" },
 }
 
 /** A file still on its way to storage, or one that didn't make it. */

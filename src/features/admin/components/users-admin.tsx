@@ -7,7 +7,7 @@ import { FilterBar, useFilterState, type FilterDef } from "@/components/shared/f
 import { EmptyState } from "@/components/shared/empty-state"
 import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { useStaffUsers } from "@/features/api/users/list-users"
-import { STAFF_ROLE_LABELS, STAFF_ROLES } from "@/features/api/schemas/users/users.schema"
+import { SHOWN_STAFF_ROLES, STAFF_ROLE_LABELS, STAFF_ROLES } from "@/features/api/schemas/users/users.schema"
 import type { StaffRole } from "@/features/api/types/users/users.types"
 import { pluralize } from "@/lib/format/money"
 import { AdminPage } from "./admin-page"
@@ -21,7 +21,7 @@ const FILTERS: readonly FilterDef[] = [
     type: "faceted",
     key: "role",
     label: "Role",
-    options: STAFF_ROLES.map((role) => ({ value: role, label: STAFF_ROLE_LABELS[role] })),
+    options: SHOWN_STAFF_ROLES.map((role) => ({ value: role, label: STAFF_ROLE_LABELS[role] })),
   },
   {
     type: "faceted",

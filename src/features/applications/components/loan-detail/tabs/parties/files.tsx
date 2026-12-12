@@ -2,25 +2,14 @@
 
 import { Eye, FileText, Landmark, ShieldCheck, type LucideIcon } from "lucide-react"
 import { useState } from "react"
-import { ToneBadge } from "@/components/shared/status-badge"
-import type { Tone } from "@/components/shared/tone"
-import type { LoanDetail, Statement } from "@/features/api/types/loans/loans.types"
+import type { LoanDetail } from "@/features/api/types/loans/loans.types"
 import type { FileOut, StoredFile } from "@/features/api/types/uploads/uploads.types"
-import { formatDate } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { fileBadge, type FileKind } from "../../../../utils/documents"
 import { Section } from "../../../detail/ui"
 import { DocumentViewer, type ViewerItem } from "../../../preview/document-viewer"
 import { nameOf, ownerName } from "../../format"
-
-/** The badge colour for how far reading a statement got. */
-export const STATEMENT_TONE: Record<Statement["status"], Tone> = {
-  PENDING: "neutral",
-  PROCESSING: "info",
-  COMPLETED: "success",
-  FAILED: "danger",
-}
 
 /** "1.2 MB" or "320 KB". */
 function formatSize(bytes: number) {
@@ -60,42 +49,6 @@ function FileItem({
       </div>
       {aside}
     </li>
-  )
-}
-
-/** The statements of account, with how far reading each one got. Hidden when there are none. */
-export function Statements({ statements }: { statements: Statement[] }) {
-  if (statements.length === 0) return null
-  return (
-    <Section
-      title="Statements of account"
-      description={statements.length === 1 ? "1 statement" : `${statements.length} statements`}
-      flush
-    >
-      <ul className="divide-y">
-        {statements.map((statement) => (
-          <FileItem
-            key={statement.id}
-            icon={Landmark}
-            tile="bg-primary/[0.08] text-primary"
-            title="Statement of account"
-            subtitle={[
-              fileLine(statement.file),
-              statement.period_start && statement.period_end
-                ? `${formatDate(statement.period_start)} – ${formatDate(statement.period_end)}`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            aside={
-              <ToneBadge tone={STATEMENT_TONE[statement.status]} title={statement.failure_reason || undefined}>
-                {statement.status_label}
-              </ToneBadge>
-            }
-          />
-        ))}
-      </ul>
-    </Section>
   )
 }
 

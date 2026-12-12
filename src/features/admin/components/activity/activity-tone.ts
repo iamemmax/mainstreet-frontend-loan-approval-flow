@@ -22,6 +22,7 @@ export const ACTIVITY_TONE: Record<ActivityAction, Tone> = {
   ACCEPT: "success",
   REJECT: "danger",
   VOTE: "accent",
+  ASSIGN: "info",
 }
 
 /** The badge colour for an entry's action; neutral for one the app doesn't know yet. */

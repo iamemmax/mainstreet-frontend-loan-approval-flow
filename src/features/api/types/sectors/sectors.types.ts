@@ -1,24 +1,41 @@
 import type { z } from "zod"
 import type {
-  sectorDeleteResponseSchema,
-  sectorInputSchema,
-  sectorListParamsSchema,
   sectorPageResponseSchema,
   sectorPageSchema,
-  sectorPatchSchema,
   sectorResponseSchema,
   sectorSchema,
 } from "../../schemas/sectors/sectors.schema"
+import type { EmptyResponse } from "../common/response.types"
 
 export type Sector = z.infer<typeof sectorSchema>
-export type SectorListParams = z.infer<typeof sectorListParamsSchema>
-export type SectorInput = z.infer<typeof sectorInputSchema>
-export type SectorPatch = z.infer<typeof sectorPatchSchema>
+
+/** GET /sectors/ query parameters. */
+export interface SectorListParams {
+  page?: number
+  /** At most 100. */
+  page_size?: number
+  search?: string
+  is_active?: boolean
+}
+
+/** POST and PUT /sectors/ (SectorInRequest). */
+export interface SectorInput {
+  name: string
+  description?: string
+  is_active?: boolean
+}
+
+/** PATCH /sectors/{id}/: any of the fields. */
+export type SectorPatch = Partial<SectorInput>
+
 export type SectorPage = z.infer<typeof sectorPageSchema>
 
 export type SectorResponse = z.infer<typeof sectorResponseSchema>
+
 export type SectorPageResponse = z.infer<typeof sectorPageResponseSchema>
-export type SectorDeleteResponse = z.infer<typeof sectorDeleteResponseSchema>
+
+/** DELETE /sectors/{id}/: no data. */
+export type SectorDeleteResponse = EmptyResponse
 
 /** What PUT /sectors/{id}/ takes: which sector, and every editable field. */
 export interface UpdateSectorInput {

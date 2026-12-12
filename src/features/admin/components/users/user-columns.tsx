@@ -33,12 +33,25 @@ export function userColumns(meId: string | undefined): ColumnDef<StaffUser>[] {
     {
       id: "role",
       header: "Role",
-      cell: ({ row }) => <span className="whitespace-nowrap">{STAFF_ROLE_LABELS[row.original.role]}</span>,
+      cell: ({ row: { original: user } }) => (
+        <div className="whitespace-nowrap">
+          {STAFF_ROLE_LABELS[user.role]}
+          {user.mcc_level !== null && <div className="text-xs text-muted-foreground">Level {user.mcc_level}</div>}
+        </div>
+      ),
     },
     {
       id: "branch",
-      header: "Branch",
-      cell: ({ row }) => row.original.branch?.name ?? <span className="text-muted-foreground">None</span>,
+      header: "Branch and region",
+      cell: ({ row: { original: user } }) =>
+        user.branch ? (
+          <div className="whitespace-nowrap">
+            {user.branch.name}
+            {user.region && <div className="text-xs text-muted-foreground">{user.region.name}</div>}
+          </div>
+        ) : (
+          <span className="text-muted-foreground">None</span>
+        ),
       meta: { className: "hidden md:table-cell" },
     },
     {

@@ -15,8 +15,8 @@ import { CounterOfferForm } from "./counter-offers/counter-offer-form"
 import { counterOfferHold } from "./counter-offers/counter-offer-rules"
 
 /**
- * Counter offers: different terms for the applicant. The credit analyst (at assessment) or head of credit (at
- * offer) makes them, the head of credit sends them, and the applicant answers by email.
+ * Counter offers: different terms for the applicant. The credit analyst makes and sends them while the
+ * application is with them, and the applicant answers by email.
  */
 export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   const access = useLoanAccess(loan)
@@ -33,7 +33,7 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   }
   if (isPending) return <Skeleton className="h-72 w-full rounded-2xl" />
 
-  const hold = loan.stage === "OFFER" ? counterOfferHold(offers) : null
+  const hold = loan.stage === "CREDIT_ANALYST" ? counterOfferHold(offers) : null
   const hasPending = offers.some((offer) => offer.status === "PENDING")
   // The list is newest first: once the latest is accepted, the terms are agreed.
   const accepted = offers[0]?.status === "ACCEPTED" ? offers[0] : null

@@ -7,7 +7,7 @@ export function myVote(votes: readonly LoanVote[], userId: string | undefined): 
 
 /**
  * Who hasn't voted yet, as far as the API says: how many, and whether the signed-in user is one of them. The API
- * gives the number of final approvers but not their names, so only the user themself can be named.
+ * gives the number of MCC members but not their names, so only the user themself can be named.
  */
 export function stillToVote({ tally, votes }: LoanVotes, user: { id: string; canVote: boolean } | null) {
   const count = Math.max(tally.voters - tally.total, 0)
@@ -15,13 +15,13 @@ export function stillToVote({ tally, votes }: LoanVotes, user: { id: string; can
   return { count, includesMe }
 }
 
-/** "You and 2 others haven't voted", "1 final approver hasn't voted", "Everyone has voted". */
+/** "You and 2 others haven't voted", "1 MCC member hasn't voted", "Everyone has voted". */
 export function stillToVoteLine({ count, includesMe }: { count: number; includesMe: boolean }): string {
   if (count === 0) return "Everyone has voted"
   if (includesMe && count === 1) return "You haven't voted yet"
   if (includesMe) return `You and ${count - 1} ${count - 1 === 1 ? "other" : "others"} haven't voted yet`
-  if (count === 1) return "1 final approver hasn't voted yet"
-  return `${count} final approvers haven't voted yet`
+  if (count === 1) return "1 MCC member hasn't voted yet"
+  return `${count} MCC members haven't voted yet`
 }
 
 /** True when the vote was changed after it was cast. A minute's grace, since the two times are saved separately. */

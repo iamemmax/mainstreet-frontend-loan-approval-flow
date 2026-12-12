@@ -14,6 +14,14 @@ export const branchSummarySchema = z.object({
   name: z.string(),
 })
 
+/** A region nested in other records, e.g. a branch's or a user's region (RegionSummary). */
+export const regionSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Generated from the name, e.g. RGN-LAG. Never changes. */
+  code: z.string(),
+})
+
 /** A sector, type of work or loan product nested in other records (RecordSummary). */
 export const recordSummarySchema = z.object({
   id: z.string(),

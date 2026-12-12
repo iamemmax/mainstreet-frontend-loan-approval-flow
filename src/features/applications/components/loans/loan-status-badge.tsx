@@ -1,16 +1,18 @@
-import { Ban, BadgeCheck, Banknote, ClipboardCheck, FileSignature, FileText, ShieldCheck } from "lucide-react"
+import { Ban, Building2, ClipboardCheck, FileText, ShieldCheck, Vote } from "lucide-react"
 import { ToneBadge } from "@/components/shared/status-badge"
 import type { Tone } from "@/components/shared/tone"
 import type { LoanListItem, LoanStage } from "@/features/api/types/loans/loans.types"
 
 /** The tone and icon each stage is shown with, wherever stages appear. */
 export const STAGE_STYLE: Record<LoanStage, { tone: Tone; icon: typeof Ban }> = {
-  APPLICATION: { tone: "neutral", icon: FileText },
-  VERIFICATION: { tone: "info", icon: ShieldCheck },
-  ASSESSMENT: { tone: "accent", icon: ClipboardCheck },
-  OFFER: { tone: "warning", icon: FileSignature },
-  APPROVAL: { tone: "success", icon: BadgeCheck },
-  DISBURSEMENT: { tone: "success", icon: Banknote },
+  RELATIONSHIP_OFFICER: { tone: "neutral", icon: FileText },
+  BRANCH_MANAGER: { tone: "info", icon: ShieldCheck },
+  TEAM_LEAD: { tone: "info", icon: ShieldCheck },
+  BRANCH_SUPERVISOR: { tone: "warning", icon: Building2 },
+  HEAD_RETAIL: { tone: "warning", icon: Building2 },
+  HEAD_SME: { tone: "warning", icon: Building2 },
+  CREDIT_ANALYST: { tone: "accent", icon: ClipboardCheck },
+  MCC: { tone: "success", icon: Vote },
 }
 
 /** Where a loan application from the API stands: its stage, or Cancelled once it's cancelled. */

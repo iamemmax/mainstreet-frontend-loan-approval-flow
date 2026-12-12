@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { pageFields, responseFields } from "../common/response.schema"
 import { loanTotalsSchema } from "../dashboard/dashboard.schema"
+import { loanProductCategorySchema } from "../loan-products/loan-products.schema"
 import { loanStageSchema } from "../loans/loans.schema"
 
 /**
@@ -12,7 +13,9 @@ import { loanStageSchema } from "../loans/loans.schema"
 export const progressBucketSchema = loanTotalsSchema.extend({
   stage: loanStageSchema,
   stage_label: z.string(),
-  /** Percent to completion: APPLICATION 0, VERIFICATION 25, ASSESSMENT 50, APPROVAL 75, OFFER 100. */
+  /** The flow the stage is counted in: each flow lists its own stages, so the shared ones appear once in each. */
+  category: loanProductCategorySchema,
+  /** How far through its flow the stage is, MCC being 100: retail goes 0, 20, 40, 60, 80; SME 0, 25, 50, 75. */
   percent: z.number().int(),
 })
 
@@ -47,12 +50,6 @@ export const loanProgressPageSchema = z.object({
 /** GET /reports/loan-progress/ */
 export const loanProgressResponseSchema = z.object({ ...responseFields, data: loanProgressPageSchema })
 
-/** GET /reports/loan-progress/ query parameters. */
-export const loanProgressParamsSchema = z.object({
-  page: z.number().int().positive().optional(),
-  page_size: z.number().int().positive().max(100).optional(),
-})
-
 /**
  * How long applications took to be sent on from one stage (StageDurationOut), measured from when they entered it
  * (created, advanced or returned into it) to the advance.
@@ -60,7 +57,9 @@ export const loanProgressParamsSchema = z.object({
 export const stageDurationSchema = z.object({
   stage: loanStageSchema,
   stage_label: z.string(),
-  next_stage: loanStageSchema,
+  /** Where applications go from here: one stage, or one per category (from the relationship officer: the branch
+   * manager for retail, the team lead for SME). Empty at MCC. */
+  next_stages: z.array(loanStageSchema),
   /** Advances out of this stage measured. */
   advanced_count: z.number().int(),
   /** Days, as a decimal string with two places; null until one was advanced. */

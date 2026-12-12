@@ -10,16 +10,23 @@ import type { StoredFile } from "@/features/api/types/uploads/uploads.types"
 import { ListMessage, SelectField, TextareaField, TextField } from "./form-fields"
 import { OwnerField } from "./owner-field"
 import { emptyCollateral, type LoanApplicationFormValues } from "./schema"
+import { isRealEstate } from "../../utils/coordinates"
+import { collateralCover } from "../../utils/collateral-cover"
+import { CollateralCoverMeter } from "./collateral-cover-meter"
+import { CollateralLocation } from "./collateral-location"
 import { StoredFilesField } from "./stored-files-field"
 
 const GRID = "grid content-start items-start gap-x-5 gap-y-5 sm:grid-cols-2"
 
 const TYPE_OPTIONS = COLLATERAL_TYPES.map((type) => ({ value: type, label: COLLATERAL_TYPE_LABELS[type] }))
 
-/** Step 5: what's pledged against the loan. At least one item from the borrower and one from a guarantor. */
+/** Step 4: what's pledged against the loan. One item is enough if it covers the loan; otherwise add more until they do. */
 export function CollateralStep() {
   const { control } = useFormContext<LoanApplicationFormValues>()
   const collaterals = useFieldArray({ control, name: "collaterals" })
+  const values = useWatch({ control, name: "collaterals" })
+  const amount = useWatch({ control, name: "loan.amount" })
+  const isCovered = collateralCover(values ?? [], amount ?? "").isCovered
 
   return (
     <>
@@ -29,7 +36,7 @@ export function CollateralStep() {
             size="sm"
             icon={<ShieldCheck aria-hidden />}
             title="No collateral yet"
-            description="Add at least one item from the borrower and one from a guarantor."
+            description="Add an item whose value covers the loan, or several that do together."
           />
         </FormCard>
       )}
@@ -60,17 +67,31 @@ export function CollateralStep() {
             label="Description"
             placeholder="Condition, location, papers"
           />
+          <RealEstateLocation index={index} />
           <CollateralDocuments index={index} />
         </FormCard>
       ))}
+      <CollateralCoverMeter />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" onClick={() => collaterals.append(emptyCollateral())}>
-          <Plus aria-hidden /> Add collateral
+        <Button
+          type="button"
+          variant={isCovered || collaterals.fields.length === 0 ? "outline" : "default"}
+          onClick={() => collaterals.append(emptyCollateral())}
+        >
+          <Plus aria-hidden /> {collaterals.fields.length === 0 ? "Add collateral" : "Add another collateral"}
         </Button>
         <ListMessage name="collaterals" />
       </div>
     </>
   )
+}
+
+/** The property's address and map location, shown only while the collateral is real estate. */
+function RealEstateLocation({ index }: { index: number }) {
+  const { control } = useFormContext<LoanApplicationFormValues>()
+  const type = useWatch({ control, name: `collaterals.${index}.collateral_type` })
+  if (!isRealEstate(type ?? "")) return null
+  return <CollateralLocation index={index} />
 }
 
 /** A collateral's photos and papers, sent to storage as they're picked. */

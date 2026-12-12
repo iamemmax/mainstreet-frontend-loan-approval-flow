@@ -20,8 +20,8 @@ import { FilesStep } from "./files-step"
 import { firstStepWithError, loanFitsProduct, submittedFacts } from "./form-helpers"
 import { verifiedFromLoan } from "./from-loan"
 import { LoanStep, useChosenProduct } from "./loan-step"
-import { NextOfKinStep } from "./next-of-kin-step"
 import { PartiesStep } from "./parties-step"
+import { SkipGuarantorsButton } from "./skip-guarantors"
 import { ReviewStep } from "./review-step"
 import { StepTransition } from "./step-transition"
 import { blankApplication, loanApplicationFormSchema, type LoanApplicationFormValues } from "./schema"
@@ -31,7 +31,6 @@ import {
   FILES_STEP,
   LOAN_STEP_FIELDS,
   LOAN_STEPS,
-  NEXT_OF_KIN_STEP,
   PARTIES_STEP,
   REVIEW_STEP,
 } from "./steps"
@@ -183,7 +182,6 @@ export function LoanApplicationForm({ editing }: LoanApplicationFormProps) {
                 {step === APPLICANT_STEP && (
                   <ApplicantStep verified={verified} onVerified={setVerified} isEditing={Boolean(editing)} />
                 )}
-                {step === NEXT_OF_KIN_STEP && <NextOfKinStep />}
                 {step === PARTIES_STEP && <PartiesStep />}
                 {step === COLLATERAL_STEP && <CollateralStep />}
                 {step === FILES_STEP && <FilesStep />}
@@ -197,9 +195,12 @@ export function LoanApplicationForm({ editing }: LoanApplicationFormProps) {
                 <ArrowLeft aria-hidden /> Back
               </Button>
               {step < REVIEW_STEP ? (
-                <Button type="submit">
-                  Continue <ArrowRight aria-hidden />
-                </Button>
+                <div className="flex items-center gap-2">
+                  {step === PARTIES_STEP && <SkipGuarantorsButton onSkipped={() => goTo(step + 1)} />}
+                  <Button type="submit">
+                    Continue <ArrowRight aria-hidden />
+                  </Button>
+                </div>
               ) : (
                 <SubmitButton isPending={isPending} isEditing={Boolean(editing)} isDirty={isDirty} />
               )}

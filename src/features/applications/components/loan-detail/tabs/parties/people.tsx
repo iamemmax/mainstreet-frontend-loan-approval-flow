@@ -5,7 +5,7 @@ import { BadgeCheck, CircleDashed } from "lucide-react"
 import type { ReactNode } from "react"
 import { MaskedValue } from "@/components/shared/masked-value"
 import { RevealToggle, useTimedReveal } from "@/components/shared/reveal-toggle"
-import type { Guarantor, NextOfKin as NextOfKinRecord } from "@/features/api/types/loans/loans.types"
+import type { Guarantor } from "@/features/api/types/loans/loans.types"
 import { formatDate } from "@/lib/format/date"
 import { pluralize } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
@@ -98,7 +98,7 @@ function PersonHeader({
  * One person: who they are, how to reach them and their details, then their identity numbers. One button shows or
  * hides all their numbers at once, instead of an eye on each.
  */
-function Person({ person, role }: { person: NextOfKinRecord; role?: string }) {
+function Person({ person, role }: { person: Guarantor; role?: string }) {
   const { allowed, revealed, toggle } = useTimedReveal()
   const name = titleCase(nameOf(person))
   const age = person.date_of_birth ? differenceInYears(new Date(), new Date(person.date_of_birth)) : null
@@ -113,7 +113,9 @@ function Person({ person, role }: { person: NextOfKinRecord; role?: string }) {
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3.5">
         <Detail label="Phone">
-          <MaskedValue value={person.phone} kind="phone" revealed={revealed} className="text-foreground" />
+          {person.phone && (
+            <MaskedValue value={person.phone} kind="phone" revealed={revealed} className="text-foreground" />
+          )}
         </Detail>
         <Detail label="Monthly income">{person.monthly_income && naira(person.monthly_income)}</Detail>
         <Detail label="Occupation">{person.occupation}</Detail>
@@ -158,17 +160,6 @@ export function Guarantors({ guarantors }: { guarantors: Guarantor[] }) {
           ))}
         </ul>
       )}
-    </Section>
-  )
-}
-
-/** Who to contact about the applicant if they can't be reached. */
-export function NextOfKin({ nextOfKin }: { nextOfKin: NextOfKinRecord }) {
-  return (
-    <Section title="Next of kin" description="Who to contact if the applicant can't be reached" flush>
-      <ul>
-        <Person person={nextOfKin} />
-      </ul>
     </Section>
   )
 }

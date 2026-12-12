@@ -11,16 +11,18 @@ import { nairaToKobo } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
 import { useLoanAccess } from "../../hooks/use-loan-access"
 import { useLoanVerification } from "../../hooks/use-loan-verification"
+import { useLoanRoute } from "../../hooks/use-loan-route"
 import { SEND_TO_LABEL, STAGE_HOLDER } from "../../utils/loan-access"
+import { isIdentityCheckStage } from "../../utils/loan-route"
 import { useCounterOffers } from "@/features/api/loans/list-counter-offers"
 import { LoanIdentityPhotos } from "../loans/loan-identity"
 import { flatRepayment } from "../loans/repayment"
 import { nameOf } from "./format"
 import { CommentComposer, LoanCommentList } from "./loan-comments"
 import { counterOfferHold } from "./tabs/counter-offers/counter-offer-rules"
-import { neighbourStage, type LoanMove } from "./move-loan-dialog"
+import type { LoanMove } from "./move-loan-dialog"
 
-/** What can happen to an application from the actions panel. "vote" opens the approval votes. */
+/** What can happen to an application from the actions panel. "vote" opens the MCC votes. */
 export type LoanAction = LoanMove | "cancel" | "vote"
 
 /** When and why it was cancelled. */
@@ -35,21 +37,22 @@ function CancelledNote({ loan }: { loan: LoanDetail }) {
 }
 
 /**
- * Sends the application to the next stage. From verification, only once every check has run and none failed;
- * until then it says so instead.
+ * Sends the application to the next stage. From the identity check, only once every check has run and none failed,
+ * and from the credit analyst only once any counter offer is accepted; until then it says so instead.
  */
 function SendOnButton({ loan, onAction }: { loan: LoanDetail; onAction: (action: LoanAction) => void }) {
+  const { next } = useLoanRoute(loan)
   const button = (
     <Button className="w-full" onClick={() => onAction("advance")}>
-      <Send aria-hidden /> {SEND_TO_LABEL[neighbourStage(loan.stage, "advance")]}
+      <Send aria-hidden /> {next ? SEND_TO_LABEL[next] : "Send on"}
     </Button>
   )
-  if (loan.stage === "OFFER") return <SendOnAfterCounterOffer loan={loan} button={button} />
-  if (loan.stage !== "VERIFICATION") return button
-  return <SendOnAfterChecks loan={loan} next={STAGE_HOLDER[neighbourStage(loan.stage, "advance")]} button={button} />
+  if (loan.stage === "CREDIT_ANALYST") return <SendOnAfterCounterOffer loan={loan} button={button} />
+  if (!isIdentityCheckStage(loan.stage)) return button
+  return <SendOnAfterChecks loan={loan} next={next ? STAGE_HOLDER[next] : "the next stage"} button={button} />
 }
 
-/** The send-on button at offer, shown unless the latest counter offer still waits on the applicant. */
+/** The send-on button at the credit analyst, shown unless the latest counter offer still waits on the applicant. */
 function SendOnAfterCounterOffer({ loan, button }: { loan: LoanDetail; button: ReactNode }) {
   const { data: offers, isPending } = useCounterOffers(loan.id)
   if (isPending) return null
@@ -58,7 +61,7 @@ function SendOnAfterCounterOffer({ loan, button }: { loan: LoanDetail; button: R
   return <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">{hold}</p>
 }
 
-/** The send-on button at verification, shown once the checks are done. `next` is who gets it, e.g. "a credit analyst". */
+/** The send-on button at the identity check, shown once the checks are done. `next` is who gets it. */
 function SendOnAfterChecks({ loan, next, button }: { loan: LoanDetail; next: string; button: ReactNode }) {
   const { isComplete, tally, othersFailed } = useLoanVerification(loan)
   if (isComplete) return button
@@ -82,16 +85,13 @@ export function LoanActions({ loan, onAction }: { loan: LoanDetail; onAction: (a
     return (
       <p className="flex gap-2 text-sm text-muted-foreground">
         <Eye className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>
-          At {loan.stage_label.toLowerCase()}, with {STAGE_HOLDER[loan.stage]}. You can view it; only they can act on
-          it.
-        </span>
+        <span>It&apos;s with {STAGE_HOLDER[loan.stage]}. You can view it; only they can act on it.</span>
       </p>
     )
   }
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">At your stage: {loan.stage_label.toLowerCase()}.</p>
+      <p className="text-sm text-muted-foreground">It&apos;s with you, as {loan.stage_label}.</p>
       {access.canAdvance && <SendOnButton loan={loan} onAction={onAction} />}
       {access.canVote && (
         <Button className="w-full" onClick={() => onAction("vote")}>

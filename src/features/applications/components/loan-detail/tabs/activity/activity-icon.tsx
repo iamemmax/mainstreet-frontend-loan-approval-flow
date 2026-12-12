@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Trash2,
   Undo2,
+  UserRoundCog,
   Vote,
   type LucideIcon,
 } from "lucide-react"
@@ -38,6 +39,7 @@ const ACTION_ICON: Record<string, LucideIcon> = {
   ACCEPT: CircleCheck,
   REJECT: CircleX,
   VOTE: Vote,
+  ASSIGN: UserRoundCog,
 }
 
 /** An entry's action as a small coloured tile: green for added, blue for changes and moves, red for removals. */

@@ -3,8 +3,8 @@ import type { Identity } from "@/features/api/types/identities/identities.types"
 import { personPrefill } from "./identity-prefill"
 import type { LoanApplicationFormValues } from "./schema"
 
-/** Where a person's fields sit in the form: the applicant, the next of kin, or one guarantor. */
-export type PersonPrefix = "loan_applicant" | "next_of_kin" | `guarantors.${number}`
+/** Where a person's fields sit in the form: the applicant, or one guarantor. */
+export type PersonPrefix = "loan_applicant" | `guarantors.${number}`
 
 /**
  * Copies a verified identity's name, date of birth, phone and email into one person's fields. With `exact`, fields the

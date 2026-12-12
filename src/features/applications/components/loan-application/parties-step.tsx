@@ -1,41 +1,48 @@
 "use client"
 
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, Users } from "lucide-react"
 import { useFieldArray, useFormContext } from "react-hook-form"
-import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/shared/empty-state"
 import { FormCard } from "@/components/shared/form-card"
+import { Button } from "@/components/ui/button"
 import { ListMessage } from "./form-fields"
+import { unlinkGuarantor } from "./guarantor-list"
 import { PersonFields } from "./person-fields"
-import { emptyPerson, GUARANTOR_RANGE, type LoanApplicationFormValues } from "./schema"
-
-/** An owned item after guarantor `removed` is taken off: one that named them must be re-assigned. */
-function withGuarantorRemoved<Item extends { guarantor: number | null }>(item: Item, removed: number): Item {
-  if (item.guarantor === null || item.guarantor < removed) return item
-  if (item.guarantor === removed) return { ...item, guarantor: null }
-  return { ...item, guarantor: item.guarantor - 1 }
-}
+import { emptyGuarantor, GUARANTOR_RANGE, type LoanApplicationFormValues } from "./schema"
 
 const GRID = "grid content-start items-start gap-x-5 gap-y-5 sm:grid-cols-2"
 
-/** Step 4: two to four guarantors. */
+/** Step 4: guarantors are optional, up to four. Each one added needs their full details. */
 export function PartiesStep() {
-  const { control, getValues, setValue } = useFormContext<LoanApplicationFormValues>()
-  const guarantors = useFieldArray({ control, name: "guarantors" })
+  const form = useFormContext<LoanApplicationFormValues>()
+  const guarantors = useFieldArray({ control: form.control, name: "guarantors" })
 
-  /** Removes a guarantor, and points collateral and documents that named a later one at its new position. */
+  /** Removes a guarantor, then points what they owned, and what later guarantors owned, at the right place. */
   const removeGuarantor = (index: number) => {
     guarantors.remove(index)
-    setValue(
-      "collaterals",
-      getValues("collaterals").map((item) => withGuarantorRemoved(item, index)),
-    )
-    setValue(
-      "documents",
-      getValues("documents").map((item) => withGuarantorRemoved(item, index)),
+    unlinkGuarantor(form, index)
+  }
+  const addGuarantor = () => guarantors.append(emptyGuarantor())
+  const count = guarantors.fields.length
+  const canAdd = count < GUARANTOR_RANGE.max
+
+  if (count === 0) {
+    return (
+      <FormCard title="Guarantors" description="Optional. Add up to four people who stand behind the loan.">
+        <EmptyState
+          size="sm"
+          icon={<Users aria-hidden />}
+          title="No guarantors"
+          description="You can send this application without any. With a guarantor, add one of their collateral too."
+          action={
+            <Button type="button" variant="outline" onClick={addGuarantor}>
+              <Plus aria-hidden /> Add a guarantor
+            </Button>
+          }
+        />
+      </FormCard>
     )
   }
-  const canAdd = guarantors.fields.length < GUARANTOR_RANGE.max
-  const canRemove = guarantors.fields.length > GUARANTOR_RANGE.min
 
   return (
     <>
@@ -46,11 +53,15 @@ export function PartiesStep() {
           description="Stands behind the loan if the applicant can't repay."
           bodyClassName={GRID}
           action={
-            canRemove && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => removeGuarantor(index)}>
-                <Trash2 aria-hidden /> Remove
-              </Button>
-            )
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              onClick={() => removeGuarantor(index)}
+            >
+              <Trash2 aria-hidden /> Remove guarantor
+            </Button>
           }
         >
           <PersonFields path={`guarantors.${index}`} />
@@ -58,12 +69,12 @@ export function PartiesStep() {
       ))}
       <div className="flex flex-wrap items-center gap-3">
         {canAdd && (
-          <Button type="button" variant="outline" onClick={() => guarantors.append(emptyPerson())}>
+          <Button type="button" variant="outline" onClick={addGuarantor}>
             <Plus aria-hidden /> Add a guarantor
           </Button>
         )}
         <span className="text-sm text-muted-foreground">
-          {GUARANTOR_RANGE.min}–{GUARANTOR_RANGE.max} guarantors.
+          Optional, up to {GUARANTOR_RANGE.max}. With guarantors, add one of their collateral too.
         </span>
         <ListMessage name="guarantors" />
       </div>

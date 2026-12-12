@@ -14,7 +14,7 @@ import { myVote, stillToVote } from "./votes/vote-rules"
 import { VoteTally } from "./votes/vote-tally"
 
 /**
- * The final approval vote: where it stands, the signed-in approver's own vote while it's at approval, then who voted
+ * The MCC vote: where it stands, the signed-in member's own vote while it's at MCC, then who voted
  * and how many are still to vote. Everyone who can open the application can read it.
  */
 export function VotesTab({ loan }: { loan: LoanDetail }) {
@@ -35,15 +35,15 @@ export function VotesTab({ loan }: { loan: LoanDetail }) {
 
   const mine = myVote(data.votes, user?.id)
   const left = stillToVote(data, user ? { id: user.id, canVote } : null)
-  const isOpen = loan.stage === "APPROVAL" && loan.status === "ACTIVE"
+  const isOpen = loan.stage === "MCC" && loan.status === "ACTIVE"
 
   return (
     <Card>
       <CardHeader className="border-b">
-        <CardTitle>Final approval votes</CardTitle>
+        <CardTitle>MCC votes</CardTitle>
         <CardDescription>
           {isOpen
-            ? "Each final approver votes once and can change it while the application is here"
+            ? "Each MCC member votes once and can change it while the application is at MCC"
             : "Voting has closed for this application"}
         </CardDescription>
       </CardHeader>

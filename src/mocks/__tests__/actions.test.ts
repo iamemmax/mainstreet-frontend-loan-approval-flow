@@ -22,12 +22,11 @@ import { summariseCreditHistory } from "@/features/applications/utils/credit-his
 import {
   cancelDelegation,
   changePassword,
-  changePin,
   createDelegation,
   DEMO_PASSWORD,
   saveNotificationPrefs,
 } from "../handlers/settings"
-import { changePasswordInputSchema, changePinInputSchema } from "@/features/settings/schemas"
+import { changePasswordInputSchema } from "@/features/settings/schemas"
 import { DEFAULT_NOTIFICATION_PREFS } from "@/features/settings/constants"
 import { getStore, type MockStore } from "../store"
 
@@ -644,30 +643,6 @@ describe("who sees what", () => {
 })
 
 describe("settings", () => {
-  it("changes the PIN only with the current one, and rejects easy PINs", () => {
-    const user = sessionOf("u-fa-3")
-    expect(changePinInputSchema.safeParse({ currentPin: DEMO_PIN, newPin: "1111", confirmPin: "1111" }).success).toBe(
-      false,
-    )
-    expect(changePinInputSchema.safeParse({ currentPin: DEMO_PIN, newPin: "4321", confirmPin: "4321" }).success).toBe(
-      false,
-    )
-    expect(changePinInputSchema.safeParse({ currentPin: DEMO_PIN, newPin: "2580", confirmPin: "2581" }).success).toBe(
-      false,
-    )
-    expect(() => changePin(store, user, { currentPin: "0000", newPin: "2580", confirmPin: "2580" })).toThrow(
-      /Incorrect PIN/,
-    )
-    changePin(store, user, { currentPin: DEMO_PIN, newPin: "2580", confirmPin: "2580" })
-    expect(store.audit[0].action).toBe("user.pin_changed")
-    // The new PIN is what signs actions from now on.
-    expect(() => changePin(store, user, { currentPin: DEMO_PIN, newPin: "1357", confirmPin: "1357" })).toThrow(
-      /Incorrect PIN/,
-    )
-    store.pinAttempts.delete("u-fa-3")
-    store.pins.delete("u-fa-3")
-  })
-
   it("delegates to a colleague in the same role, signed with the PIN, without overlaps", () => {
     const cm = sessionOf("u-cm-2")
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)

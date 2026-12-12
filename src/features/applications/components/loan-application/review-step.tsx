@@ -44,8 +44,7 @@ export function ReviewStep({ values, product }: ReviewStepProps) {
     {
       title: "Parties and security",
       facts: [
-        ["Next of kin", nameOf(values.next_of_kin)],
-        ["Guarantors", values.guarantors.map(nameOf).join(", ")],
+        ["Guarantors", values.guarantors.length ? values.guarantors.map(nameOf).join(", ") : "None"],
         ["Collateral", pluralize(values.collaterals.length, "item")],
         ["Files", pluralize(fileCount, "file")],
       ],

@@ -57,8 +57,9 @@ Before using a framework API you're unsure about, check the installed version's 
    5–10 min. Never `Infinity` or hours.
 5. Mutations invalidate what they affect in `onSuccess` (the dashboard included).
 6. Errors show in the global error modal. A component opts out only when it shows its own.
-7. Responses are validated with zod. Request and response shapes live in the feature's
-   `schemas/`; types are `z.infer` of those schemas in `types/`.
+7. Zod is for what is checked at runtime: API responses (parsed) and form values (resolver). Response shapes
+   live in the feature's `schemas/`, with types as `z.infer` of them in `types/`. Request bodies and query
+   parameters the app builds itself are plain TypeScript interfaces in `types/`, never schemas.
 8. New mock handlers enforce the same permission and visibility rules the real API will.
 
 ## Types

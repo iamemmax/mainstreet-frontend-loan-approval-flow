@@ -1,87 +1,99 @@
 "use client"
 
-import { FileSearch } from "lucide-react"
-import { EmptyState, ErrorState } from "@/components/shared/empty-state"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useState } from "react"
+import { ErrorState } from "@/components/shared/empty-state"
+import { SegmentedControl } from "@/components/shared/segmented-control"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useLoanAssessment } from "@/features/api/loans/loan-assessment"
-import type { CreditScore } from "@/features/api/types/loans/loan-assessment.types"
+import { useAppraisalAnalysis } from "@/features/api/loans/appraisal-analysis"
+import { useLoanRecommendation } from "@/features/api/loans/loan-recommendation"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
+import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { formatDateTime } from "@/lib/format/date"
 import { useLoanAccess } from "../../../hooks/use-loan-access"
-import { Scorecard } from "../../detail/tabs/assessment/scorecard"
-import { AffordabilityCard } from "./assessment/affordability-card"
-import { AssessmentFigures } from "./assessment/assessment-figures"
 import { RecommendationCard } from "./assessment/recommendation-card"
+import { AppraisalFiguresList } from "./credit-analysis/appraisal-section"
+import { CreditAnalysis } from "./credit-analysis/credit-analysis"
+import { KeyRatios } from "./credit-analysis/key-ratios"
+import { seesCreditAnalysis } from "./tabs"
 
-/** How the score was reached: the base, then each factor's points and why. */
-function ScorecardCard({ score }: { score: CreditScore }) {
-  const statements = score.statement_ids.length
+/** The two views of Assessment: the result at a glance, or the whole appraisal sheet. */
+type AssessmentView = "summary" | "appraisal"
+
+const VIEW_OPTIONS: { value: AssessmentView; label: string }[] = [
+  { value: "summary", label: "Summary" },
+  { value: "appraisal", label: "Appraisal sheet" },
+]
+
+/**
+ * Assessment. Everyone with it sees the appraisal's result and the analyst's recommendation; the credit analyst and
+ * the MCC can also open the whole appraisal sheet, which the analyst fills in.
+ */
+export function AssessmentTab({ loan }: { loan: LoanDetail }) {
+  const {
+    authState: { user },
+  } = useAuth()
+  const [view, setView] = useState<AssessmentView>("summary")
+  if (!seesCreditAnalysis(loan, user?.role)) return <SummaryView loan={loan} />
   return (
-    <Card>
-      <CardHeader className="border-b">
-        <CardTitle>Scorecard</CardTitle>
-        <CardDescription>
-          From {statements} bank statement{statements === 1 ? "" : "s"} · analysed {formatDateTime(score.analysed_at)}
-        </CardDescription>
-        <CardAction>
-          <span className="tabular text-sm text-muted-foreground">
-            {score.base_score} <span className="mx-1">→</span>
-            <span className="font-semibold text-foreground">{score.credit_score}</span>
-          </span>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        <Scorecard
-          factors={score.scorecard.map((factor) => ({
-            label: factor.factor_label,
-            points: factor.points,
-            detail: factor.note,
-          }))}
-        />
-      </CardContent>
-    </Card>
+    <div className="space-y-5">
+      <SegmentedControl
+        options={VIEW_OPTIONS}
+        value={view}
+        onChange={setView}
+        aria-label="Assessment view"
+        variant="primary"
+      />
+      {view === "summary" ? <SummaryView loan={loan} /> : <CreditAnalysis loan={loan} />}
+    </div>
   )
 }
 
-/**
- * The credit assessment from GET /loans/{id}/assessment/: the score, affordability and scorecard the bank works out
- * from the analysed statements, then the credit analyst's recommendation.
- */
-export function AssessmentTab({ loan }: { loan: LoanDetail }) {
-  const { data: assessment, error, isPending, refetch } = useLoanAssessment(loan.id)
-  const { canAssess } = useLoanAccess(loan)
+/** The appraisal's result: each credit parameter against its threshold, the figures, then the recommendation. */
+function SummaryView({ loan }: { loan: LoanDetail }) {
+  const { data: analysis, error, isPending, refetch } = useAppraisalAnalysis(loan.id)
 
   if (error) {
     return (
       <Card>
-        <ErrorState error={error} onRetry={() => void refetch()} title="Couldn't load the assessment" />
+        <ErrorState error={error} onRetry={() => void refetch()} title="Couldn't load the appraisal" />
       </Card>
     )
   }
   if (isPending) return <Skeleton className="h-96 w-full rounded-2xl" />
 
-  const { credit_score: score, affordability } = assessment
   return (
     <div className="space-y-5">
-      {score && affordability ? (
-        <>
-          <AssessmentFigures score={score} affordability={affordability} />
-          <div className="grid gap-5 @4xl:grid-cols-2">
-            <AffordabilityCard affordability={affordability} />
-            <ScorecardCard score={score} />
-          </div>
-        </>
-      ) : (
-        <Card>
-          <EmptyState
-            icon={<FileSearch aria-hidden />}
-            title="Statements not analysed yet"
-            description="The credit score and affordability appear here once the bank statements have been analysed."
-          />
-        </Card>
-      )}
-      <RecommendationCard loanId={loan.id} recommendation={assessment.recommendation} canEdit={canAssess} />
+      <KeyRatios assessment={analysis.assessment} />
+      <Card>
+        <CardHeader className="border-b">
+          <CardTitle>Appraisal figures</CardTitle>
+          <CardDescription>
+            {analysis.calculated_at
+              ? `Worked out ${formatDateTime(analysis.calculated_at)}`
+              : "Worked out from what's entered so far"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AppraisalFiguresList figures={analysis.calculated} />
+        </CardContent>
+      </Card>
+      <Recommendation loan={loan} />
     </div>
   )
+}
+
+/** The analyst's recommendation: a form for the analyst at their stage, the saved one for everyone else. */
+function Recommendation({ loan }: { loan: LoanDetail }) {
+  const { data: recommendation, error, isPending, refetch } = useLoanRecommendation(loan.id)
+  const { canAssess } = useLoanAccess(loan)
+  if (error) {
+    return (
+      <Card>
+        <ErrorState error={error} onRetry={() => void refetch()} title="Couldn't load the recommendation" />
+      </Card>
+    )
+  }
+  if (isPending) return <Skeleton className="h-48 w-full rounded-2xl" />
+  return <RecommendationCard loanId={loan.id} recommendation={recommendation} canEdit={canAssess} />
 }

@@ -1,63 +1,26 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2, Send, Undo2, type LucideIcon } from "lucide-react"
+import { Loader2, Send } from "lucide-react"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import {
-  MODAL_CONTENT,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalNote,
-  type ModalTone,
-} from "@/components/shared/modal"
+import { MODAL_CONTENT, ModalBody, ModalFooter, ModalHeader, ModalNote } from "@/components/shared/modal"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
 import { useAdvanceLoan } from "@/features/api/loans/advance-loan"
-import { useReturnLoan } from "@/features/api/loans/return-loan"
-import {
-  LOAN_STAGE_LABELS,
-  LOAN_STAGES,
-  loanAdvanceInputSchema,
-  loanReturnInputSchema,
-} from "@/features/api/schemas/loans/loans.schema"
-import type { LoanDetail, LoanStage } from "@/features/api/types/loans/loans.types"
+import { loanAdvanceInputSchema } from "@/features/api/schemas/loans/loans.schema"
+import type { CurrentUser } from "@/features/api/types/auth/auth.types"
+import type { LoanAdvanceInput, LoanDetail } from "@/features/api/types/loans/loans.types"
+import { useAuth } from "@/features/auth/hooks/AuthContext"
+import { useLoanRoute } from "../../hooks/use-loan-route"
 import { SEND_TO_LABEL, STAGE_HOLDER } from "../../utils/loan-access"
+import { SetPinStep, useConfirmMoveWithPin, type PinProblem } from "./move-pin"
+import { ReturnLoanForm } from "./return-loan-form"
 
 export type LoanMove = "advance" | "return"
-
-/** The stage before or after this one; the stage itself at either end. */
-export function neighbourStage(stage: LoanStage, move: LoanMove): LoanStage {
-  const index = LOAN_STAGES.indexOf(stage)
-  const target = move === "advance" ? index + 1 : index - 1
-  return LOAN_STAGES[Math.min(Math.max(target, 0), LOAN_STAGES.length - 1)]
-}
-
-/** How each move reads: the note is optional on the way forward and required on the way back. */
-const MOVE_COPY: Record<
-  LoanMove,
-  { icon: LucideIcon; tone: ModalTone; verb: string; label: string; placeholder: string; done: string }
-> = {
-  advance: {
-    icon: Send,
-    tone: "primary",
-    verb: "Send to",
-    label: "Note for the next stage (optional)",
-    placeholder: "e.g. All documents attached.",
-    done: "sent to",
-  },
-  return: {
-    icon: Undo2,
-    tone: "warning",
-    verb: "Return to",
-    label: "What needs fixing",
-    placeholder: "e.g. The statement is older than 6 months: attach a recent one.",
-    done: "returned to",
-  },
-}
 
 interface MoveLoanDialogProps {
   loan: LoanDetail
@@ -66,63 +29,94 @@ interface MoveLoanDialogProps {
   onClose: () => void
 }
 
-/** Confirms moving an application to the next stage, or sending it back with what to fix. */
+/**
+ * Confirms sending an application to the next stage, or back to an earlier one with what to fix, with the user's
+ * security PIN. Someone without a PIN (or whose PIN locked) sets one first, then carries on with the move.
+ */
 export function MoveLoanDialog({ loan, move, onClose }: MoveLoanDialogProps) {
   return (
     <Dialog open={move !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={MODAL_CONTENT}>
-        {/* Mounted only while open, so the note starts empty each time. */}
-        {move && <MoveLoanForm loan={loan} move={move} onDone={onClose} />}
+        {/* Mounted only while open, so the note and PIN start empty each time. */}
+        {move && <MoveLoanContent loan={loan} move={move} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** The note form inside the dialog. */
-function MoveLoanForm({ loan, move, onDone }: { loan: LoanDetail; move: LoanMove; onDone: () => void }) {
-  const copy = MOVE_COPY[move]
-  const target = neighbourStage(loan.stage, move)
-  // "Send to analyst" on the way forward; "Return to application" on the way back.
-  const actionLabel =
-    move === "advance" ? SEND_TO_LABEL[target] : `${copy.verb} ${LOAN_STAGE_LABELS[target].toLowerCase()}`
-  const form = useForm<{ reason: string }>({
-    resolver: zodResolver(move === "advance" ? loanAdvanceInputSchema : loanReturnInputSchema),
+/** The move's form, or setting the PIN when the user has none yet or theirs is locked. */
+function MoveLoanContent({ loan, move, onClose }: { loan: LoanDetail; move: LoanMove; onClose: () => void }) {
+  const {
+    authState: { user },
+    authDispatch,
+  } = useAuth()
+  const [pinProblem, setPinProblem] = useState<PinProblem | null>(null)
+  const problem = pinProblem ?? (user && !user.has_pin ? "pin_not_set" : null)
+
+  const onPinSaved = (updated: CurrentUser) => {
+    authDispatch?.({ type: "LOGIN", payload: updated })
+    setPinProblem(null)
+    toast.success("PIN set. Enter it to confirm.")
+  }
+
+  if (problem) return <SetPinStep problem={problem} onSaved={onPinSaved} onCancel={onClose} />
+  if (move === "advance") return <AdvanceLoanForm loan={loan} onDone={onClose} onPinProblem={setPinProblem} />
+  return <ReturnLoanForm loan={loan} onDone={onClose} onPinProblem={setPinProblem} />
+}
+
+/** Sends the application on to the next stage of its flow, with an optional note for whoever gets it. */
+function AdvanceLoanForm({
+  loan,
+  onDone,
+  onPinProblem,
+}: {
+  loan: LoanDetail
+  onDone: () => void
+  onPinProblem: (problem: PinProblem) => void
+}) {
+  const { next } = useLoanRoute(loan)
+  const actionLabel = next ? SEND_TO_LABEL[next] : "Send on"
+  const form = useForm<LoanAdvanceInput>({
+    resolver: zodResolver(loanAdvanceInputSchema),
     defaultValues: { reason: "" },
   })
-  const advance = useAdvanceLoan()
-  const sendBack = useReturnLoan()
-  const isPending = advance.isPending || sendBack.isPending
+  const { mutateAsync: advance, isPending } = useAdvanceLoan()
+  const confirmWithPin = useConfirmMoveWithPin(onPinProblem)
 
-  const onSubmit = (input: { reason: string }) => {
-    const mutate = move === "advance" ? advance.mutate : sendBack.mutate
-    mutate(
-      { id: loan.id, input },
-      {
-        onSuccess: (moved) => {
-          toast.success(`${moved.reference} ${copy.done} ${moved.stage_label.toLowerCase()}`)
-          onDone()
-        },
+  const onSubmit = (input: LoanAdvanceInput) => {
+    confirmWithPin({
+      title: actionLabel,
+      icon: Send,
+      facts: [
+        { label: "Application", value: <span className="font-mono">{loan.reference}</span> },
+        { label: "Goes to", value: next ? STAGE_HOLDER[next] : "The next stage" },
+      ],
+      confirmLabel: actionLabel,
+      run: async (pin) => {
+        const moved = await advance({ id: loan.id, input: { ...input, pin } })
+        toast.success(`${moved.reference} sent to ${STAGE_HOLDER[moved.stage]}`)
+        onDone()
       },
-    )
+    })
   }
 
   return (
     <>
-      <ModalHeader icon={copy.icon} tone={copy.tone} title={`${actionLabel}?`} description={loan.reference} />
+      <ModalHeader icon={Send} tone="primary" title={`${actionLabel}?`} description={loan.reference} />
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
           <ModalBody>
             <ModalNote tone="warning">
-              It moves to {STAGE_HOLDER[target]}. After that you can view it, but not change it.
+              It moves to {next ? STAGE_HOLDER[next] : "the next stage"}. After that you can view it, but not change it.
             </ModalNote>
             <FormField
               control={form.control}
               name="reason"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{copy.label}</FormLabel>
+                  <FormLabel>Note for the next stage (optional)</FormLabel>
                   <FormControl>
-                    <Textarea {...field} rows={3} autoFocus placeholder={copy.placeholder} />
+                    <Textarea {...field} rows={3} autoFocus placeholder="e.g. All documents attached." />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -134,7 +128,7 @@ function MoveLoanForm({ loan, move, onDone }: { loan: LoanDetail; move: LoanMove
               Not now
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? <Loader2 className="animate-spin" aria-hidden /> : <copy.icon aria-hidden />}
+              {isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
               {actionLabel}
             </Button>
           </ModalFooter>

@@ -10,22 +10,20 @@ import { useRunLoanVerification } from "../../../../hooks/use-run-loan-verificat
 import type { PendingCheck } from "./identity-checks"
 
 /**
- * Runs the outstanding checks, identity checks with the identity service included, after the credit manager confirms
- * with their PIN, since bureau enquiries are billed to the Bank. Shown only to whoever may run them.
+ * Runs the outstanding identity checks with the identity service after the branch manager or team lead confirms with
+ * their PIN. Shown only to whoever may run them.
  */
 export function RunChecksButton({
   loan,
-  outstanding,
   identityChecks,
 }: {
   loan: LoanDetail
-  outstanding: number
   /** The identity checks to run with the API. */
   identityChecks: PendingCheck[]
 }) {
   const pin = usePinConfirm()
   const runVerification = useRunLoanVerification(loan)
-  // Everyone's checks run together, the guarantors' and next of kin's included.
+  // Everyone's checks run together, the guarantors' included.
   const label = "Run all checks"
   return (
     <Button
@@ -35,14 +33,14 @@ export function RunChecksButton({
           title: "Run all outstanding checks",
           icon: Play,
           description:
-            "Identity, bureau and screening requests go to the providers in your name. Bureau enquiries are billed to the Bank.",
+            "Each BVN, NIN, CAC and driver's licence on the application goes to the identity service in your name.",
           facts: [
             { label: "Application", value: <span className="font-mono">{loan.reference}</span> },
-            { label: "Checks", value: `${pluralize(outstanding, "check")} to run, everyone's included` },
+            { label: "Checks", value: `${pluralize(identityChecks.length, "check")} to run, everyone's included` },
           ],
           confirmLabel: "Run checks",
-          run: async (code) => {
-            await runVerification(code, identityChecks)
+          run: async () => {
+            await runVerification(identityChecks)
             toast.success("Checks complete")
           },
         })

@@ -10,20 +10,17 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<[prefix: string, permission: Permi
   ["/my-work", "application:view"],
   ["/applications/new", "application:create"],
   ["/applications", "application:view"],
+  ["/identity-check", "identity:verify"],
   ["/handover", "handover:view"],
   ["/reports", "reports:view"],
   // The API's activity trail is open to every staff role.
   ["/activity", "application:view"],
   ["/admin/users", "admin:users"],
-  ["/admin/roles", "admin:users"],
+  ["/admin/regions", "admin:branches"],
   ["/admin/branches", "admin:branches"],
   ["/admin/sectors", "admin:sectors"],
   ["/admin/work-types", "admin:sectors"],
   ["/admin/products", "admin:products"],
-  ["/admin/workflows", "admin:workflow"],
-  ["/admin/templates", "admin:templates"],
-  ["/admin/notifications", "admin:notifications"],
-  ["/admin/integrations", "admin:integrations"],
 ]
 
 export function requiredPermissionFor(pathname: string): Permission[] | null {

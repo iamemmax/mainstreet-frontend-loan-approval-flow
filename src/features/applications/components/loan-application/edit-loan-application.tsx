@@ -9,6 +9,7 @@ import { useLoanProduct } from "@/features/api/loan-products/get-loan-product"
 import { useLoan } from "@/features/api/loans/get-loan"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
 import { useLoanAccess } from "../../hooks/use-loan-access"
+import { STAGE_HOLDER } from "../../utils/loan-access"
 import { formValuesFromLoan } from "./from-loan"
 import { LoanApplicationForm } from "./loan-application-form"
 
@@ -61,8 +62,8 @@ function EditWhenAllowed({ loan }: { loan: LoanDetail }) {
 /** Why this user can't edit the application. */
 function cantEditReason(loan: LoanDetail) {
   if (loan.status === "CANCELLED") return "It's cancelled, so it can't change any more."
-  if (loan.stage === "APPLICATION") return "Only the relationship officer who booked it can edit it."
-  return `It's at ${loan.stage_label.toLowerCase()}. Only the relationship officer edits applications, while they're at application. Return it to them if something needs changing.`
+  if (loan.stage === "RELATIONSHIP_OFFICER") return "Only the relationship officer who booked it can edit it."
+  return `It's with ${STAGE_HOLDER[loan.stage]}. Only the relationship officer edits applications, while it's with them. Return it to them if something needs changing.`
 }
 
 /** Loads the product, whose category picks the segment, then opens the form on the booked application. */

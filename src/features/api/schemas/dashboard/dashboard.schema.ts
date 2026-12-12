@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { pageFields, responseFields } from "../common/response.schema"
-import { loanListItemSchema, loanListParamsSchema, loanStageSchema, loanStatusSchema } from "../loans/loans.schema"
+import { loanListItemSchema, loanStageSchema, loanStatusSchema } from "../loans/loans.schema"
 
 /**
  * How many applications and what they add up to (LoanTotalsOut). The figures cover the applications the caller may
@@ -55,11 +55,6 @@ export const loanInvolvementSchema = z.enum(LOAN_INVOLVEMENTS)
  */
 export const myLoanSchema = loanListItemSchema.extend({
   involvement: z.array(loanInvolvementSchema),
-})
-
-/** GET /dashboard/my-loans/ query parameters: the loan list's, plus involvement. */
-export const myLoansParamsSchema = loanListParamsSchema.extend({
-  involvement: z.array(loanInvolvementSchema).optional(),
 })
 
 /** GET /dashboard/my-loans/: one page, newest first. */

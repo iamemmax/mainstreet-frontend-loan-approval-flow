@@ -5,7 +5,7 @@ import { userSummarySchema } from "../common/summary.schema"
 export const VOTE_DECISIONS = ["APPROVE", "DECLINE"] as const
 export const voteDecisionSchema = z.enum(VOTE_DECISIONS)
 
-/** One final approval user's vote (LoanVoteOut). Each votes once and may change it while the loan is at APPROVAL. */
+/** One MCC member's vote (LoanVoteOut). Each votes once and may change it while the loan is at MCC. */
 export const loanVoteSchema = z.object({
   id: z.string(),
   voter: userSummarySchema,
@@ -25,7 +25,7 @@ export const voteTallySchema = z.object({
   decline: z.number().int(),
   /** Votes cast. */
   total: z.number().int(),
-  /** Active final approval users, who can vote. */
+  /** Active MCC members, who can vote. */
   voters: z.number().int(),
 })
 

@@ -1,8 +1,14 @@
 import { z } from "zod"
 import { pageFields, responseFields } from "../common/response.schema"
-import { auditFields, branchSummarySchema, recordSummarySchema, userSummarySchema } from "../common/summary.schema"
+import {
+  auditFields,
+  branchSummarySchema,
+  recordSummarySchema,
+  regionSummarySchema,
+  userSummarySchema,
+} from "../common/summary.schema"
 import { identitySchema } from "../identities/identities.schema"
-import { fileOutSchema, storedFileSchema } from "../uploads/uploads.schema"
+import { fileOutSchema } from "../uploads/uploads.schema"
 
 export const LOAN_STATUSES = ["ACTIVE", "CANCELLED"] as const
 export const loanStatusSchema = z.enum(LOAN_STATUSES)
@@ -13,20 +19,42 @@ export const LOAN_STATUS_LABELS: Record<(typeof LOAN_STATUSES)[number], string> 
 }
 
 /**
- * Where an application is in the approval flow, in order, as the backend's LoanStage defines it: the relationship
- * officer, credit manager, credit analyst, head of credit (offer), final approval (approval), then finance.
+ * Where an application is in the approval flow, as the backend's LoanStage defines it. Each stage is named after the
+ * role that works it. The route depends on the product's category (see `LOAN_ROUTES`):
+ * retail goes relationship officer → branch manager → branch supervisor (HEAD_RETAIL) → credit analyst → MCC,
+ * SME goes relationship officer → team lead → head SME → credit analyst → MCC.
  */
-export const LOAN_STAGES = ["APPLICATION", "VERIFICATION", "ASSESSMENT", "OFFER", "APPROVAL", "DISBURSEMENT"] as const
+export const LOAN_STAGES = [
+  "RELATIONSHIP_OFFICER",
+  "BRANCH_MANAGER",
+  "TEAM_LEAD",
+  "BRANCH_SUPERVISOR",
+  "HEAD_RETAIL",
+  "HEAD_SME",
+  "CREDIT_ANALYST",
+  "MCC",
+] as const
 export const loanStageSchema = z.enum(LOAN_STAGES)
 
 export const LOAN_STAGE_LABELS: Record<(typeof LOAN_STAGES)[number], string> = {
-  APPLICATION: "Application",
-  VERIFICATION: "Verification",
-  ASSESSMENT: "Assessment",
-  OFFER: "Offer",
-  APPROVAL: "Approval",
-  DISBURSEMENT: "Disbursement",
+  RELATIONSHIP_OFFICER: "Relationship officer",
+  BRANCH_MANAGER: "Branch manager",
+  TEAM_LEAD: "Team lead",
+  BRANCH_SUPERVISOR: "Branch supervisor",
+  HEAD_RETAIL: "Branch supervisor",
+  HEAD_SME: "Head SME",
+  CREDIT_ANALYST: "Credit analyst",
+  MCC: "MCC",
 }
+
+/**
+ * The old branch supervisor step, which the app no longer shows: head retail (HEAD_RETAIL) is now called the branch
+ * supervisor and takes its place. The backend still has the stage until it drops it.
+ */
+export const RETIRED_STAGE = "BRANCH_SUPERVISOR"
+
+/** The stages the app shows, e.g. in stage filters. */
+export const SHOWN_LOAN_STAGES = LOAN_STAGES.filter((stage) => stage !== RETIRED_STAGE)
 
 /** One move between stages (LoanStageActionOut). */
 export const loanStageActionSchema = z.object({
@@ -49,8 +77,7 @@ export const loanProductSummarySchema = z.object({
 })
 
 /**
- * Whether each identity check passed for one person on the application (the applicant, the next of kin or a
- * guarantor). False until a credit manager's check passes, and cleared again if the number or the name changes.
+ * Whether each identity check passed for one person on the application (the applicant or a guarantor). False until the identity check stage's check passes, and cleared again if the number or the name changes.
  * Read leniently (missing is false), as the API has moved these between records before.
  */
 const identityCheckFields = {
@@ -60,19 +87,29 @@ const identityCheckFields = {
   drivers_license_verified: z.boolean().default(false),
 }
 
-/** Fields every person on the application has. Newer ones are read leniently: missing is empty. */
+/** A text field a guarantor may leave out: read as empty whether the API sends "", null or nothing. */
+const optionalText = () =>
+  z
+    .string()
+    .nullish()
+    .transform((value) => value ?? "")
+
+/**
+ * Fields every person on the application has. Only the names are always there: a guarantor's contact details and
+ * identity numbers are optional, so they're read as empty when missing.
+ */
 const personFields = {
   id: z.string(),
   first_name: z.string(),
   /** Empty when none. */
   middle_name: z.string().default(""),
   last_name: z.string(),
-  email: z.string(),
-  phone: z.string(),
-  /** ISO date. */
-  date_of_birth: z.string(),
-  address: z.string(),
-  bvn: z.string(),
+  email: optionalText(),
+  phone: optionalText(),
+  /** ISO date; empty when not given. */
+  date_of_birth: optionalText(),
+  address: optionalText(),
+  bvn: optionalText(),
   nin: z.string().default(""),
   /** Any government ID; empty when none. */
   id_number: z.string().default(""),
@@ -93,8 +130,14 @@ export const loanListItemSchema = z.object({
   status: loanStatusSchema,
   status_label: z.string(),
   loan_product: loanProductSummarySchema,
+  /** The relationship officer's branch, where it was booked. */
   branch: branchSummarySchema,
+  /** The branch's region. Read leniently, as applications booked before regions came in may have none. */
+  region: regionSummarySchema.nullable().default(null),
+  /** The relationship officer who holds it: who booked it, or who it was reassigned to. */
   relationship_officer: userSummarySchema,
+  /** The credit analyst who holds it: the first to work on it at their stage, or who it was reassigned to. */
+  credit_analyst: userSummarySchema.nullable().default(null),
   /** First and last name. */
   applicant_name: z.string(),
   /** Naira, as a decimal string, e.g. "1500000.00". */
@@ -103,18 +146,6 @@ export const loanListItemSchema = z.object({
   /** Percent a month, flat, as a decimal string: the product's rate when the application was made. */
   interest_rate: z.string(),
   ...auditFields,
-})
-
-/** GET /loans/ query parameters. */
-export const loanListParamsSchema = z.object({
-  page: z.number().int().positive().optional(),
-  page_size: z.number().int().positive().max(100).optional(),
-  /** Part of the reference or the applicant's name. */
-  search: z.string().optional(),
-  stage: z.array(loanStageSchema).optional(),
-  status: z.array(loanStatusSchema).optional(),
-  /** Loan product ids. */
-  loan_product: z.array(z.string()).optional(),
 })
 
 /** GET /loans/: one page of applications, newest first. */
@@ -127,131 +158,33 @@ export const RECORD_OWNERS = ["BORROWER", "GUARANTOR"] as const
 export const recordOwnerSchema = z.enum(RECORD_OWNERS)
 
 export const COLLATERAL_TYPES = [
-  "LAND",
-  "BUILDING",
-  "VEHICLE",
-  "EQUIPMENT",
+  "REAL_ESTATE_LAND",
+  "REAL_ESTATE_BUILDING",
+  "REAL_ESTATE_SHOP",
+  "VEHICLE_CAR",
+  "VEHICLE_TRUCK",
+  "ASSETS",
   "INVENTORY",
-  "SHARES",
+  "JEWELRY",
   "CASH_DEPOSIT",
-  "OTHER",
 ] as const
-export const collateralTypeSchema = z.enum(COLLATERAL_TYPES)
 
-export const COLLATERAL_TYPE_LABELS: Record<(typeof COLLATERAL_TYPES)[number], string> = {
-  LAND: "Land",
-  BUILDING: "Building",
-  VEHICLE: "Vehicle",
-  EQUIPMENT: "Equipment",
-  INVENTORY: "Inventory",
-  SHARES: "Shares",
-  CASH_DEPOSIT: "Cash deposit",
-  OTHER: "Other",
+/** True for a type the form offers; the API may still send older ones (LAND, VEHICLE) on applications. */
+export function isCollateralType(value: string): value is (typeof COLLATERAL_TYPES)[number] {
+  return (COLLATERAL_TYPES as readonly string[]).includes(value)
 }
 
-/** The loan itself (LoanInRequest). Amounts are naira as decimal strings, e.g. "1500000". */
-export const loanInputSchema = z.object({
-  loan_product_id: z.string(),
-  /** Leave out for the relationship officer's branch. */
-  branch_id: z.string().nullable().optional(),
-  purpose: z.string(),
-  amount: z.string(),
-  tenor_months: z.number().int(),
-})
-
-/** The applicant (LoanApplicantInRequest). BVN, NIN and ID number are sent in full. */
-export const loanApplicantInputSchema = z.object({
-  first_name: z.string(),
-  middle_name: z.string().optional(),
-  last_name: z.string(),
-  email: z.string(),
-  phone: z.string(),
-  /** ISO date. */
-  date_of_birth: z.string(),
-  address: z.string(),
-  /** Optional: any government ID. */
-  id_number: z.string().optional(),
-  /** Optional. */
-  drivers_license_number: z.string().optional(),
-  account_name: z.string(),
-  account_number: z.string(),
-  bvn: z.string(),
-  nin: z.string(),
-  sector_id: z.string(),
-  type_of_work_id: z.string(),
-  rc_number: z.string().optional(),
-  tin_number: z.string().optional(),
-  years_in_operation: z.number().int(),
-  state: z.string(),
-  registered_address: z.string().optional(),
-  business_address: z.string(),
-})
-
-/** On an update, the id of the record to change; left out to add a new one. */
-const recordId = { id: z.string().optional() }
-
-/** A guarantor or the next of kin (GuarantorInRequest, NextOfKinInRequest). */
-export const relatedPersonInputSchema = z.object({
-  ...recordId,
-  first_name: z.string(),
-  middle_name: z.string().optional(),
-  last_name: z.string(),
-  email: z.string(),
-  phone: z.string(),
-  /** ISO date. */
-  date_of_birth: z.string(),
-  address: z.string(),
-  /** Optional: any government ID. */
-  id_number: z.string().optional(),
-  nin: z.string(),
-  occupation: z.string(),
-  /** Naira, as a decimal string. */
-  monthly_income: z.string(),
-  relationship_to_applicant: z.string(),
-  bvn: z.string(),
-})
-
-/** Something pledged against the loan (CollateralInRequest). */
-export const collateralInputSchema = z.object({
-  ...recordId,
-  owner: recordOwnerSchema,
-  /** When owner is GUARANTOR: the guarantor's position in `guarantors`, from 0. */
-  guarantor: z.number().int().nullable().optional(),
-  collateral_type: collateralTypeSchema,
-  name: z.string(),
-  description: z.string().optional(),
-  /** Naira, as a decimal string. */
-  estimated_value: z.string(),
-  /** Naira, as a decimal string; at most the estimated value. */
-  minimum_estimated_value: z.string().nullable().optional(),
-  documents: z.array(storedFileSchema).optional(),
-})
-
-/** A supporting document (DocumentInRequest). */
-export const loanDocumentInputSchema = z.object({
-  ...recordId,
-  owner: recordOwnerSchema,
-  /** When owner is GUARANTOR: the guarantor's position in `guarantors`, from 0. */
-  guarantor: z.number().int().nullable().optional(),
-  description: z.string(),
-  file: storedFileSchema,
-})
-
-/**
- * POST /loans/ and PUT /loans/{id}/: the whole application in one request (LoanApplicationInRequest). On an update,
- * records with an `id` are changed, records without one are added, and records left out are removed.
- */
-export const loanApplicationInputSchema = z.object({
-  loan: loanInputSchema,
-  loan_applicant: loanApplicantInputSchema,
-  next_of_kin: relatedPersonInputSchema,
-  /** 2–4. */
-  guarantors: z.array(relatedPersonInputSchema),
-  collaterals: z.array(collateralInputSchema),
-  documents: z.array(loanDocumentInputSchema).optional(),
-  statements: z.array(z.object({ ...recordId, file: storedFileSchema })).optional(),
-})
-
+export const COLLATERAL_TYPE_LABELS: Record<(typeof COLLATERAL_TYPES)[number], string> = {
+  REAL_ESTATE_LAND: "Real Estates (Land)",
+  REAL_ESTATE_BUILDING: "Real Estates (Building)",
+  REAL_ESTATE_SHOP: "Real Estates (Shop)",
+  VEHICLE_CAR: "Vehicle (Car)",
+  VEHICLE_TRUCK: "Vehicle (Truck)",
+  ASSETS: "Assets",
+  INVENTORY: "Inventory",
+  JEWELRY: "Jewelry",
+  CASH_DEPOSIT: "Cash deposit",
+}
 /**
  * A booked application (LoanOut), without its records: the list and the confirmation only need these.
  * The applicant, parties, collateral and files are left out until a page shows them.
@@ -281,17 +214,13 @@ export const loanApplicantSchema = z.object({
   business_address: z.string(),
 })
 
-/** The next of kin as booked (NextOfKinOut), with their identity check results. */
-export const nextOfKinSchema = z.object({
+/** A guarantor as booked (GuarantorOut), with their identity check results. */
+export const guarantorSchema = z.object({
   ...personFields,
-  occupation: z.string(),
-  /** Naira, as a decimal string. */
-  monthly_income: z.string(),
-  relationship_to_applicant: z.string(),
-})
-
-/** A guarantor as booked (GuarantorOut). */
-export const guarantorSchema = nextOfKinSchema.extend({
+  occupation: optionalText(),
+  /** Naira, as a decimal string; empty when not given. */
+  monthly_income: optionalText(),
+  relationship_to_applicant: optionalText(),
   /** Their place in the application's guarantors, from 0; collateral and documents point at it. */
   position: z.number().int(),
 })
@@ -311,7 +240,11 @@ const ownedFields = {
 export const collateralSchema = z.object({
   id: z.string(),
   ...ownedFields,
-  collateral_type: collateralTypeSchema,
+  /**
+   * Read as text, not the form's list: the API still sends its own types (LAND, VEHICLE, …), and one the app doesn't
+   * know must never stop an application from opening. `collateral_type_label` is what's shown.
+   */
+  collateral_type: z.string(),
   collateral_type_label: z.string(),
   name: z.string(),
   description: z.string(),
@@ -319,8 +252,20 @@ export const collateralSchema = z.object({
   estimated_value: z.string(),
   /** Naira, as a decimal string; null when not given. */
   minimum_estimated_value: z.string().nullable(),
+  /** Real estate only: where the property is; empty when not given. */
+  address: optionalText(),
+  /** Real estate only: the map position in decimal degrees; null when not given. */
+  latitude: z.union([z.string(), z.number()]).nullish().transform(toCoordinate),
+  longitude: z.union([z.string(), z.number()]).nullish().transform(toCoordinate),
   documents: z.array(fileOutSchema),
 })
+
+/** A coordinate as a number, or null when missing or not a number. */
+function toCoordinate(value: string | number | null | undefined): number | null {
+  if (value === null || value === undefined || value === "") return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
 
 /** A supporting document as booked (DocumentOut). */
 export const loanDocumentSchema = z.object({
@@ -359,7 +304,6 @@ export const statementSchema = z.object({
 export const loanDetailSchema = loanSchema.extend({
   cancelled_by: userSummarySchema.nullable(),
   loan_applicant: loanApplicantSchema,
-  next_of_kin: nextOfKinSchema,
   guarantors: z.array(guarantorSchema),
   collaterals: z.array(collateralSchema),
   documents: z.array(loanDocumentSchema),
@@ -385,7 +329,7 @@ export const loanIdentityCheckSchema = z.object({
   /** The person checked, with all their check results after this check (LoanPersonChecksOut). */
   person: z.object({
     id: z.string(),
-    /** applicant, next of kin or guarantor. */
+    /** applicant or guarantor. */
     role: z.string(),
     name: z.string(),
     ...identityCheckFields,
@@ -403,6 +347,8 @@ export const loanAdvanceInputSchema = z.object({
 
 /** POST /loans/{id}/return/ (LoanReturnInRequest). */
 export const loanReturnInputSchema = z.object({
+  /** Any stage before the current one in the application's flow; that stage's role gets it back. */
+  stage: loanStageSchema,
   /** Required: what to fix. */
   reason: z.string().trim().min(1, "Say what needs fixing").max(1000, "Keep it under 1,000 characters"),
 })

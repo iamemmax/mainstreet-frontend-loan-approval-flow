@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useSaveLoanRecommendation } from "@/features/api/loans/save-loan-recommendation"
-import type { LoanRecommendation, RecommendationDecision } from "@/features/api/types/loans/loan-assessment.types"
+import type { LoanRecommendation, RecommendationDecision } from "@/features/api/types/loans/loan-recommendation.types"
 import { formatDateTime } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
 import { nameOf, titleCase } from "../../format"

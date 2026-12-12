@@ -1,56 +1,8 @@
-import type {
-  CommentAuthor,
-  LoanCheck,
-  LoanComment,
-  LoanCreditReport,
-  RunLoanChecksInput,
-} from "@/features/api/types/loans/loan-review.types"
-import type { Session } from "@/features/auth/types"
-import { requiredChecks } from "@/features/applications/utils/checks"
-import { ApiError } from "@/lib/api/errors"
-import { bureauFindings, buildCreditHistory, seededRng } from "../credit-history"
+import type { CommentAuthor, LoanComment, LoanCreditReport } from "@/features/api/types/loans/loan-review.types"
+import { buildCreditHistory, seededRng } from "../credit-history"
 import type { MockStore } from "../store"
-import { CHECK_PASSED, PROVIDER, requirePermission } from "./actions"
-import { verifyApprovalPin } from "./pin"
 
-/**
- * Checks and comments for loans-API applications, until the API has them. The loans themselves live in the API,
- * so the caller passes the stage and status the API returned, and these handlers apply the API's stage rule.
- */
-
-/** The check results recorded for a loan, oldest first. */
-export function listLoanChecks(store: MockStore, loanId: string): LoanCheck[] {
-  return store.loanChecks.get(loanId) ?? []
-}
-
-/** Checks the loans API runs itself: identity checks with the identity service, and its own statement reading. */
-const CHECKED_BY_API = new Set(["bvn", "nin", "cac", "drivers_license", "bank_statement"])
-
-/**
- * Runs every outstanding check the API doesn't run itself (phone, employer, bureaus, screening) through the
- * simulated providers. Credit managers only, at verification, with their PIN.
- */
-export function runLoanChecks(store: MockStore, session: Session, input: RunLoanChecksInput): LoanCheck[] {
-  requirePermission(session, "verification:run")
-  if (input.status !== "ACTIVE") throw new ApiError(409, "cancelled", "This application is cancelled.")
-  if (input.stage !== "VERIFICATION") {
-    throw new ApiError(409, "not_in_verification", "Checks run while the application is at verification.")
-  }
-  verifyApprovalPin(store, session.user.id, input.pin)
-  const results = [...listLoanChecks(store, input.loan_id)]
-  const done = new Set(results.map((result) => result.kind))
-  const now = Date.now()
-  const outstanding = requiredChecks({ segment: input.segment }).filter(
-    (kind) => !CHECKED_BY_API.has(kind) && !done.has(kind) && (!input.kinds || input.kinds.includes(kind)),
-  )
-  outstanding.forEach((kind, index) => {
-    const at = new Date(now + index * 1000).toISOString()
-    results.push({ kind, status: "passed", detail: CHECK_PASSED[kind], provider: PROVIDER[kind], at })
-  })
-  const findings = withCreditReport(store, input.loan_id, results, new Date(now))
-  store.loanChecks.set(input.loan_id, findings)
-  return findings
-}
+/** The credit report and comments for loans-API applications, until the API has them. */
 
 /**
  * The borrower's credit report. Built from the application's id, so everyone who opens it sees the same report, and
@@ -70,12 +22,6 @@ function creditReportFor(store: MockStore, loanId: string, pulledAt: Date) {
     store.loanCreditReports.set(loanId, report)
   }
   return report
-}
-
-/** Makes the bureau results agree with the credit report: a bureau reporting a late loan is flagged for review. */
-function withCreditReport(store: MockStore, loanId: string, results: LoanCheck[], pulledAt: Date): LoanCheck[] {
-  if (!results.some((result) => result.kind.startsWith("bureau_"))) return results
-  return bureauFindings(creditReportFor(store, loanId, pulledAt), results)
 }
 
 /** Which application's report, and whether it has reached verification, where the bureaus are searched. */
