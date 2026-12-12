@@ -42,7 +42,7 @@ function VoteRow({ vote, isMine }: { vote: LoanVote; isMine: boolean }) {
   )
 }
 
-/** The final approvers still to vote, shown as empty seats; the API gives how many, not who. */
+/** The MCC members still to vote, shown as empty seats; the API gives how many, not who. */
 function StillToVote({ count, includesMe }: { count: number; includesMe: boolean }) {
   // A few seats are enough to read as "people"; the line gives the exact number.
   const seats = Math.min(count, 4)

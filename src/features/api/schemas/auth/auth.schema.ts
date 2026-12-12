@@ -25,12 +25,6 @@ export const changePasswordInputSchema = z.object({
   new_password: z.string().min(1, "Enter a new password"),
 })
 
-/** POST /auth/token/refresh/. The refresh token sent is retired; the new one replaces it. */
-export const tokenPairSchema = z.object({
-  access: z.string(),
-  refresh: z.string(),
-})
-
 /** POST /auth/login/ */
 export const loginResponseSchema = z.object({ ...responseFields, data: loginResultSchema })
 

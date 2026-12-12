@@ -1,4 +1,3 @@
-import type { LoanCheck } from "@/features/api/types/loans/loan-review.types"
 import type { LoanDetail, Statement } from "@/features/api/types/loans/loans.types"
 import { formatNaira, formatPercent, koboToNaira, nairaToKobo } from "@/lib/format/money"
 import type { VerificationResult } from "../../../../types"
@@ -18,19 +17,9 @@ export function isSmeLoan(loan: LoanDetail) {
  */
 export const OPTIONAL_LOAN_CHECKS: readonly CheckKind[] = ["drivers_license"]
 
-/** Every check an application must clear in verification, as on the workflow page: CAC for SME, employer for Retail. */
+/** Every check an application must clear in verification, all of them run by the API: CAC only for SME. */
 export function requiredLoanChecks(loan: LoanDetail): CheckKind[] {
-  return [
-    "bvn",
-    "nin",
-    isSmeLoan(loan) ? "cac" : "employer",
-    "bank_statement",
-    "bureau_crc",
-    "bureau_firstcentral",
-    "bureau_creditregistry",
-    "pep_sanctions",
-    "blacklist",
-  ]
+  return isSmeLoan(loan) ? ["bvn", "nin", "cac", "bank_statement"] : ["bvn", "nin", "bank_statement"]
 }
 
 /** "Read 1 May – 31 Oct 2026: average monthly credits ₦500,000; the repayment is 60.5% of that." */
@@ -72,17 +61,14 @@ function statementResult(loan: LoanDetail): VerificationResult | null {
 }
 
 /**
- * Every result for this application's checks: the identity checks from the API, those recorded when the other checks
- * ran, and the statement check from the API's own reading. Checks without a result are left out, so they show "Not
- * run".
+ * Every result for this application's checks: the identity checks from the API, and the statement check from the
+ * API's own reading. Checks without a result are left out, so they show "Not run".
  */
 export function loanCheckResults(
   loan: LoanDetail,
-  recorded: LoanCheck[] = [],
   identity: IdentityCheckResult[] = [],
 ): Map<CheckKind, VerificationResult> {
   const results = new Map<CheckKind, VerificationResult>()
-  for (const check of recorded) results.set(check.kind, check)
   for (const type of identityChecksFor(isSmeLoan(loan))) {
     const result = personCheck(type, loan.loan_applicant, identity, loan.updated_at)
     if (result) results.set(result.kind, result)

@@ -7,7 +7,8 @@ import { onLoanChanged } from "./on-loan-changed"
 
 /**
  * POST /api/v1/loans/{id}/advance/: moves the application to its next stage (APPLICATION → VERIFICATION), with an
- * optional note. Only the role of the current stage may (403 otherwise); 409 when there's no next stage yet.
+ * optional note, confirmed with the caller's security PIN. Only the role of the current stage may (403 otherwise);
+ * 400 for a wrong PIN, 403 when no PIN is set or it's locked, 409 when there's no next stage yet.
  */
 export async function advanceLoanRequest({ id, input }: AdvanceLoanInput): Promise<LoanDetail> {
   const { data } = await adminAxios.post<LoanDetailResponse>(`/api/v1/loans/${id}/advance/`, input)

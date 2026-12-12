@@ -2,10 +2,10 @@
 
 import { Send, Undo2 } from "lucide-react"
 import { ToneBadge } from "@/components/shared/status-badge"
-import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 import type { LoanDetail, LoanStageAction } from "@/features/api/types/loans/loans.types"
 import { formatDateTime, formatRelative } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
+import { STAGE_HOLDER } from "../../utils/loan-access"
 import { Avatar } from "../detail/ui"
 import { nameOf, titleCase } from "./format"
 
@@ -27,7 +27,7 @@ export function StageNote({ loan }: { loan: LoanDetail }) {
   if (!note) return null
   const isReturn = note.action === "RETURN"
   const who = note.performed_by ? titleCase(nameOf(note.performed_by)) : "A colleague"
-  const stage = LOAN_STAGE_LABELS[note.to_stage]
+  const holder = STAGE_HOLDER[note.to_stage]
 
   return (
     <div
@@ -47,7 +47,7 @@ export function StageNote({ loan }: { loan: LoanDetail }) {
             icon={isReturn ? <Undo2 aria-hidden /> : <Send aria-hidden />}
             className="h-5 text-[11px]"
           >
-            {isReturn ? `Returned to ${stage.toLowerCase()}` : `Sent to ${stage.toLowerCase()}`}
+            {isReturn ? `Returned to ${holder}` : `Sent to ${holder}`}
           </ToneBadge>
           <time
             dateTime={note.created_at}

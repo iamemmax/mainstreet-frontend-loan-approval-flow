@@ -17,7 +17,7 @@ function ranBy(result: VerificationResult | undefined) {
 }
 
 /**
- * Every check on the applicant in one card, by group (identity, income, bureaus, screening), each on its own row
+ * Every check on the applicant in one card, by group (identity, then the bank statement), each on its own row
  * with its result or why it hasn't run. Optional checks show but never count against them.
  */
 export function ApplicantChecks({
@@ -48,7 +48,7 @@ export function ApplicantChecks({
     <Card>
       <CardHeader className="border-b">
         <CardTitle>Applicant</CardTitle>
-        <CardDescription>Identity, income, credit bureaus and screening</CardDescription>
+        <CardDescription>Identity and bank statement</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="flex items-center gap-3">

@@ -8,10 +8,13 @@ import type { LoanDetail } from "@/features/api/types/loans/loans.types"
 import { useRunLoanVerification } from "../../../../hooks/use-run-loan-verification"
 import type { PendingCheck } from "./identity-checks"
 
-/** One check to run on its own: an identity check for one person, or one of the stand-in's checks by kind. */
-export type SingleCheck = { label: string; identity: PendingCheck } | { label: string; standInKind: string }
+/** One identity check to run on its own, for one person. */
+export interface SingleCheck {
+  label: string
+  identity: PendingCheck
+}
 
-/** Runs a single check after the credit manager confirms with their PIN. */
+/** Runs a single check after the branch manager or team lead confirms with their PIN. */
 export function useRunOneCheck(loan: LoanDetail) {
   const pin = usePinConfirm()
   const runVerification = useRunLoanVerification(loan)
@@ -19,12 +22,11 @@ export function useRunOneCheck(loan: LoanDetail) {
     pin.confirm({
       title: `Run the ${check.label} check`,
       icon: Play,
-      description: "The request goes to the provider in your name. Bureau enquiries are billed to the Bank.",
+      description: "The request goes to the identity service in your name.",
       facts: [{ label: "Application", value: <span className="font-mono">{loan.reference}</span> }],
       confirmLabel: "Run check",
-      run: async (code) => {
-        if ("identity" in check) await runVerification(code, [check.identity], [])
-        else await runVerification(code, [], [check.standInKind])
+      run: async () => {
+        await runVerification([check.identity])
         toast.success(`${check.label} check done`)
       },
     })

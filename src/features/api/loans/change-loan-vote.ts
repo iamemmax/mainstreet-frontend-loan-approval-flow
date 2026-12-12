@@ -7,7 +7,7 @@ import { onVotesChanged } from "./on-votes-changed"
 
 /**
  * PUT /api/v1/loans/{id}/votes/{vote_id}/: changes the signed-in user's own vote (403 for anyone else's), while the
- * application is at APPROVAL (409 otherwise). The change is in the activity trail.
+ * application is at MCC (409 otherwise). The change is in the activity trail.
  */
 export async function changeLoanVoteRequest({
   id,

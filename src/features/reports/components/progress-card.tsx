@@ -1,7 +1,11 @@
 import { MoneyText } from "@/components/shared/money-text"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  LOAN_PRODUCT_CATEGORIES,
+  LOAN_PRODUCT_CATEGORY_LABELS,
+} from "@/features/api/schemas/loan-products/loan-products.schema"
+import type { LoanProductCategory } from "@/features/api/types/loan-products/loan-products.types"
 import type { LoanProgressPage, ProgressBucket } from "@/features/api/types/reports/reports.types"
-import { isChartedStage } from "@/features/dashboard/utils/stage-colors"
 import { amountKobo } from "@/features/dashboard/utils/totals"
 import { formatCount, pluralize } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
@@ -52,7 +56,40 @@ function StageRow({ bucket }: { bucket: ProgressBucket }) {
   )
 }
 
-/** How active applications split across the stages: one bar of shares, then each stage's count and value. */
+/** One flow's buckets, in its own stage order. */
+function bucketsOf(buckets: ProgressBucket[], category: LoanProductCategory) {
+  return buckets.filter((bucket) => bucket.category === category)
+}
+
+/** One flow, retail or SME: how many are in it, the bar of shares, then each of its stages. */
+function FlowProgress({ title, buckets }: { title: string; buckets: ProgressBucket[] }) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
+      <div className="space-y-2.5">
+        <ActiveTotal buckets={buckets} />
+        <StageSplitBar buckets={buckets} />
+      </div>
+      <div>
+        <div className={cn(COLUMNS, "border-b pb-2 text-xs text-muted-foreground")}>
+          <span>Stage</span>
+          <span className="text-right">Count</span>
+          <span className="text-right">Value</span>
+        </div>
+        <ul className="divide-y divide-border/70">
+          {buckets.map((bucket) => (
+            <StageRow key={bucket.stage} bucket={bucket} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * How active applications split across the stages, for each flow on its own since retail and SME go through
+ * different desks: a bar of shares, then each stage's count and value.
+ */
 export function ProgressCard({
   data,
   error,
@@ -63,34 +100,25 @@ export function ProgressCard({
   onRetry: () => void
 }) {
   const summary = data?.summary
-  const buckets = summary?.by_percent.filter(isChartedStage) ?? []
+  const buckets = summary?.by_percent ?? []
   return (
     <ReportCard
       title="Where applications are"
-      description="Active applications by stage, in flow order."
+      description="Active applications by stage, in flow order, retail and SME apart."
       error={error}
       onRetry={onRetry}
     >
       {!summary && <Skeleton className="h-56 w-full" />}
       {summary && summary.count === 0 && <p className="text-sm text-muted-foreground">No active applications.</p>}
       {summary && summary.count > 0 && (
-        <div className="space-y-4">
-          <div className="space-y-2.5">
-            <ActiveTotal buckets={buckets} />
-            <StageSplitBar buckets={buckets} />
-          </div>
-          <div>
-            <div className={cn(COLUMNS, "border-b pb-2 text-xs text-muted-foreground")}>
-              <span>Stage</span>
-              <span className="text-right">Count</span>
-              <span className="text-right">Value</span>
-            </div>
-            <ul className="divide-y divide-border/70">
-              {buckets.map((bucket) => (
-                <StageRow key={bucket.stage} bucket={bucket} />
-              ))}
-            </ul>
-          </div>
+        <div className="space-y-6">
+          {LOAN_PRODUCT_CATEGORIES.map((category) => (
+            <FlowProgress
+              key={category}
+              title={LOAN_PRODUCT_CATEGORY_LABELS[category]}
+              buckets={bucketsOf(buckets, category)}
+            />
+          ))}
         </div>
       )}
     </ReportCard>

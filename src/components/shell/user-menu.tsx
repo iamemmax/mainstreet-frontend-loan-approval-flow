@@ -23,20 +23,38 @@ import { useSignOut } from "@/features/auth/hooks/use-auth-actions"
 import { useSession } from "@/features/auth/hooks/use-session"
 import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { setIntent } from "@/lib/navigation/intent"
+import { STAFF_ROLE_LABELS } from "@/features/api/schemas/users/users.schema"
+import type { StaffRole } from "@/features/api/types/users/users.types"
 import { ROLE_LABELS } from "@/lib/rbac/roles"
 
-/** The signed-in user and the branch the API has for them, if any. */
+/**
+ * The signed-in user, what the API calls their role ("Branch manager", "MCC · Level 2"), and their branch and region
+ * if they have one.
+ */
 function useUserBranch() {
   const { user } = useSession()
   const {
     authState: { user: me },
   } = useAuth()
-  return { user, branch: me?.branch ?? undefined }
+  return {
+    user,
+    // A session kept from before the roles changed may hold a role the API no longer has.
+    roleLabel: (me && apiRoleLabel(me.role, me.mcc_level)) || ROLE_LABELS[user.role],
+    branch: me?.branch ?? undefined,
+    region: me?.region ?? undefined,
+  }
+}
+
+/** The API role's name, with the level for MCC members: "MCC · Level 2". */
+function apiRoleLabel(role: StaffRole, mccLevel: number | null | undefined): string | undefined {
+  const label = STAFF_ROLE_LABELS[role] as string | undefined
+  if (label && mccLevel) return `${label} · Level ${mccLevel}`
+  return label
 }
 
 /** The signed-in staff member, pinned to the bottom of the sidebar. */
 export function SidebarUser() {
-  const { user, branch } = useUserBranch()
+  const { user, roleLabel, branch } = useUserBranch()
   const { isMobile } = useSidebar()
 
   return (
@@ -57,7 +75,7 @@ export function SidebarUser() {
               <span className="grid flex-1 text-left leading-tight">
                 <span className="truncate text-[13px] font-medium text-white">{user.name}</span>
                 <span className="truncate text-[11px] text-sidebar-foreground/60">
-                  {ROLE_LABELS[user.role]}
+                  {roleLabel}
                   {branch && ` · ${branch.name}`}
                 </span>
               </span>
@@ -73,14 +91,14 @@ export function SidebarUser() {
 
 /** Avatar with name, role and branch in the header. Opens the same account menu. */
 export function HeaderUser() {
-  const { user, branch } = useUserBranch()
+  const { user, roleLabel, branch } = useUserBranch()
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Account: ${user.name}, ${ROLE_LABELS[user.role]}`}
+          aria-label={`Account: ${user.name}, ${roleLabel}`}
           className="flex h-10 items-center gap-2.5 rounded-full bg-muted/70 p-1 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted sm:pr-4"
         >
           <Avatar className="size-8">
@@ -91,7 +109,7 @@ export function HeaderUser() {
           <span className="hidden text-left leading-tight sm:grid">
             <span className="max-w-40 truncate text-[13px] font-semibold">{user.name}</span>
             <span className="max-w-40 truncate text-[11px] text-muted-foreground">
-              {ROLE_LABELS[user.role]}
+              {roleLabel}
               {branch && ` · ${branch.name}`}
             </span>
           </span>
@@ -103,7 +121,7 @@ export function HeaderUser() {
 }
 
 function AccountMenuContent({ side, align }: { side: "top" | "right" | "bottom"; align: "start" | "end" }) {
-  const { user, branch } = useUserBranch()
+  const { user, roleLabel, branch, region } = useUserBranch()
   const { theme, setTheme } = useTheme()
   const { mutate: signOut } = useSignOut()
   const router = useRouter()
@@ -130,11 +148,17 @@ function AccountMenuContent({ side, align }: { side: "top" | "right" | "bottom";
       <DropdownMenuSeparator />
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 px-2 py-1.5 text-xs">
         <dt className="text-muted-foreground">Role</dt>
-        <dd className="text-right font-medium">{ROLE_LABELS[user.role]}</dd>
+        <dd className="text-right font-medium">{roleLabel}</dd>
         {branch && (
           <>
             <dt className="text-muted-foreground">Branch</dt>
             <dd className="text-right font-medium">{branch.name}</dd>
+          </>
+        )}
+        {region && (
+          <>
+            <dt className="text-muted-foreground">Region</dt>
+            <dd className="text-right font-medium">{region.name}</dd>
           </>
         )}
       </dl>

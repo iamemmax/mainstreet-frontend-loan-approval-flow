@@ -27,6 +27,16 @@ export const branchColumns: ColumnDef<Branch>[] = [
     meta: { skeletonWidth: "w-32" },
   },
   {
+    id: "region",
+    header: "Region",
+    cell: ({ row }) =>
+      row.original.region ? (
+        <span className="whitespace-nowrap">{row.original.region.name}</span>
+      ) : (
+        <span className="text-muted-foreground">None</span>
+      ),
+  },
+  {
     id: "address",
     header: "Address",
     cell: ({ row }) => row.original.address || <span className="text-muted-foreground">None</span>,

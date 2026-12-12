@@ -11,7 +11,6 @@ import type { DashboardOverview } from "@/features/api/types/dashboard/dashboard
 import type { LoanStage } from "@/features/api/types/loans/loans.types"
 import { pluralize } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
-import { isChartedStage } from "../utils/stage-colors"
 import { amountKobo, openApplications } from "../utils/totals"
 import type { PipelineMeasure, PipelinePoint } from "./pipeline-chart"
 
@@ -28,7 +27,7 @@ const MEASURES: { value: PipelineMeasure; label: string }[] = [
 
 /** The active stages, in flow order, as the chart reads them. */
 function pipelinePoints(overview: DashboardOverview): PipelinePoint[] {
-  return overview.by_stage.filter(isChartedStage).map((row) => ({
+  return overview.by_stage.map((row) => ({
     stage: row.stage,
     label: row.stage_label,
     count: row.count,

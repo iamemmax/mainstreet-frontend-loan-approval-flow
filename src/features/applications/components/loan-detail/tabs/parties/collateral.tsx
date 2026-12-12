@@ -8,11 +8,13 @@ import type { Collateral as CollateralRecord, Guarantor } from "@/features/api/t
 import { formatPercent, nairaToKobo } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
 import { Section } from "../../../detail/ui"
+import { saleValue } from "../../../../utils/collateral-cover"
 import { ownerName } from "../../format"
+import { CollateralPlace } from "./collateral-place"
 
-/** What an item would fetch in a forced sale: its minimum value, or the estimate when none was given. Kobo. */
-function saleValue(item: CollateralRecord): number {
-  return nairaToKobo(Number(item.minimum_estimated_value ?? item.estimated_value))
+/** What an item would fetch in a forced sale, in kobo: the same rule the application form checks cover with. */
+function saleValueKobo(item: CollateralRecord): number {
+  return nairaToKobo(saleValue(item))
 }
 
 /** Every pledged asset as its own card with its values, then how well they cover the loan together. */
@@ -34,7 +36,7 @@ export function Collateral({
     )
   }
   let totalSaleValue = 0
-  for (const item of collaterals) totalSaleValue += saleValue(item)
+  for (const item of collaterals) totalSaleValue += saleValueKobo(item)
   const loanKobo = nairaToKobo(Number(amount))
   const cover = totalSaleValue / Math.max(loanKobo, 1)
   const covered = cover >= 1
@@ -122,6 +124,7 @@ function CollateralCard({ item, number, owner }: { item: CollateralRecord; numbe
             <span className="text-muted-foreground">Owner:</span> {owner}
           </p>
         </div>
+        <CollateralPlace item={item} />
         {fileCount > 0 && (
           <ul className="space-y-1.5 border-t pt-3">
             {item.documents.map((file) => (

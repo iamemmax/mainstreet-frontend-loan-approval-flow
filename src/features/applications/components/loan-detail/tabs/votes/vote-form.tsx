@@ -92,7 +92,7 @@ function VoteForm({
     pin.confirm({
       title: mine ? "Change your vote" : "Cast your vote",
       icon: Vote,
-      description: "Your vote is recorded against your name for the final approval decision.",
+      description: "Your vote is recorded against your name for the MCC decision.",
       facts: voteFacts(reference, input),
       confirmLabel: mine ? "Change vote" : `Vote to ${word}`,
       destructive: input.decision === "DECLINE",
@@ -152,8 +152,8 @@ function VoteForm({
 }
 
 /**
- * The signed-in final approver's own vote: the form until they've voted, then what they voted with a way to change
- * it while the application is still at approval.
+ * The signed-in MCC member's own vote: the form until they've voted, then what they voted with a way to change
+ * it while the application is still at MCC.
  */
 export function YourVote({ loanId, reference, mine }: { loanId: string; reference: string; mine: LoanVote | null }) {
   const [isChanging, setIsChanging] = useState(false)
@@ -175,7 +175,7 @@ export function YourVote({ loanId, reference, mine }: { loanId: string; referenc
       ) : (
         <p className="text-sm text-muted-foreground">
           You voted to <span className="font-medium text-foreground">{mine.decision_label.toLowerCase()}</span>. You can
-          change it while the application is at final approval.
+          change it while the application is at MCC.
         </p>
       )}
     </section>

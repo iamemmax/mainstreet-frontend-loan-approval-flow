@@ -16,17 +16,11 @@ export function isWeakPin(value: string) {
   return steps.every((s) => s === 1) || steps.every((s) => s === -1)
 }
 
-export const changePinInputSchema = z
-  .object({ currentPin: pin, newPin: pin, confirmPin: pin })
-  .refine((v) => v.newPin === v.confirmPin, { path: ["confirmPin"], message: "The two new PINs don't match" })
-  .refine((v) => v.newPin !== v.currentPin, {
-    path: ["newPin"],
-    message: "Choose a PIN different from your current one",
-  })
-  .refine((v) => !isWeakPin(v.newPin), {
-    path: ["newPin"],
-    message: "Avoid repeated digits or a straight run like 1234",
-  })
+/** Setting the security PIN: the PIN twice, and the account password that proves it's them. */
+export const setPinFormSchema = z
+  .object({ pin, confirm_pin: pin, password: z.string().min(1, "Enter your password") })
+  .refine((v) => !isWeakPin(v.pin), { path: ["pin"], message: "Avoid repeated digits or a straight run like 1234" })
+  .refine((v) => v.pin === v.confirm_pin, { path: ["confirm_pin"], message: "The two PINs don't match" })
 
 /** Each password rule, in the order the checklist shows them. */
 export const PASSWORD_RULES: { id: string; label: string; test: (password: string) => boolean }[] = [

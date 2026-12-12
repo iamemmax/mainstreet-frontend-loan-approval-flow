@@ -14,16 +14,18 @@ import { useCreateBranch } from "@/features/api/branches/create-branch"
 import { useUpdateBranch } from "@/features/api/branches/update-branch"
 import type { Branch } from "@/features/api/types/branches/branches.types"
 import { ActiveField } from "../active-field"
+import { RegionField } from "./region-field"
 
 const branchFormSchema = z.object({
   name: z.string().trim().min(1, "Enter the branch's name").max(150, "Keep the name under 150 characters"),
+  region_id: z.string().min(1, "Choose the branch's region"),
   address: z.string().trim().max(255, "Keep the address under 255 characters"),
   is_active: z.boolean(),
 })
 
-type BranchFormValues = z.infer<typeof branchFormSchema>
+export type BranchFormValues = z.infer<typeof branchFormSchema>
 
-const EMPTY_BRANCH: BranchFormValues = { name: "", address: "", is_active: true }
+const EMPTY_BRANCH: BranchFormValues = { name: "", region_id: "", address: "", is_active: true }
 
 const TEXT_FIELDS: { name: "name" | "address"; label: string; placeholder: string }[] = [
   { name: "name", label: "Name", placeholder: "e.g. Ikorodu" },
@@ -53,7 +55,9 @@ export function BranchFormDialog({ branch, open, onOpenChange }: BranchFormDialo
 function BranchForm({ branch, onDone }: { branch?: Branch; onDone: () => void }) {
   const form = useForm<BranchFormValues>({
     resolver: zodResolver(branchFormSchema),
-    defaultValues: branch ? { name: branch.name, address: branch.address, is_active: branch.is_active } : EMPTY_BRANCH,
+    defaultValues: branch
+      ? { name: branch.name, region_id: branch.region?.id ?? "", address: branch.address, is_active: branch.is_active }
+      : EMPTY_BRANCH,
   })
   const { mutate: createBranch, isPending: isCreating } = useCreateBranch()
   const { mutate: updateBranch, isPending: isUpdating } = useUpdateBranch()
@@ -78,7 +82,7 @@ function BranchForm({ branch, onDone }: { branch?: Branch; onDone: () => void })
       <ModalHeader
         icon={Building2}
         title={branch ? `Edit ${branch.name}` : "New branch"}
-        description="Staff work from a branch, and its applications are booked there."
+        description="Staff work from a branch, and its applications are booked there. Every branch is in a region."
       />
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
@@ -99,6 +103,7 @@ function BranchForm({ branch, onDone }: { branch?: Branch; onDone: () => void })
                 )}
               />
             ))}
+            <RegionField control={form.control} />
             <ActiveField
               control={form.control}
               name="is_active"

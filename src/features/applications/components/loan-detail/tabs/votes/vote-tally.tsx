@@ -27,7 +27,7 @@ function tallyParts(tally: Tally): TallyPart[] {
 }
 
 /**
- * Where the vote stands: how many of the final approvers have voted, and a bar with one slot per approver, split into
+ * Where the vote stands: how many of the MCC members have voted, and a bar with one slot per member, split into
  * approve, decline and not voted yet. Each part is named with its icon and count, so colour is never the only cue.
  */
 export function VoteTally({ tally }: { tally: Tally }) {
@@ -36,9 +36,9 @@ export function VoteTally({ tally }: { tally: Tally }) {
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{tally.total}</span> of{" "}
-        {tally.voters} {tally.voters === 1 ? "final approver has" : "final approvers have"} voted
+        {tally.voters} {tally.voters === 1 ? "MCC member has" : "MCC members have"} voted
       </p>
-      {/* One slot per approver; the 2px gaps keep neighbouring slots apart. */}
+      {/* One slot per member; the 2px gaps keep neighbouring slots apart. */}
       <div aria-hidden className="flex h-2.5 gap-0.5">
         {parts.flatMap((part) =>
           Array.from({ length: part.count }, (_, index) => (

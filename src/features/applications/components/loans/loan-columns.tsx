@@ -16,6 +16,7 @@ import {
 import type { LoanListItem } from "@/features/api/types/loans/loans.types"
 import { formatDate, formatRelative } from "@/lib/format/date"
 import { nairaToKobo } from "@/lib/format/money"
+import { nameOf, titleCase } from "../loan-detail/format"
 import { LoanStatusBadge } from "./loan-status-badge"
 import { ProductPill } from "./product-pill"
 import { flatRepayment } from "./repayment"
@@ -24,6 +25,11 @@ import { flatRepayment } from "./repayment"
 function copyReference(reference: string) {
   void navigator.clipboard?.writeText(reference)
   toast.success(`Copied ${reference}`)
+}
+
+/** The relationship officer holding the application: who booked it, or who it was reassigned to. */
+function officerName(loan: LoanListItem) {
+  return titleCase(nameOf(loan.relationship_officer))
 }
 
 interface LoanColumnActions {
@@ -82,6 +88,16 @@ export function loanColumns({ onReview, onOpen, canEdit, onEdit }: LoanColumnAct
       ),
       // Repayment joins in on wide screens; the sheet always shows it.
       meta: { align: "right", className: "hidden min-[1500px]:table-cell" },
+    },
+    {
+      id: "relationship_officer",
+      header: "R.O.",
+      cell: ({ row: { original: loan } }) => (
+        <span className="text-sm whitespace-nowrap" title="Relationship officer">
+          {officerName(loan)}
+        </span>
+      ),
+      meta: { className: "hidden md:table-cell", skeletonWidth: "w-24" },
     },
     {
       id: "status",

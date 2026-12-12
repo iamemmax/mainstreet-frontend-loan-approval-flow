@@ -1,8 +1,9 @@
 "use client"
 
 import { differenceInYears } from "date-fns"
-import { Banknote, ChevronRight, Eye, FileText, ShieldCheck, UserRound, Users, X } from "lucide-react"
+import { Banknote, ChevronRight, Eye, FileText, SearchX, ShieldCheck, UserRound, Users, X } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { EmptyState, ErrorState } from "@/components/shared/empty-state"
 import { InitialsAvatar } from "@/components/shared/initials-avatar"
 import { MoneyText } from "@/components/shared/money-text"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLoan } from "@/features/api/loans/get-loan"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
+import { getApiErrorDetails } from "@/lib/api/errors"
 import { formatDate } from "@/lib/format/date"
 import { nairaToKobo } from "@/lib/format/money"
 import { Masked, naira, nameOf, ownerName } from "../loan-detail/format"
@@ -32,13 +34,40 @@ function allFiles(loan: LoanDetail) {
 
 /** Quick look at an application from the list: who, what, the files, and a way into the full page. */
 export function LoanSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { data: loan, isPending } = useLoan(id ?? "")
+  const { data: loan, isPending, error, refetch } = useLoan(id ?? "")
   return (
     <Sheet open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" showCloseButton={false} className="w-full gap-0 bg-background p-0 sm:max-w-[28rem]">
-        {isPending || !loan ? <SheetSkeleton /> : <SheetBody loan={loan} onClose={onClose} />}
+        {error && <SheetError error={error} onRetry={() => void refetch()} onClose={onClose} />}
+        {!error && (isPending || !loan) && <SheetSkeleton />}
+        {!error && loan && <SheetBody loan={loan} onClose={onClose} />}
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** Why the application didn't open: one the user can't see reads as not found; anything else can be retried. */
+function SheetError({ error, onRetry, onClose }: { error: unknown; onRetry: () => void; onClose: () => void }) {
+  const { status } = getApiErrorDetails(error)
+  const isNotFound = status === 403 || status === 404
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex justify-end p-3">
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+          <X aria-hidden />
+        </Button>
+      </div>
+      <SheetTitle className="sr-only">Couldn&apos;t open this application</SheetTitle>
+      {isNotFound ? (
+        <EmptyState
+          icon={<SearchX aria-hidden />}
+          title="Application not found"
+          description="It doesn't exist, or it isn't one you have access to."
+        />
+      ) : (
+        <ErrorState error={error} onRetry={onRetry} title="Couldn't open this application" />
+      )}
+    </div>
   )
 }
 

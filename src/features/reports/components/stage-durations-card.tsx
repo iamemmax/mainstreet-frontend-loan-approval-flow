@@ -60,7 +60,12 @@ function JourneyBar({ rows }: { rows: StageDuration[] }) {
   )
 }
 
-/** "Application: 0.6 days on average". */
+/** "Branch manager or Team lead": where a stage sends its applications. */
+function nextStagesText(row: StageDuration) {
+  return row.next_stages.map((stage) => LOAN_STAGE_LABELS[stage]).join(" or ")
+}
+
+/** "Relationship officer: 0.6 days on average". */
 function journeyText(row: StageDuration) {
   return `${row.stage_label}: ${formatDays(row.average_days ?? "0")} on average`
 }
@@ -74,7 +79,9 @@ function StageTime({ row }: { row: StageDuration }) {
       <div className="min-w-0 flex-1">
         <div className={cn("text-sm font-medium", !isMeasured && "text-muted-foreground")}>
           {row.stage_label}{" "}
-          <span className="font-normal text-muted-foreground">→ {LOAN_STAGE_LABELS[row.next_stage]}</span>
+          {row.next_stages.length > 0 && (
+            <span className="font-normal text-muted-foreground">→ {nextStagesText(row)}</span>
+          )}
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
           {isMeasured

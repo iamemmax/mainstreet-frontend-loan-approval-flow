@@ -48,7 +48,7 @@ function alertsFor(work: MyWork): Alert[] {
       id: "awaiting",
       icon: Inbox,
       tone: "accent",
-      title: `${pluralize(work.awaiting.count, "application")} waiting at ${stage.stage_label.toLowerCase()}`,
+      title: `${pluralize(work.awaiting.count, "application")} waiting for you`,
       description: "Ready for you to pick up.",
       href: "/applications",
       onNavigate: () => openApplications({ stage: stage.stage, status: "ACTIVE" }),

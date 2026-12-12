@@ -31,7 +31,7 @@ export function tallyChecks(required: VerificationResult["kind"][], results: Map
 
 /**
  * The headline, worst first: failed, then needs review, then still to run, then all clear. `otherFailures` counts the
- * next of kin's and guarantors' failed checks, which hold the application back too.
+ * guarantors' failed checks, which hold the application back too.
  */
 function headline(
   tally: CheckTally,
@@ -60,7 +60,7 @@ function headline(
       detail: hasStarted ? "Run them to complete verification." : "Verification hasn't started yet.",
     }
   }
-  return { tone: "success", title: "All required checks passed", detail: "Identity, bureaus and screening are clear." }
+  return { tone: "success", title: "All required checks passed", detail: "Identity and the bank statement are clear." }
 }
 
 /** The summary icon for each tone. */
@@ -87,7 +87,7 @@ export function CheckSummary({
   lastRun: string | undefined
   /** The button to run the checks, for whoever may. */
   action?: ReactNode
-  /** The next of kin's and guarantors' failed checks. */
+  /** The guarantors' failed checks. */
   otherFailures?: number
 }) {
   const { tone, title, detail } = headline(tally, hasStarted, otherFailures)

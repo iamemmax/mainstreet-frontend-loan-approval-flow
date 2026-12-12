@@ -6,7 +6,7 @@ import type { LoanVote, LoanVoteInput, LoanVoteResponse } from "@/features/api/t
 import { onVotesChanged } from "./on-votes-changed"
 
 /**
- * POST /api/v1/loans/{id}/votes/: the signed-in final approval user's vote, APPROVE or DECLINE. Only at APPROVAL;
+ * POST /api/v1/loans/{id}/votes/: the signed-in MCC member's vote, APPROVE or DECLINE. Only at MCC;
  * 409 if they've already voted (change it instead), at any other stage, or once cancelled. Votes don't move the loan.
  */
 export async function castLoanVoteRequest({ id, input }: { id: string; input: LoanVoteInput }): Promise<LoanVote> {

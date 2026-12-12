@@ -11,15 +11,21 @@ import { tokenStorage } from "@/lib/token-storage"
 import { sessionSchema } from "../schemas/user"
 import type { Session } from "../types"
 
-/** The app role that matches each API role, for navigation and permissions. */
+/**
+ * The app role whose permissions and navigation each API role gets. The branch manager and team lead run the identity
+ * checks, as the credit manager did; the branch supervisor (HEAD_RETAIL) and head SME review the branch's work before the analyst;
+ * MCC members vote, as final approval did. What the user is called always comes from the API role.
+ */
 const APP_ROLE: Record<StaffRole, Role> = {
-  RELATIONSHIP_OFFICER: "relationship_officer",
-  CREDIT_MANAGER: "credit_manager",
-  CREDIT_ANALYST: "credit_analyst",
-  HEAD_OF_CREDIT: "head_of_credit",
-  FINAL_APPROVAL: "final_approver",
-  FINANCE_MANAGER: "finance_officer",
   SYSTEM_ADMINISTRATOR: "admin",
+  RELATIONSHIP_OFFICER: "relationship_officer",
+  BRANCH_MANAGER: "credit_manager",
+  TEAM_LEAD: "credit_manager",
+  BRANCH_SUPERVISOR: "head_of_credit",
+  HEAD_RETAIL: "head_of_credit",
+  HEAD_SME: "head_of_credit",
+  CREDIT_ANALYST: "credit_analyst",
+  MCC: "final_approver",
 }
 
 /**

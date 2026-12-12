@@ -74,7 +74,10 @@ export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actio
         </Figure>
         <Figure label="Tenor">{loan.tenor_months} months</Figure>
         <Figure label="Monthly rate">{Number(loan.interest_rate).toFixed(2)}% flat</Figure>
-        <Figure label="Branch">{loan.branch.name}</Figure>
+        <Figure label="Branch">
+          {loan.branch.name}
+          {loan.region && <span className="font-normal text-muted-foreground"> · {loan.region.name}</span>}
+        </Figure>
       </dl>
       {footer}
     </section>

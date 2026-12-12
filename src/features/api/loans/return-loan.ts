@@ -6,15 +6,16 @@ import type { LoanDetail, LoanDetailResponse, ReturnLoanInput } from "@/features
 import { onLoanChanged } from "./on-loan-changed"
 
 /**
- * POST /api/v1/loans/{id}/return/: sends the application back a stage (VERIFICATION → APPLICATION) with what to
- * fix. Only the role of the current stage may (403 otherwise); 409 when the stage can't be returned.
+ * POST /api/v1/loans/{id}/return/: sends the application back to any earlier stage of its flow (`stage`) with what to
+ * fix, confirmed with the caller's security PIN. Only the role of the current stage may (403 otherwise, or when no PIN
+ * is set or it's locked); 400 for a wrong PIN or a stage that isn't earlier in its flow, 409 at the first stage.
  */
 export async function returnLoanRequest({ id, input }: ReturnLoanInput): Promise<LoanDetail> {
   const { data } = await adminAxios.post<LoanDetailResponse>(`/api/v1/loans/${id}/return/`, input)
   return loanDetailResponseSchema.parse(data).data
 }
 
-/** Returns a loan application to the stage before. Failures go to the error modal. */
+/** Returns a loan application to an earlier stage. Failures go to the error modal. */
 export function useReturnLoan() {
   const queryClient = useQueryClient()
   return useMutation({

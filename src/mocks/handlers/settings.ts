@@ -1,10 +1,5 @@
 import { DEFAULT_NOTIFICATION_PREFS, MAX_DELEGATION_DAYS, PERSONAL_EVENTS } from "@/features/settings/constants"
-import type {
-  ChangePasswordInput,
-  ChangePinInput,
-  NewDelegationInput,
-  NotificationPrefs,
-} from "@/features/settings/types"
+import type { ChangePasswordInput, NewDelegationInput, NotificationPrefs } from "@/features/settings/types"
 import type { Session } from "@/features/auth/types"
 import { ApiError } from "@/lib/api/errors"
 import type { MockStore } from "../store"
@@ -34,14 +29,6 @@ function auditUser(
     summary,
     metadata,
   })
-}
-
-/** The current PIN proves it's really them; wrong guesses count towards the lockout. */
-export function changePin(store: MockStore, session: Session, input: ChangePinInput) {
-  verifyApprovalPin(store, session.user.id, input.currentPin)
-  store.pins.set(session.user.id, input.newPin)
-  auditUser(store, session, "user.pin_changed", "Changed their PIN")
-  return null
 }
 
 export function passwordStatus(store: MockStore, session: Session) {

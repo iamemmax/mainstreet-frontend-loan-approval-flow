@@ -12,10 +12,11 @@ export async function fetchLoanProductRequest(id: string): Promise<LoanProduct> 
 }
 
 /** One loan product. */
-export function useLoanProduct(id: string) {
+export function useLoanProduct(id: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: [...QUERY_KEYS.FETCH_LOAN_PRODUCT, id],
     queryFn: () => fetchLoanProductRequest(id),
     staleTime: 2 * 60_000,
+    enabled,
   })
 }

@@ -8,6 +8,7 @@ export const PERMISSIONS = [
   "application:export",
   "verification:run",
   "verification:override",
+  "identity:verify",
   "assessment:edit",
   "approval:act",
   "approval:delegate",
@@ -53,6 +54,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "offer:generate",
     "offer:send",
     "pii:reveal",
+    // The API lets relationship officers and credit managers look up a BVN, NIN, CAC or licence.
+    "identity:verify",
     // Their reports cover only the applications they booked.
     "reports:view",
   ],
@@ -61,6 +64,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     ...APPROVER_BASE,
     "verification:run",
     "verification:override",
+    "identity:verify",
     "assessment:edit",
     "offer:generate",
     "offer:send",

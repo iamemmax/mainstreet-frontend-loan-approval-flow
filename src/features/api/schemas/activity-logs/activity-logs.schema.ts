@@ -21,9 +21,8 @@ export const ACTIVITY_ACTIONS = [
   "ACCEPT",
   "REJECT",
   "VOTE",
+  "ASSIGN",
 ] as const
-export const activityActionSchema = z.enum(ACTIVITY_ACTIONS)
-
 export const ACTIVITY_ACTION_LABELS: Record<(typeof ACTIVITY_ACTIONS)[number], string> = {
   CREATE: "Create",
   UPDATE: "Update",
@@ -44,6 +43,7 @@ export const ACTIVITY_ACTION_LABELS: Record<(typeof ACTIVITY_ACTIONS)[number], s
   ACCEPT: "Accept",
   REJECT: "Reject",
   VOTE: "Vote",
+  ASSIGN: "Assign",
 }
 
 export const ACTIVITY_SOURCES = ["API", "ADMIN", "COMMAND", "SYSTEM"] as const
@@ -94,24 +94,6 @@ export const activityLogSchema = z.object({
   user_agent: z.string(),
   method: z.string(),
   path: z.string(),
-})
-
-/** Query parameters shared by GET /activity-logs/ and a loan product's activity. */
-export const activityLogParamsSchema = z.object({
-  cursor: z.string().optional(),
-  page_size: z.number().int().positive().max(100).optional(),
-  search: z.string().optional(),
-  category: z.array(z.string()).optional(),
-  sub_category: z.array(z.string()).optional(),
-  action: z.array(activityActionSchema).optional(),
-  source: z.array(activitySourceSchema).optional(),
-  actor_id: z.string().optional(),
-  /** YYYY-MM-DD in Lagos time, inclusive. */
-  start_date: z.string().optional(),
-  /** YYYY-MM-DD in Lagos time, inclusive. */
-  end_date: z.string().optional(),
-  target_model: z.string().optional(),
-  target_id: z.string().optional(),
 })
 
 /** GET /activity-logs/categories/: each category with its sub categories, for filters. */

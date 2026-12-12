@@ -23,7 +23,7 @@ function progressLine(offer: CounterOffer) {
   if (offer.sent_at)
     return `Sent by ${personName(offer.sent_by)} on ${formatDateTime(offer.sent_at)}, awaiting an answer`
   if (offer.status === "CANCELLED") return "Replaced by a later counter offer"
-  return "Not sent yet. The head of credit sends it to the applicant at the offer stage."
+  return "Not sent yet. The credit analyst sends it to the applicant."
 }
 
 /** Sends a pending counter offer by email, after a confirm. Outside production the PIN comes back and is shown. */
@@ -84,9 +84,9 @@ export function CounterOfferCard({
 }: {
   loanId: string
   offer: CounterOffer
-  /** The credit analyst or head of credit at their stage, for a pending offer. Also lets them change its terms. */
+  /** The credit analyst at their stage, for a pending offer. Also lets them change its terms. */
   canDelete: boolean
-  /** The head of credit at offer, for a pending offer not sent yet. */
+  /** The credit analyst at their stage, for a pending offer not sent yet. */
   canSend: boolean
   /** Opens the form with this offer's terms. */
   onChangeTerms?: () => void

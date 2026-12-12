@@ -1,4 +1,4 @@
-import { TriangleAlert, type LucideIcon } from "lucide-react"
+import { Info, TriangleAlert, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils"
  */
 export const MODAL_CONTENT =
   "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 [&>form]:flex [&>form]:min-h-0 [&>form]:flex-col sm:max-w-[460px] [&>[data-slot=dialog-close]]:top-[1.625rem] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:z-10"
+
+/** Add to MODAL_CONTENT for a modal with fields side by side: wider on screens that fit it. */
+export const MODAL_WIDE = "sm:max-w-[600px]"
 
 export type ModalTone = "primary" | "danger" | "warning" | "success"
 
@@ -117,17 +120,43 @@ export function ModalFacts({ items }: { items: { label: string; value: ReactNode
   )
 }
 
-export function ModalNote({ children, tone = "danger" }: { children: ReactNode; tone?: "danger" | "warning" }) {
+/** Each note tone's colours; "info" is a quiet aside rather than a warning. */
+const NOTE_TONE = {
+  danger: "bg-destructive/[0.06] text-destructive",
+  warning: "bg-warning/10 text-warning",
+  info: "bg-muted/60 text-muted-foreground",
+} as const
+
+/** A short note above the fields: a warning by default, or a quiet aside with `tone="info"`. */
+export function ModalNote({ children, tone = "danger" }: { children: ReactNode; tone?: keyof typeof NOTE_TONE }) {
+  const Icon = tone === "info" ? Info : TriangleAlert
   return (
-    <p
-      role="note"
-      className={cn(
-        "flex gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-relaxed",
-        tone === "danger" ? "bg-destructive/[0.06] text-destructive" : "bg-warning/10 text-warning",
-      )}
-    >
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+    <p role="note" className={cn("flex gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-relaxed", NOTE_TONE[tone])}>
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>{children}</span>
     </p>
+  )
+}
+
+/** A titled group of fields inside a modal body, e.g. "Who they are" then "Where they work". */
+export function ModalSection({
+  title,
+  description,
+  children,
+  className,
+}: {
+  title: string
+  description?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <div>
+        <h3 className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{title}</h3>
+        {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+      </div>
+      <div className={className}>{children}</div>
+    </section>
   )
 }

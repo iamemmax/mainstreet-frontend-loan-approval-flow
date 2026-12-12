@@ -3,7 +3,7 @@ import type { Permission } from "./permissions"
 /** Permission groups as shown on the roles matrix and a user's profile. */
 export const PERMISSION_GROUPS: { label: string; prefix: string }[] = [
   { label: "Applications", prefix: "application:" },
-  { label: "Verification & assessment", prefix: "verification:|assessment:" },
+  { label: "Verification & assessment", prefix: "verification:|identity:|assessment:" },
   { label: "Approvals & offers", prefix: "approval:|offer:" },
   { label: "Finance & reporting", prefix: "handover:|reports:" },
   { label: "Data & audit", prefix: "pii:|audit:" },
@@ -18,6 +18,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "application:export": "Export",
   "verification:run": "Run verification",
   "verification:override": "Override result",
+  "identity:verify": "Look up BVN, NIN, CAC and licences",
   "assessment:edit": "Edit assessment",
   "approval:act": "Decide approvals",
   "approval:delegate": "Delegate approvals",

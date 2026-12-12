@@ -4,17 +4,18 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Check, Copy, KeyRound, Loader2, UserPlus } from "lucide-react"
 import { useState } from "react"
 import { useForm, type Control } from "react-hook-form"
-import { MODAL_CONTENT, ModalBody, ModalFooter, ModalHeader } from "@/components/shared/modal"
+import { MODAL_CONTENT, MODAL_WIDE, ModalBody, ModalFooter, ModalHeader, ModalSection } from "@/components/shared/modal"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useBranches } from "@/features/api/branches/list-branches"
 import { useCreateUser } from "@/features/api/users/create-user"
-import { ASSIGNABLE_ROLES, STAFF_ROLE_LABELS, userCreateInputSchema } from "@/features/api/schemas/users/users.schema"
+import { userCreateInputSchema } from "@/features/api/schemas/users/users.schema"
 import type { UserCreated, UserCreateInput } from "@/features/api/types/users/users.types"
 import { BRAND } from "@/lib/brand"
+import { cn } from "@/lib/utils"
+import { BranchField } from "./branch-field"
+import { LoanTypeRoleFields } from "./role-field"
 import { fullName } from "./user-name"
 
 const EMPTY: UserCreateInput = { email: "", first_name: "", last_name: "", role: "RELATIONSHIP_OFFICER", branch_id: "" }
@@ -60,7 +61,7 @@ export function CreateUserDialog() {
           <UserPlus aria-hidden /> Add user
         </Button>
       </DialogTrigger>
-      <DialogContent className={MODAL_CONTENT}>
+      <DialogContent className={cn(MODAL_CONTENT, !created && MODAL_WIDE)}>
         {created ? (
           <CreatedView created={created} onDone={() => onOpenChange(false)} />
         ) : (
@@ -72,35 +73,15 @@ export function CreateUserDialog() {
             />
             <Form {...form}>
               <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
-                <ModalBody className="grid items-start gap-4 sm:grid-cols-2">
-                  {NAME_FIELDS.map((textField) => (
-                    <TextField key={textField.name} control={form.control} {...textField} />
-                  ))}
-                  <FormField
-                    control={form.control}
-                    name="role"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Role</FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <FormControl>
-                            <SelectTrigger className="w-full">
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {ASSIGNABLE_ROLES.map((role) => (
-                              <SelectItem key={role} value={role}>
-                                {STAFF_ROLE_LABELS[role]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <BranchField control={form.control} />
+                <ModalBody className="space-y-6">
+                  <ModalSection title="Who they are" className="grid items-start gap-4 sm:grid-cols-2">
+                    {NAME_FIELDS.map((textField) => (
+                      <TextField key={textField.name} control={form.control} {...textField} />
+                    ))}
+                  </ModalSection>
+                  <ModalSection title="Where they work" description="Pick the loan type they work on to see its roles.">
+                    <LoanTypeRoleFields branchField={<BranchField />} />
+                  </ModalSection>
                 </ModalBody>
                 <ModalFooter>
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -118,45 +99,6 @@ export function CreateUserDialog() {
       </DialogContent>
     </Dialog>
   )
-}
-
-/** The branch they'll work from, picked from the active branches. */
-function BranchField({ control }: { control: Control<UserCreateInput> }) {
-  const { data, isPending, isError } = useBranches({ is_active: true, page_size: 100 })
-  const branches = data?.results ?? []
-  return (
-    <FormField
-      control={control}
-      name="branch_id"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>Branch</FormLabel>
-          <Select value={field.value} onValueChange={field.onChange} disabled={isPending || isError}>
-            <FormControl>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={branchPlaceholder(isPending, isError)} />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent>
-              {branches.map((branch) => (
-                <SelectItem key={branch.id} value={branch.id}>
-                  {branch.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  )
-}
-
-/** What the branch picker says before one is chosen. */
-function branchPlaceholder(isPending: boolean, isError: boolean) {
-  if (isPending) return "Loading branches…"
-  if (isError) return "Couldn't load branches"
-  return "Choose a branch"
 }
 
 /** A plain text input with its label and message. */

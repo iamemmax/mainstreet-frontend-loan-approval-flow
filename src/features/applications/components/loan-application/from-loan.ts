@@ -1,7 +1,10 @@
 import type { AccountVerification } from "@/features/api/types/account-verification/account-verification.types"
 import type { FileOut, StoredFile } from "@/features/api/types/uploads/uploads.types"
-import type { Guarantor, LoanDetail, NextOfKin } from "@/features/api/types/loans/loans.types"
-import type { CollateralValues, DocumentValues, LoanApplicationFormValues, RelatedPersonValues } from "./schema"
+import { isCollateralType } from "@/features/api/schemas/loans/loans.schema"
+import type { Guarantor, LoanDetail } from "@/features/api/types/loans/loans.types"
+import { formatCoordinates } from "../../utils/coordinates"
+import { fromDescription } from "../../utils/document-types"
+import type { CollateralValues, DocumentValues, GuarantorValues, LoanApplicationFormValues } from "./schema"
 
 /** A file as the form keeps it: without the signed link, which expires and is never sent back. */
 function toStoredFile({ key, file_name, content_type, size }: FileOut): StoredFile {
@@ -13,8 +16,8 @@ function wholeNaira(amount: string): string {
   return String(Math.round(Number(amount)))
 }
 
-/** A guarantor or the next of kin as the form holds them. */
-function toPersonValues(person: NextOfKin | Guarantor): RelatedPersonValues {
+/** A guarantor as the form holds them. */
+function toGuarantorValues(person: Guarantor): GuarantorValues {
   return {
     record_id: person.id,
     first_name: person.first_name,
@@ -28,7 +31,7 @@ function toPersonValues(person: NextOfKin | Guarantor): RelatedPersonValues {
     bvn: person.bvn,
     nin: person.nin,
     occupation: person.occupation,
-    monthly_income: wholeNaira(person.monthly_income),
+    monthly_income: person.monthly_income ? wholeNaira(person.monthly_income) : "",
     relationship_to_applicant: person.relationship_to_applicant,
   }
 }
@@ -39,24 +42,39 @@ function toCollateralValues(loan: LoanDetail): CollateralValues[] {
     record_id: collateral.id,
     owner: collateral.owner,
     guarantor: collateral.guarantor,
-    collateral_type: collateral.collateral_type,
+    // A type the form doesn't offer is left blank, so the officer picks one of the current types.
+    collateral_type: isCollateralType(collateral.collateral_type)
+      ? collateral.collateral_type
+      : ("" as CollateralValues["collateral_type"]),
     name: collateral.name,
     description: collateral.description,
     estimated_value: wholeNaira(collateral.estimated_value),
     minimum_estimated_value: collateral.minimum_estimated_value ? wholeNaira(collateral.minimum_estimated_value) : "",
+    address: collateral.address ?? "",
+    location: locationText(collateral.latitude, collateral.longitude),
     documents: collateral.documents.map(toStoredFile),
   }))
 }
 
+/** The pinned location as the form shows it, "6.5244, 3.3792", or empty when there's none. */
+function locationText(latitude: number | null | undefined, longitude: number | null | undefined): string {
+  if (typeof latitude !== "number" || typeof longitude !== "number") return ""
+  return formatCoordinates({ latitude, longitude })
+}
+
 /** The supporting documents as the form holds them. */
 function toDocumentValues(loan: LoanDetail): DocumentValues[] {
-  return loan.documents.map((document) => ({
-    record_id: document.id,
-    owner: document.owner,
-    guarantor: document.guarantor,
-    description: document.description,
-    file: toStoredFile(document.file),
-  }))
+  return loan.documents.map((document) => {
+    const { type, note } = fromDescription(document.description)
+    return {
+      record_id: document.id,
+      owner: document.owner,
+      guarantor: document.guarantor,
+      document_type: type,
+      description: note,
+      file: toStoredFile(document.file),
+    }
+  })
 }
 
 /**
@@ -96,8 +114,7 @@ export function formValuesFromLoan(loan: LoanDetail, segment: LoanApplicationFor
       registered_address: applicant.registered_address,
       business_address: applicant.business_address,
     },
-    next_of_kin: toPersonValues(loan.next_of_kin),
-    guarantors: [...loan.guarantors].sort((a, b) => a.position - b.position).map(toPersonValues),
+    guarantors: [...loan.guarantors].sort((a, b) => a.position - b.position).map(toGuarantorValues),
     collaterals: toCollateralValues(loan),
     documents: toDocumentValues(loan),
     statements: loan.statements.map((statement) => toStoredFile(statement.file)),

@@ -5,7 +5,6 @@ import { verifyDriversLicenseRequest } from "@/features/api/identities/verify-dr
 import { verifyNinRequest } from "@/features/api/identities/verify-nin"
 import { checkLoanIdentityRequest } from "@/features/api/loans/check-loan-identity"
 import { onLoanChanged } from "@/features/api/loans/on-loan-changed"
-import { runLoanChecksRequest } from "@/features/api/loans/run-loan-checks"
 import { QUERY_KEYS } from "@/features/api/query-keys"
 import type { LoanDetail, LoanIdentityCheck } from "@/features/api/types/loans/loans.types"
 import { errorMessage, getApiErrorDetails } from "@/lib/api/errors"
@@ -14,7 +13,6 @@ import {
   type IdentityCheckResult,
   type PendingCheck,
 } from "../components/loan-detail/tabs/verification/identity-checks"
-import { isSmeLoan } from "../components/loan-detail/tabs/verification/loan-checks"
 
 /** Verifies the person's number with the identity service, which the application check needs first. */
 function verifyWithService({ type, person }: PendingCheck, loan: LoanDetail) {
@@ -48,14 +46,12 @@ function withPersonChecks(loan: LoanDetail, { person }: LoanIdentityCheck): Loan
   return {
     ...loan,
     loan_applicant: update(loan.loan_applicant),
-    next_of_kin: update(loan.next_of_kin),
     guarantors: loan.guarantors.map(update),
   }
 }
 
 /**
- * Runs an application's outstanding verification: first the checks the stand-in runs (it also confirms the PIN),
- * then each identity check with the API, for everyone on the application, verifying the number with the identity
+ * Runs an application's outstanding identity checks with the API, for everyone on the application, verifying the number with the identity
  * service before checking it on the application. A number the service can't verify is recorded as a failed check;
  * any other error stops the run.
  */
@@ -96,22 +92,7 @@ export function useRunLoanVerification(loan: LoanDetail) {
     queryClient.setQueryData<LoanDetail>(loanKey, (current) => (current ? withPersonChecks(current, result) : current))
   }
 
-  /**
-   * `standInKinds` limits the stand-in's checks to those kinds (empty runs none, but still confirms the PIN); left
-   * out, it runs every outstanding one.
-   */
-  return async (pin: string, identityChecks: PendingCheck[], standInKinds?: string[]) => {
-    const recorded = await runLoanChecksRequest({
-      loan_id: loan.id,
-      stage: loan.stage,
-      status: loan.status,
-      segment: isSmeLoan(loan) ? "sme" : "retail",
-      pin,
-      kinds: standInKinds,
-    })
-    queryClient.setQueryData([...QUERY_KEYS.FETCH_LOAN_CHECKS, loan.id], recorded)
-    // The bureau checks pull the credit report.
-    void queryClient.invalidateQueries({ queryKey: [...QUERY_KEYS.FETCH_LOAN_CREDIT_REPORT, loan.id] })
+  return async (identityChecks: PendingCheck[]) => {
     for (const check of identityChecks) await checkIdentity(check)
     const latest = queryClient.getQueryData<LoanDetail>(loanKey)
     if (latest) onLoanChanged(queryClient, latest)

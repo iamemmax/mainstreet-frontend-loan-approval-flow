@@ -36,16 +36,15 @@ function person(id: string, extra: Record<string, unknown> = {}) {
   }
 }
 
-/** A ₦1.5m, 6-month Retail loan at 3.5% with these statements, an applicant, next of kin and two guarantors. */
+/** A ₦1.5m, 6-month Retail loan at 3.5% with these statements, an applicant and two guarantors. */
 function loanWith(statements: Statement[], code = "RTL-SAL") {
   return {
     loan_applicant: person("applicant"),
-    next_of_kin: person("kin"),
     guarantors: [
       { ...person("g1"), position: 0 },
       { ...person("g2"), position: 1 },
     ],
-    stage: "VERIFICATION",
+    stage: "BRANCH_MANAGER",
     amount: "1500000.00",
     tenor_months: 6,
     interest_rate: "3.50",
@@ -60,12 +59,12 @@ function loanAt(stage: LoanDetail["stage"]) {
 }
 
 describe("verification checks", () => {
-  it("needs CAC for SME and employer for Retail, nine checks either way (no phone check); the licence check is optional", () => {
-    expect(requiredLoanChecks(loanWith([]))).toContain("employer")
-    expect(requiredLoanChecks(loanWith([], "SME-WCL"))).toContain("cac")
-    expect(requiredLoanChecks(loanWith([]))).toHaveLength(9)
-    expect(requiredLoanChecks(loanWith([]))).not.toContain("phone")
-    expect(requiredLoanChecks(loanWith([]))).not.toContain("drivers_license")
+  it("asks only for the checks the API runs: CAC for SME; the licence check is optional", () => {
+    expect(requiredLoanChecks(loanWith([]))).toEqual(["bvn", "nin", "bank_statement"])
+    expect(requiredLoanChecks(loanWith([], "SME-WCL"))).toEqual(["bvn", "nin", "cac", "bank_statement"])
+    for (const kind of ["employer", "bureau_crc", "pep_sanctions", "blacklist", "drivers_license"]) {
+      expect(requiredLoanChecks(loanWith([]))).not.toContain(kind)
+    }
   })
 
   it("passes the statement check once every statement is read, and fails it when one can't be", () => {
@@ -85,28 +84,36 @@ describe("verification checks", () => {
     expect(pendingNote("bank_statement", reading)).toBe("The statement is still being read.")
     expect(pendingNote("bank_statement", loanWith([]))).toBe("No statement of account is attached.")
     const tally = tallyChecks(requiredLoanChecks(reading), loanCheckResults(reading))
-    expect(tally).toMatchObject({ notRun: 9, total: 9 })
+    expect(tally).toMatchObject({ notRun: 3, total: 3 })
   })
 })
 
 describe("visibleLoanTabs", () => {
-  it("gives the credit history and assessment tabs to the credit analyst and the approvers", () => {
-    expect(visibleLoanTabs(loanAt("VERIFICATION"), "CREDIT_ANALYST")).toEqual(
+  it("gives the credit history and assessment tabs to the credit analyst and MCC", () => {
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST")).toEqual(
       expect.arrayContaining(["credit", "assessment"]),
     )
-    expect(visibleLoanTabs(loanAt("VERIFICATION"), "HEAD_OF_CREDIT")).toContain("assessment")
-    expect(visibleLoanTabs(loanAt("VERIFICATION"), "CREDIT_MANAGER")).not.toContain("credit")
-    expect(visibleLoanTabs(loanAt("APPLICATION"), "RELATIONSHIP_OFFICER")).not.toContain("assessment")
+    expect(visibleLoanTabs(loanAt("MCC"), "MCC")).toContain("assessment")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "BRANCH_MANAGER")).not.toContain("credit")
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "RELATIONSHIP_OFFICER")).not.toContain("assessment")
   })
 
-  it("always shows verification to the credit manager", () => {
-    expect(visibleLoanTabs(loanAt("APPLICATION"), "CREDIT_MANAGER")).toContain("verification")
+  it("always shows verification to the identity checkers: the branch manager and the team lead", () => {
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "BRANCH_MANAGER")).toContain("verification")
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "TEAM_LEAD")).toContain("verification")
   })
 
-  it("shows it to later roles once the application reaches verification, never to the officer", () => {
-    expect(visibleLoanTabs(loanAt("APPLICATION"), "CREDIT_ANALYST")).not.toContain("verification")
-    expect(visibleLoanTabs(loanAt("VERIFICATION"), "CREDIT_ANALYST")).toContain("verification")
-    expect(visibleLoanTabs(loanAt("VERIFICATION"), "RELATIONSHIP_OFFICER")).not.toContain("verification")
+  it("shows it to later roles once the application reaches the identity check, never to the officer", () => {
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "CREDIT_ANALYST")).not.toContain("verification")
+    expect(visibleLoanTabs(loanAt("TEAM_LEAD"), "CREDIT_ANALYST")).toContain("verification")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "RELATIONSHIP_OFFICER")).not.toContain("verification")
+  })
+
+  it("shows counter offers from the credit analyst on, and votes from MCC on", () => {
+    expect(visibleLoanTabs(loanAt("HEAD_SME"), "MCC")).not.toContain("offers")
+    expect(visibleLoanTabs(loanAt("CREDIT_ANALYST"), "MCC")).toContain("offers")
+    expect(visibleLoanTabs(loanAt("CREDIT_ANALYST"), "MCC")).not.toContain("votes")
+    expect(visibleLoanTabs(loanAt("MCC"), "RELATIONSHIP_OFFICER")).toContain("votes")
   })
 })
 
@@ -132,7 +139,7 @@ describe("activity entries", () => {
     target_label: "LA-20261113-0002",
     context_model: "",
     context_id: "",
-    changes: { stage: { from: "APPLICATION", to: "VERIFICATION" } },
+    changes: { stage: { from: "RELATIONSHIP_OFFICER", to: "BRANCH_MANAGER" } },
     request_id: "r1",
     ip_address: null,
     user_agent: "",
@@ -160,7 +167,9 @@ describe("identity checks", () => {
   it("shows this session's failure for that person with the API's message", () => {
     const failed = { personId: "applicant", type: "NIN" as const, passed: false, message: "Names don't match.", at }
     expect(personCheck("NIN", applicant({}), [failed], at)).toMatchObject({ status: "failed", detail: failed.message })
-    expect(personCheck("NIN", person("kin") as LoanDetail["next_of_kin"], [failed], at)).toBeNull()
+    expect(
+      personCheck("NIN", { ...person("g1"), position: 0 } as LoanDetail["guarantors"][number], [failed], at),
+    ).toBeNull()
   })
 
   it("drops a pass from this session once the API clears the flag, e.g. after the name changed", () => {
@@ -174,8 +183,6 @@ describe("identity checks", () => {
     expect(names).toEqual([
       "Applicant BVN",
       "Applicant NIN",
-      "Next of kin BVN",
-      "Next of kin NIN",
       "Guarantor 1 BVN",
       "Guarantor 1 NIN",
       "Guarantor 2 BVN",
@@ -183,7 +190,15 @@ describe("identity checks", () => {
     ])
   })
 
-  it("counts the next of kin's and guarantors' failed checks", () => {
+  it("skips a guarantor's check when that number was left blank", () => {
+    const loan = loanWith([])
+    loan.guarantors[1] = { ...loan.guarantors[1], bvn: "", nin: "" }
+    const names = pendingIdentityChecks(loan, [], false).map((check) => `${check.person.role} ${check.type}`)
+    expect(names).not.toContain("Guarantor 2 BVN")
+    expect(names).not.toContain("Guarantor 2 NIN")
+  })
+
+  it("counts the guarantors' failed checks", () => {
     const failed = { personId: "g2", type: "BVN" as const, passed: false, message: "No match.", at }
     expect(failedOtherPeople(loanWith([]), [failed])).toBe(1)
   })
@@ -191,7 +206,7 @@ describe("identity checks", () => {
 
 describe("running one check", () => {
   const at = "2026-11-19T10:00:00Z"
-  const result = (kind: "bvn" | "blacklist", status: "passed" | "failed") =>
+  const result = (kind: "bvn", status: "passed" | "failed") =>
     new Map([[kind, { kind, status, detail: "", provider: "", at }]])
 
   it("offers the applicant's identity checks, again after a failure, but not once passed", () => {
@@ -200,9 +215,7 @@ describe("running one check", () => {
     expect(singleCheckFor("bvn", loanWith([]), result("bvn", "passed"))).toBeNull()
   })
 
-  it("offers the other checks once, never the statement or a licence check without a number", () => {
-    expect(singleCheckFor("blacklist", loanWith([]), new Map())).toMatchObject({ standInKind: "blacklist" })
-    expect(singleCheckFor("blacklist", loanWith([]), result("blacklist", "failed"))).toBeNull()
+  it("never offers the statement or a licence check without a number", () => {
     expect(singleCheckFor("bank_statement", loanWith([]), new Map())).toBeNull()
     expect(singleCheckFor("drivers_license", loanWith([]), new Map())).toBeNull()
   })

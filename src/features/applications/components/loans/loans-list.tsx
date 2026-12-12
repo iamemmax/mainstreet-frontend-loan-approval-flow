@@ -15,6 +15,7 @@ import { useLoans } from "@/features/api/loans/list-loans"
 import {
   LOAN_STAGE_LABELS,
   LOAN_STAGES,
+  SHOWN_LOAN_STAGES,
   LOAN_STATUS_LABELS,
   LOAN_STATUSES,
 } from "@/features/api/schemas/loans/loans.schema"
@@ -34,7 +35,7 @@ const STAGE_FILTER: FilterDef = {
   key: "stage",
   label: "Stage",
   icon: Workflow,
-  options: LOAN_STAGES.map((stage) => ({ value: stage, label: LOAN_STAGE_LABELS[stage] })),
+  options: SHOWN_LOAN_STAGES.map((stage) => ({ value: stage, label: LOAN_STAGE_LABELS[stage] })),
 }
 
 const STATUS_FILTER: FilterDef = {

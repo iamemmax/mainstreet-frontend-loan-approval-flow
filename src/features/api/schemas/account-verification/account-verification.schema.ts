@@ -1,12 +1,6 @@
 import { z } from "zod"
 import { responseFields } from "../common/response.schema"
 
-/** POST /account-verification/ */
-export const accountVerificationInputSchema = z.object({
-  /** The applicant's 10-digit NUBAN. */
-  account_number: z.string().regex(/^\d{10}$/, "Account number must be 10 digits"),
-})
-
 /**
  * The applicant behind an account (AccountVerificationOut), named like `loan_applicant` so it can prefill it.
  * Identity numbers come in full.

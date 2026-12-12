@@ -8,6 +8,7 @@ import { nameOf, titleCase } from "../../format"
 import { CheckRow, OverallBadge, stateOf } from "./check-row"
 import {
   IDENTITY_CHECK,
+  numberFor,
   peopleOf,
   personCheck,
   REQUIRED_FOR_EVERYONE,
@@ -20,6 +21,8 @@ import { personSingleCheck } from "./single-check"
 interface PersonResult {
   type: LoanIdentityCheckType
   result: VerificationResult | null
+  /** False when the number was left blank, so there's nothing to check. */
+  hasNumber: boolean
 }
 
 /** One person: who they are, where they stand overall, then each of their checks. */
@@ -41,16 +44,20 @@ function PersonChecks({
           <div className="font-medium break-words">{name}</div>
           <div className="text-xs text-muted-foreground">{person.role}</div>
         </div>
-        <OverallBadge states={results.map(({ result }) => stateOf(result))} />
+        <OverallBadge states={results.filter(({ hasNumber }) => hasNumber).map(({ result }) => stateOf(result))} />
       </div>
       <ul className="divide-y divide-border/70 rounded-lg border border-border/80 sm:ml-12">
-        {results.map(({ type, result }) => {
+        {results.map(({ type, result, hasNumber }) => {
+          const { label } = IDENTITY_CHECK[type]
+          if (!hasNumber) {
+            return <CheckRow key={type} label={label} state="not_run" isOptional detail={`No ${label} was given.`} />
+          }
           const state = stateOf(result)
           const single = onRun && result?.status !== "passed" ? personSingleCheck(type, person) : null
           return (
             <CheckRow
               key={type}
-              label={IDENTITY_CHECK[type].label}
+              label={label}
               state={state}
               detail={state === "failed" ? result?.detail : undefined}
               action={single && <RunOneButton hasFailed={state === "failed"} onRun={() => onRun?.(single)} />}
@@ -63,8 +70,8 @@ function PersonChecks({
 }
 
 /**
- * The next of kin's and guarantors' BVN and NIN checks, one person at a time. Every one must pass before the
- * application can leave verification; a failure shows the identity service's reason under it.
+ * The guarantors' BVN and NIN checks, one person at a time. Each number given must pass before the application can
+ * leave verification; one left blank shows as not given. A failure shows the identity service's reason under it.
  */
 export function PeopleChecks({
   loan,
@@ -80,8 +87,8 @@ export function PeopleChecks({
   return (
     <Card>
       <CardHeader className="border-b">
-        <CardTitle>Guarantors and next of kin</CardTitle>
-        <CardDescription>Everyone&apos;s BVN and NIN must pass before the application can move on</CardDescription>
+        <CardTitle>Guarantors</CardTitle>
+        <CardDescription>Each BVN and NIN given must pass before the application can move on</CardDescription>
       </CardHeader>
       <CardContent className="px-0">
         <ul className="divide-y">
@@ -92,6 +99,7 @@ export function PeopleChecks({
               results={REQUIRED_FOR_EVERYONE.map((type) => ({
                 type,
                 result: personCheck(type, person.record, session, loan.updated_at),
+                hasNumber: Boolean(numberFor(type, person.record)),
               }))}
               onRun={onRun}
             />

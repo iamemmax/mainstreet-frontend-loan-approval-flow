@@ -9,13 +9,8 @@ import {
   removeDelegation,
   settingsKeys,
   updateNotificationPrefs,
-  updatePin,
 } from "../api/settings"
-import type { ChangePinInput, NewDelegationInput, NotificationPrefs } from "../types"
-
-export function useChangePin() {
-  return useMutation({ mutationFn: (input: ChangePinInput) => updatePin(input) })
-}
+import type { NewDelegationInput, NotificationPrefs } from "../types"
 
 export function useNotificationPrefs() {
   return useQuery({ queryKey: settingsKeys.notificationPrefs, queryFn: fetchNotificationPrefs })

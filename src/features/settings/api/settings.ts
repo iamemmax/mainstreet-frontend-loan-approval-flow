@@ -4,24 +4,17 @@ import { delegationSchema } from "@/features/workflow/schemas/workflow"
 import { mockRequest } from "@/mocks/transport"
 import {
   cancelDelegation,
-  changePin,
   createDelegation,
   delegateCandidates,
   notificationPrefs,
   saveNotificationPrefs,
 } from "@/mocks/handlers/settings"
-import { changePinInputSchema, newDelegationInputSchema, notificationPrefsSchema } from "../schemas"
-import type { ChangePinInput, NewDelegationInput, NotificationPrefs } from "../types"
+import { newDelegationInputSchema, notificationPrefsSchema } from "../schemas"
+import type { NewDelegationInput, NotificationPrefs } from "../types"
 
 export const settingsKeys = {
   notificationPrefs: ["settings", "notification-prefs"] as const,
   delegateCandidates: ["settings", "delegate-candidates"] as const,
-}
-
-// Real backend: apiFetch("/me/pin", { method: "PUT", body: input })
-export function updatePin(input: ChangePinInput) {
-  const body = changePinInputSchema.parse(input)
-  return mockRequest(z.null(), ({ store, session }) => changePin(store, session, body))
 }
 
 // Real backend: apiFetch("/me/notification-preferences", { schema: notificationPrefsSchema })

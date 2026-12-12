@@ -7,8 +7,8 @@ import { onLoanChanged } from "./on-loan-changed"
 
 /**
  * PUT /api/v1/loans/{id}/: replaces the application with the whole of it, shaped as on create. Records keep their
- * `id`; changing an identity number or a name clears that identity check. The API also lets a credit manager
- * edit at VERIFICATION, but the app keeps editing to the relationship officer who booked it, at APPLICATION.
+ * `id`; changing an identity number or a name clears that identity check. The API also lets each stage's role
+ * edit it at their stage, but the app keeps editing to the relationship officer who booked it, at RELATIONSHIP_OFFICER.
  */
 export async function updateLoanRequest({ id, input }: UpdateLoanInput): Promise<LoanDetail> {
   const { data } = await adminAxios.put<LoanDetailResponse>(`/api/v1/loans/${id}/`, input)

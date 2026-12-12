@@ -9,11 +9,17 @@ import { landingPathFor } from "@/lib/rbac/landing"
 import { keepSession, signIn, signOut, type PendingSignIn, type SignInInput } from "../api/session"
 import { useAuth } from "./AuthContext"
 
-/** A sign-in held back until the default password is replaced, with the password they signed in with. */
-export interface PasswordChangeRequired {
-  pending: PendingSignIn
-  /** What they just typed; sent as the current password so they don't have to type it again. */
-  currentPassword: string
+/**
+ * A sign-in held back for one more step: replacing the default password, or setting the security PIN. Either way it
+ * carries the password they just typed, so they aren't asked for it again.
+ */
+export type SignInStep =
+  | { kind: "password"; pending: PendingSignIn; currentPassword: string }
+  | { kind: "pin"; pending: PendingSignIn; password: string }
+
+/** True for someone who moves applications on or back (everyone but system administrators) and has no PIN yet. */
+export function needsPin(user: CurrentUser) {
+  return !user.has_pin && user.role !== "SYSTEM_ADMINISTRATOR"
 }
 
 /** Lets a signed-in user into the app: keeps the session, tells AuthProvider and goes to `next` or their home. */
@@ -31,22 +37,20 @@ function useEnterApp(next?: string) {
 }
 
 /**
- * Signs in. Someone still on their default password isn't let in: `onPasswordChangeRequired` gets the sign-in,
- * which `useReplaceDefaultPassword` finishes once they've chosen a new one.
+ * Signs in. Someone still on their default password, or without a security PIN, isn't let in yet: `onStep` gets the
+ * sign-in, which the password and PIN steps finish.
  */
-export function useSignIn({
-  next,
-  onPasswordChangeRequired,
-}: {
-  next?: string
-  onPasswordChangeRequired: (step: PasswordChangeRequired) => void
-}) {
+export function useSignIn({ next, onStep }: { next?: string; onStep: (step: SignInStep) => void }) {
   const enterApp = useEnterApp(next)
   return useMutation({
     mutationFn: signIn,
     onSuccess: (pending, input: SignInInput) => {
       if (!pending.user.changed_password) {
-        onPasswordChangeRequired({ pending, currentPassword: input.password })
+        onStep({ kind: "password", pending, currentPassword: input.password })
+        return
+      }
+      if (needsPin(pending.user)) {
+        onStep({ kind: "pin", pending, password: input.password })
         return
       }
       enterApp(pending, pending.user)
@@ -54,16 +58,40 @@ export function useSignIn({
   })
 }
 
-/** Replaces the default password during sign-in, then lets them in. Failures go to the error modal. */
-export function useReplaceDefaultPassword({ pending, next }: { pending: PendingSignIn; next?: string }) {
+/**
+ * Replaces the default password during sign-in, then lets them in, or on to setting their PIN if they have none.
+ * Failures go to the error modal.
+ */
+export function useReplaceDefaultPassword({
+  pending,
+  next,
+  onStep,
+}: {
+  pending: PendingSignIn
+  next?: string
+  onStep: (step: SignInStep) => void
+}) {
   const enterApp = useEnterApp(next)
   return useMutation({
     mutationFn: changePasswordRequest,
-    onSuccess: (user) => {
+    onSuccess: (user, { new_password }) => {
+      if (needsPin(user)) {
+        onStep({ kind: "pin", pending: { ...pending, user }, password: new_password })
+        return
+      }
       enterApp(pending, user)
       toast.success("Password changed. You're signed in.")
     },
   })
+}
+
+/** Finishes a sign-in held back for the PIN, once it's set: lets them in with the updated user. */
+export function useFinishSignIn({ pending, next }: { pending: PendingSignIn; next?: string }) {
+  const enterApp = useEnterApp(next)
+  return (user: CurrentUser) => {
+    enterApp(pending, user)
+    toast.success("PIN set. You're signed in.")
+  }
 }
 
 /** Signs out on this device and returns to the sign-in page. */

@@ -13,7 +13,7 @@ import {
 } from "@/features/settings/components/sections/password-strength"
 import { passwordFormSchema } from "@/features/settings/schemas"
 import type { PasswordFormValues } from "@/features/settings/types"
-import { useReplaceDefaultPassword, type PasswordChangeRequired } from "../../hooks/use-auth-actions"
+import { useReplaceDefaultPassword, type SignInStep } from "../../hooks/use-auth-actions"
 
 const FIELDS: { name: "new_password" | "confirm_password"; label: string }[] = [
   { name: "new_password", label: "New password" },
@@ -27,10 +27,13 @@ const FIELDS: { name: "new_password" | "confirm_password"; label: string }[] = [
 export function NewPasswordForm({
   step,
   next,
+  onStep,
   onCancel,
 }: {
-  step: PasswordChangeRequired
+  step: Extract<SignInStep, { kind: "password" }>
   next?: string
+  /** Hands on to the PIN step, for someone who has no PIN yet. */
+  onStep: (step: SignInStep) => void
   /** Back to the sign-in form, e.g. to use a different account. */
   onCancel: () => void
 }) {
@@ -39,7 +42,7 @@ export function NewPasswordForm({
     defaultValues: { current_password: step.currentPassword, new_password: "", confirm_password: "" },
   })
   const values = useWatch({ control: form.control }) as PasswordFormValues
-  const { mutate: replacePassword, isPending } = useReplaceDefaultPassword({ pending: step.pending, next })
+  const { mutate: replacePassword, isPending } = useReplaceDefaultPassword({ pending: step.pending, next, onStep })
 
   const onSubmit = ({ current_password, new_password }: PasswordFormValues) => {
     // confirm_password only checks the typing; the API takes the other two.
@@ -69,7 +72,7 @@ export function NewPasswordForm({
         <PasswordChecklist items={checklistFor(values)} />
         <Button type="submit" className="h-11 w-full" disabled={isPending}>
           {isPending && <Loader2 className="animate-spin" aria-hidden />}
-          Save password and sign in <ArrowRight aria-hidden />
+          Save password and continue <ArrowRight aria-hidden />
         </Button>
         <Button type="button" variant="ghost" className="w-full" disabled={isPending} onClick={onCancel}>
           Use a different account

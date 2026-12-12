@@ -14,8 +14,8 @@ declare module "@tanstack/react-query" {
   }
 }
 
-/** Stand-in backend errors a form already shows next to the field. */
-const INLINE_CODES = new Set(["invalid_pin", "invalid_password"])
+/** Errors a form already shows in place: a wrong PIN or password, or a PIN still to set (or locked). */
+const INLINE_CODES = new Set(["invalid_pin", "invalid_password", "pin_not_set", "pin_locked"])
 
 type ReportError = (error: unknown, retry?: () => void) => void
 
