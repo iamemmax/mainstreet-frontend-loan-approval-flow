@@ -1,4 +1,5 @@
 import {
+  SlidersHorizontal,
   BriefcaseBusiness,
   Building2,
   Factory,
@@ -131,6 +132,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Package,
         permission: "admin:products",
         keywords: ["rates", "fees", "tenor"],
+      },
+      {
+        title: "System settings",
+        href: "/admin/settings",
+        icon: SlidersHorizontal,
+        permission: "admin:workflow",
+        keywords: ["constants", "team email", "inbox", "credit analyst", "mcc", "bcc", "head retail"],
       },
     ],
   },

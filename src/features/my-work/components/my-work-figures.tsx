@@ -10,6 +10,7 @@ import type { LoanTotals, MyWork } from "@/features/api/types/dashboard/dashboar
 import { amountKobo, openApplications } from "@/features/dashboard/utils/totals"
 import { formatCount } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 
 /** A count's amount, compact, for beside the figure. */
 function amountAside(totals: LoanTotals | undefined) {
@@ -18,7 +19,7 @@ function amountAside(totals: LoanTotals | undefined) {
 
 /** "Assessment", or "Verification and assessment" for a role with two stages. */
 function stageNames(work: MyWork) {
-  return work.stages.map((stage) => stage.stage_label).join(" and ")
+  return work.stages.map((stage) => LOAN_STAGE_LABELS[stage.stage]).join(" and ")
 }
 
 /** Waiting, returned and sent on, as the strip shows them. Returned turns amber when anything is there. */

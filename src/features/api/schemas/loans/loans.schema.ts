@@ -167,6 +167,8 @@ export const COLLATERAL_TYPES = [
   "INVENTORY",
   "JEWELRY",
   "CASH_DEPOSIT",
+  // Not in the API's CollateralTypeEnum yet: the backend must add it before cheques can be saved.
+  "BANK_CHEQUE",
 ] as const
 
 /** True for a type the form offers; the API may still send older ones (LAND, VEHICLE) on applications. */
@@ -184,6 +186,7 @@ export const COLLATERAL_TYPE_LABELS: Record<(typeof COLLATERAL_TYPES)[number], s
   INVENTORY: "Inventory",
   JEWELRY: "Jewelry",
   CASH_DEPOSIT: "Cash deposit",
+  BANK_CHEQUE: "Bank cheque",
 }
 /**
  * A booked application (LoanOut), without its records: the list and the confirmation only need these.
@@ -298,6 +301,10 @@ export const statementSchema = z.object({
   total_debits: z.string().nullable(),
   average_monthly_credits: z.string().nullable(),
   average_monthly_balance: z.string().nullable(),
+  /** Naira: the credits that count towards the turnover (those the credit analyst didn't leave out). */
+  total_turnover: z.string().nullable(),
+  /** Naira: `total_turnover` over the calendar months of its period. */
+  average_monthly_turnover: z.string().nullable(),
 })
 
 /** One application with every record that belongs to it (LoanOut). */

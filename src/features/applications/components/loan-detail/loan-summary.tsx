@@ -9,14 +9,27 @@ import { formatDate } from "@/lib/format/date"
 import { nairaToKobo } from "@/lib/format/money"
 import { Avatar } from "../detail/ui"
 import { LoanStatusBadge } from "../loans/loan-status-badge"
+import { flatRepayment } from "../loans/repayment"
 import { nameOf, titleCase } from "./format"
+import { StageTrack } from "./stage-track"
 
-/** One figure in the strip under the name. */
-function Figure({ label, children }: { label: string; children: ReactNode }) {
+/** The name the API gives a branch that isn't in a region yet; not worth showing. */
+const NO_REGION = "unassigned"
+
+/** The branch's region, or nothing when it hasn't been put in one. */
+function regionName(loan: LoanDetail): string | undefined {
+  const name = loan.region?.name
+  if (!name || name.toLowerCase() === NO_REGION) return undefined
+  return name
+}
+
+/** One figure in the row under the name. Columns after the first get a hairline on their left on wide cards. */
+function Figure({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="min-w-0 bg-card px-5 py-3 sm:px-6">
+    <div className="min-w-0 @2xl:border-l @2xl:border-border/70 @2xl:px-5 @2xl:first:border-l-0 @2xl:first:pl-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 truncate text-[15px] font-semibold tabular-nums">{children}</dd>
+      <dd className="mt-1 truncate text-lg font-semibold tracking-tight tabular-nums">{children}</dd>
+      {hint && <dd className="truncate text-xs text-muted-foreground">{hint}</dd>}
     </div>
   )
 }
@@ -27,6 +40,7 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
  */
 export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actions: ReactNode; footer?: ReactNode }) {
   const name = titleCase(nameOf(loan.loan_applicant))
+  const repayment = flatRepayment(loan.amount, loan.tenor_months, loan.interest_rate)
   const copy = () => {
     void navigator.clipboard?.writeText(loan.reference)
     toast.success(`Copied ${loan.reference}`)
@@ -37,7 +51,7 @@ export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actio
       aria-label="Application summary"
       className="@container overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_0_rgb(16_24_40/0.04)]"
     >
-      <header className="flex items-start gap-4 px-5 py-4 sm:px-6">
+      <header className="flex items-start gap-4 px-5 pt-5 sm:px-6">
         <Avatar name={name} className="hidden size-12 rounded-xl text-base @md:flex" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -67,18 +81,31 @@ export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actio
         </div>
       </header>
 
-      {/* The 1px gaps over a border-coloured backing draw the dividers, in two columns or four. */}
-      <dl className="grid grid-cols-2 gap-px border-t border-border/80 bg-border/60 @2xl:grid-cols-4">
-        <Figure label="Amount">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-5 pt-5 pb-5 sm:px-6 @2xl:grid-cols-4 @2xl:gap-x-0">
+        <Figure label="Amount requested">
           <MoneyText value={nairaToKobo(Number(loan.amount))} />
         </Figure>
-        <Figure label="Tenor">{loan.tenor_months} months</Figure>
-        <Figure label="Monthly rate">{Number(loan.interest_rate).toFixed(2)}% flat</Figure>
-        <Figure label="Branch">
+        <Figure
+          label="Monthly repayment"
+          hint={
+            <>
+              Total <MoneyText value={repayment.total} />
+            </>
+          }
+        >
+          <MoneyText value={repayment.monthly} />
+        </Figure>
+        <Figure label="Tenor" hint={`${Number(loan.interest_rate).toFixed(2)}% flat a month`}>
+          {loan.tenor_months} months
+        </Figure>
+        <Figure label="Branch" hint={regionName(loan)}>
           {loan.branch.name}
-          {loan.region && <span className="font-normal text-muted-foreground"> · {loan.region.name}</span>}
         </Figure>
       </dl>
+
+      <div className="border-t border-border/70 px-5 py-4 sm:px-6">
+        <StageTrack loan={loan} />
+      </div>
       {footer}
     </section>
   )

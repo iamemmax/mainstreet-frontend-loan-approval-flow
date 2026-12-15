@@ -67,7 +67,7 @@ function nextStagesText(row: StageDuration) {
 
 /** "Relationship officer: 0.6 days on average". */
 function journeyText(row: StageDuration) {
-  return `${row.stage_label}: ${formatDays(row.average_days ?? "0")} on average`
+  return `${LOAN_STAGE_LABELS[row.stage]}: ${formatDays(row.average_days ?? "0")} on average`
 }
 
 /** One stage: where it sends applications, its average, and the time half of them were sent on within. */
@@ -78,7 +78,7 @@ function StageTime({ row }: { row: StageDuration }) {
       <StageSwatch stage={row.stage} isEmpty={!isMeasured} />
       <div className="min-w-0 flex-1">
         <div className={cn("text-sm font-medium", !isMeasured && "text-muted-foreground")}>
-          {row.stage_label}{" "}
+          {LOAN_STAGE_LABELS[row.stage]}{" "}
           {row.next_stages.length > 0 && (
             <span className="font-normal text-muted-foreground">→ {nextStagesText(row)}</span>
           )}

@@ -13,6 +13,7 @@ import { pluralize } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
 import { amountKobo, openApplications } from "../utils/totals"
 import type { PipelineMeasure, PipelinePoint } from "./pipeline-chart"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 
 // The chart library loads only when the chart is on screen.
 const PipelineChart = dynamic(() => import("./pipeline-chart").then((module) => module.PipelineChart), {
@@ -29,7 +30,7 @@ const MEASURES: { value: PipelineMeasure; label: string }[] = [
 function pipelinePoints(overview: DashboardOverview): PipelinePoint[] {
   return overview.by_stage.map((row) => ({
     stage: row.stage,
-    label: row.stage_label,
+    label: LOAN_STAGE_LABELS[row.stage],
     count: row.count,
     amount: amountKobo(row.total_amount),
   }))

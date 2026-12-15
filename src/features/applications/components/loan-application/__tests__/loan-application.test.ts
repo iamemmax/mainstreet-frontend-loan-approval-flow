@@ -98,25 +98,18 @@ describe("loan application form", () => {
     expect(messages).toContain("Account number must be 10 digits")
   })
 
-  it("takes one collateral when it covers the loan, and asks for another when it doesn't", () => {
+  it("needs at least one collateral, but not one that covers the loan", () => {
     const values = completeApplication()
     // ₦4m against a ₦1.5m loan: one item is enough (here without guarantors, who would need one of their own).
     expect(problems({ ...values, guarantors: [], documents: [], collaterals: [values.collaterals[0]] })).toEqual([])
     const small = { ...values.collaterals[0], estimated_value: "1000000" }
-    expect(problems({ ...values, guarantors: [], documents: [], collaterals: [small] })).toContain(
-      "The collateral falls ₦500,000 short of the loan. Add another item to cover it.",
-    )
+    // ₦1m against a ₦1.5m loan: short, but allowed.
+    expect(problems({ ...values, guarantors: [], documents: [], collaterals: [small] })).toEqual([])
     // Two smaller items that cover it together are fine.
     expect(
       problems({ ...values, guarantors: [], documents: [], collaterals: [small, { ...small, record_id: undefined }] }),
     ).toEqual([])
-    expect(problems({ ...values, collaterals: [] })).toContain("Add collateral that covers the loan")
-  })
-
-  it("values collateral at its forced-sale value when one is given", () => {
-    const values = completeApplication()
-    const lowSale = { ...values.collaterals[0], estimated_value: "4000000", minimum_estimated_value: "1000000" }
-    expect(problems({ ...values, collaterals: [lowSale] })[0]).toMatch(/short of the loan/)
+    expect(problems({ ...values, collaterals: [] })).toContain("Add at least one collateral")
   })
 
   it("needs a document's type, and says what an Other document is", () => {

@@ -2,10 +2,8 @@ import type { FieldPath } from "react-hook-form"
 import { z } from "zod"
 import { COLLATERAL_TYPES, RECORD_OWNERS } from "@/features/api/schemas/loans/loans.schema"
 import { storedFileSchema } from "@/features/api/schemas/uploads/uploads.schema"
-import { collateralCover } from "../../utils/collateral-cover"
 import { isRealEstate, isShortMapLink, parseCoordinates } from "../../utils/coordinates"
 import { DOCUMENT_TYPES } from "../../utils/document-types"
-import { formatNaira, nairaToKobo } from "@/lib/format/money"
 
 /**
  * The loan application form. Field names follow POST /loans/ so the request is a straight copy; amounts and
@@ -176,38 +174,24 @@ export const loanApplicationFormSchema = z
         ctx.addIssue({ code: "custom", path: ["guarantors", index, "bvn"], message: "Already a guarantor" })
       }
     })
-    checkCollateralCover(values.collaterals, values.loan.amount, ctx)
+    checkHasCollateral(values.collaterals, ctx)
     checkCollateralOwners(values.collaterals, values.guarantors.length, ctx)
     checkGuarantorOwners(values.collaterals, values.guarantors.length, "collaterals", ctx)
     checkGuarantorOwners(values.documents, values.guarantors.length, "documents", ctx)
   })
 
 /**
- * One collateral is enough when its forced-sale value covers the loan; when it doesn't, the officer adds more until
- * they do together. Checked once the loan amount is known.
+ * At least one collateral is needed. It doesn't have to cover the loan: the meter shows any shortfall and the analyst
+ * weighs it at assessment.
  */
-function checkCollateralCover(
-  collaterals: { estimated_value: string; minimum_estimated_value: string }[],
-  loanAmount: string,
-  ctx: z.RefinementCtx,
-) {
-  if (collaterals.length === 0) {
-    ctx.addIssue({ code: "custom", path: ["collaterals"], message: "Add collateral that covers the loan" })
-    return
-  }
-  const cover = collateralCover(collaterals, loanAmount)
-  if (cover.loan === 0 || cover.isCovered) return
-  const shortfall = formatNaira(nairaToKobo(cover.shortfall))
-  ctx.addIssue({
-    code: "custom",
-    path: ["collaterals"],
-    message: `The collateral falls ${shortfall} short of the loan. Add another item to cover it.`,
-  })
+function checkHasCollateral(collaterals: unknown[], ctx: z.RefinementCtx) {
+  if (collaterals.length > 0) return
+  ctx.addIssue({ code: "custom", path: ["collaterals"], message: "Add at least one collateral" })
 }
 
 /**
  * The API needs at least one collateral of the borrower's, and one of a guarantor's when there are guarantors.
- * Checked only once there is collateral; with none, the cover check already asks for some.
+ * Checked only once there is collateral; with none, checkHasCollateral already asks for some.
  */
 function checkCollateralOwners(collaterals: { owner: string }[], guarantorCount: number, ctx: z.RefinementCtx) {
   if (collaterals.length === 0) return

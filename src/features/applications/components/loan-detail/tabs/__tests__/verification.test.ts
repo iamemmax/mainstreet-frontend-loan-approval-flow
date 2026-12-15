@@ -89,12 +89,11 @@ describe("verification checks", () => {
 })
 
 describe("visibleLoanTabs", () => {
-  it("gives the credit history and assessment tabs to the credit analyst and MCC", () => {
-    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST")).toEqual(
-      expect.arrayContaining(["credit", "assessment"]),
-    )
+  it("gives the assessment tab to the credit analyst and MCC, and no credit history tab", () => {
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST")).toContain("assessment")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST")).not.toContain("credit")
     expect(visibleLoanTabs(loanAt("MCC"), "MCC")).toContain("assessment")
-    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "BRANCH_MANAGER")).not.toContain("credit")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "BRANCH_MANAGER")).not.toContain("assessment")
     expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "RELATIONSHIP_OFFICER")).not.toContain("assessment")
   })
 

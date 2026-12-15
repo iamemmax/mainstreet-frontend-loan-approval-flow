@@ -1,6 +1,7 @@
 import type { ProgressBucket } from "@/features/api/types/reports/reports.types"
 import { STAGE_COLOR, STAGE_INK } from "@/features/dashboard/utils/stage-colors"
 import { formatPercent, pluralize } from "@/lib/format/money"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 
 /** Below this share a block is too narrow for its percentage; the list under the bar still gives it. */
 const LABEL_MIN_SHARE = 0.1
@@ -17,11 +18,13 @@ export function StageSplitBar({ buckets }: { buckets: ProgressBucket[] }) {
     <div
       className="flex h-7 gap-0.5"
       role="img"
-      aria-label={shown.map((bucket) => `${bucket.stage_label}: ${pluralize(bucket.count, "application")}`).join(", ")}
+      aria-label={shown
+        .map((bucket) => `${LOAN_STAGE_LABELS[bucket.stage]}: ${pluralize(bucket.count, "application")}`)
+        .join(", ")}
     >
       {shown.map((bucket) => {
         const share = bucket.count / total
-        const description = `${bucket.stage_label}: ${pluralize(bucket.count, "application")}, ${formatPercent(share, 0)} of those in progress`
+        const description = `${LOAN_STAGE_LABELS[bucket.stage]}: ${pluralize(bucket.count, "application")}, ${formatPercent(share, 0)} of those in progress`
         return (
           <div
             key={bucket.stage}

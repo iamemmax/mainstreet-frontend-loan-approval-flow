@@ -45,7 +45,7 @@ export function LoanRequest({ loan }: { loan: LoanDetail }) {
           </div>
         </figure>
 
-        <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @4xl:gap-0 @4xl:divide-x @4xl:[&>div:first-child]:pr-8 @4xl:[&>div+div]:pl-8">
+        <div className="grid gap-6 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @2xl:gap-0 @2xl:divide-x @2xl:[&>div:first-child]:pr-8 @2xl:[&>div+div]:pl-8">
           <div>
             <GroupLabel>Repayment</GroupLabel>
             <div className="flex flex-wrap items-baseline gap-x-2">
@@ -81,10 +81,7 @@ export function LoanRequest({ loan }: { loan: LoanDetail }) {
             <GroupLabel>Origination</GroupLabel>
             <dl className="divide-y">
               <Line label="Branch">{loan.branch.name}</Line>
-              <Line label="Channel">Branch</Line>
               <Line label="Relationship officer">{titleCase(nameOf(loan.relationship_officer))}</Line>
-              {/* The API has no agents yet, so every application comes direct. */}
-              <Line label="Referring agent">Direct</Line>
               <Line label="Submitted">{formatDate(loan.created_at)}</Line>
               <Line label="Last updated">
                 <time dateTime={loan.updated_at} title={formatDateTime(loan.updated_at)}>

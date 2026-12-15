@@ -10,6 +10,11 @@ const STYLES = {
     root: "inline-flex rounded-lg bg-muted p-0.5",
     item: "rounded-md px-3 py-1 text-xs data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-xs",
   },
+  /** Sub-views of a page section, with icons: a tray whose active option is raised. */
+  track: {
+    root: "inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border bg-muted/60 p-1",
+    item: "flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] whitespace-nowrap data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm [&_svg]:size-4 [&_svg]:shrink-0",
+  },
   /** Prominent views above a list: the active option is filled. */
   primary: {
     root: "flex gap-1 overflow-x-auto",

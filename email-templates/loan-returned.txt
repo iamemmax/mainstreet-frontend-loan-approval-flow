@@ -1,0 +1,23 @@
+Returned{% if is_with_recipient %} to you{% endif %}: {{ applicant_name }}
+
+{% if is_with_recipient %}Hello {{ recipient_first_name }}, {{ returned_by_name }} ({{ returned_by_role }}) has sent this application back to you. Read the reason below, make the changes, then send it on again.{% else %}Hello {{ recipient_first_name }}, {{ returned_by_name }} ({{ returned_by_role }}) has sent this application back to the {{ to_stage }} step. You're told because you're its relationship officer; whoever is at that step will pick it up.{% endif %}
+
+Why it was returned:
+{{ reason }}
+
+  Returned from:  {{ from_stage }}
+  Back with:      {{ to_stage }}
+
+  Loan reference:    {{ loan_reference }}
+  Amount requested:  {{ amount }}
+  Tenor:             {{ tenor_months }} months
+  Product:           {{ loan_product }}
+  Branch:            {{ branch_name }}
+  Returned:          {{ returned_at }}
+
+{% if is_with_recipient %}Fix and resend{% else %}View the application{% endif %}: {{ application_url }}
+You'll need to sign in first.
+
+--
+Sent to {{ recipient_email }} because {% if is_with_recipient %}this application was returned to your step{% else %}you're this application's relationship officer{% endif %}.
+Mainstreet Microfinance Bank Limited · Loan Approval Flow

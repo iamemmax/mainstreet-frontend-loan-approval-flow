@@ -16,8 +16,8 @@ const GRID = "grid content-start items-start gap-x-5 gap-y-5 sm:grid-cols-2"
 const TYPE_OPTIONS = DOCUMENT_TYPES.map((type) => ({ value: type, label: type }))
 
 /**
- * Step 5: supporting documents, each with its type, owner and one PDF or image, then the statements of account, PDF
- * only. Both are optional.
+ * Step 5: the statements of account (PDF only), then supporting documents, each with its type, owner and one PDF or
+ * image. Both are optional. The add button sits last so new documents appear at the bottom, next to it.
  */
 export function FilesStep() {
   const { control } = useFormContext<LoanApplicationFormValues>()
@@ -25,6 +25,7 @@ export function FilesStep() {
 
   return (
     <>
+      <Statements />
       {documents.fields.map((field, index) => (
         <FormCard
           key={field.id}
@@ -57,7 +58,6 @@ export function FilesStep() {
         </span>
         <ListMessage name="documents" />
       </div>
-      <Statements />
     </>
   )
 }

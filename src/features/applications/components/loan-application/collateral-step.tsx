@@ -11,7 +11,6 @@ import { ListMessage, SelectField, TextareaField, TextField } from "./form-field
 import { OwnerField } from "./owner-field"
 import { emptyCollateral, type LoanApplicationFormValues } from "./schema"
 import { isRealEstate } from "../../utils/coordinates"
-import { collateralCover } from "../../utils/collateral-cover"
 import { CollateralCoverMeter } from "./collateral-cover-meter"
 import { CollateralLocation } from "./collateral-location"
 import { StoredFilesField } from "./stored-files-field"
@@ -20,13 +19,10 @@ const GRID = "grid content-start items-start gap-x-5 gap-y-5 sm:grid-cols-2"
 
 const TYPE_OPTIONS = COLLATERAL_TYPES.map((type) => ({ value: type, label: COLLATERAL_TYPE_LABELS[type] }))
 
-/** Step 4: what's pledged against the loan. One item is enough if it covers the loan; otherwise add more until they do. */
+/** Step 4: what's pledged against the loan. At least one item; the meter shows how much of the loan they cover. */
 export function CollateralStep() {
   const { control } = useFormContext<LoanApplicationFormValues>()
   const collaterals = useFieldArray({ control, name: "collaterals" })
-  const values = useWatch({ control, name: "collaterals" })
-  const amount = useWatch({ control, name: "loan.amount" })
-  const isCovered = collateralCover(values ?? [], amount ?? "").isCovered
 
   return (
     <>
@@ -36,7 +32,7 @@ export function CollateralStep() {
             size="sm"
             icon={<ShieldCheck aria-hidden />}
             title="No collateral yet"
-            description="Add an item whose value covers the loan, or several that do together."
+            description="Add at least one item pledged against the loan."
           />
         </FormCard>
       )}
@@ -73,11 +69,7 @@ export function CollateralStep() {
       ))}
       <CollateralCoverMeter />
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant={isCovered || collaterals.fields.length === 0 ? "outline" : "default"}
-          onClick={() => collaterals.append(emptyCollateral())}
-        >
+        <Button type="button" variant="outline" onClick={() => collaterals.append(emptyCollateral())}>
           <Plus aria-hidden /> {collaterals.fields.length === 0 ? "Add collateral" : "Add another collateral"}
         </Button>
         <ListMessage name="collaterals" />

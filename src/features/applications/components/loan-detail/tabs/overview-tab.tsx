@@ -9,7 +9,7 @@ import { LoanRequest } from "./loan-request"
 import { StageHistory } from "./stage-history"
 import type { LoanTab } from "./tabs"
 
-/** The loan request, who the applicant is, recent activity and how it has moved between stages. */
+/** The loan request, who the applicant is, how it has moved between stages, and recent activity. */
 export function OverviewTab({ loan, onOpenTab }: { loan: LoanDetail; onOpenTab: (tab: LoanTab) => void }) {
   const applicant = loan.loan_applicant
 
@@ -17,7 +17,7 @@ export function OverviewTab({ loan, onOpenTab }: { loan: LoanDetail; onOpenTab: 
     <div className="space-y-5">
       <LoanRequest loan={loan} />
 
-      <div className="grid gap-5 @4xl:grid-cols-2">
+      <div className="grid gap-5 @2xl:grid-cols-2">
         <Section
           title="Applicant at a glance"
           action={<TextLink onClick={() => onOpenTab("parties")}>Full profile</TextLink>}
@@ -39,10 +39,10 @@ export function OverviewTab({ loan, onOpenTab }: { loan: LoanDetail; onOpenTab: 
           </dl>
         </Section>
 
-        <RecentActivity id={loan.id} onViewAll={() => onOpenTab("activity")} />
+        <StageHistory loan={loan} />
       </div>
 
-      <StageHistory loan={loan} />
+      <RecentActivity id={loan.id} onViewAll={() => onOpenTab("activity")} />
     </div>
   )
 }
