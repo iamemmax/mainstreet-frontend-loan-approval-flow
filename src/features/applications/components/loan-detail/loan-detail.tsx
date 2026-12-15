@@ -19,7 +19,6 @@ import { StageNote } from "./stage-note"
 import { ActivityTab } from "./tabs/activity-tab"
 import { AssessmentTab } from "./tabs/assessment-tab"
 import { CounterOffersTab } from "./tabs/counter-offers-tab"
-import { CreditTab } from "./tabs/credit-tab"
 import { OverviewTab } from "./tabs/overview-tab"
 import { PartiesTab } from "./tabs/parties-tab"
 import { LOAN_TAB_LABELS, visibleLoanTabs, type LoanTab } from "./tabs/tabs"
@@ -56,7 +55,8 @@ export function LoanDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-5">
-      {BACK_LINK}
+      {/* On wider screens the breadcrumb leads back to the list; phones show only its last crumb. */}
+      <div className="sm:hidden">{BACK_LINK}</div>
 
       {/* The panel's top lines up with the summary card. */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -97,7 +97,6 @@ export function LoanDetail({ id }: { id: string }) {
             {shownTab === "overview" && <OverviewTab loan={loan} onOpenTab={setTab} />}
             {shownTab === "parties" && <PartiesTab loan={loan} />}
             {shownTab === "verification" && <VerificationTab loan={loan} onAction={onAction} />}
-            {shownTab === "credit" && <CreditTab loan={loan} />}
             {shownTab === "assessment" && <AssessmentTab loan={loan} />}
             {shownTab === "offers" && <CounterOffersTab loan={loan} />}
             {shownTab === "votes" && <VotesTab loan={loan} />}

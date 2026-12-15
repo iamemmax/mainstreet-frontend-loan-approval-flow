@@ -3,6 +3,8 @@ import { fetchLoanRecommendationRequest } from "@/features/api/loans/loan-recomm
 import { fetchLoanStatementsRequest } from "@/features/api/loans/loan-statements"
 import { removeLoanStatementsRequest } from "@/features/api/loans/remove-loan-statements"
 import { saveLoanRecommendationRequest } from "@/features/api/loans/save-loan-recommendation"
+import { fetchStatementTransactionsRequest } from "@/features/api/loans/statement-transactions"
+import { statementTurnoverActionRequest } from "@/features/api/loans/statement-turnover-action"
 import { adminAxios } from "@/lib/axios"
 
 jest.mock("@/lib/axios", () => ({ adminAxios: { get: jest.fn(), put: jest.fn(), patch: jest.fn(), post: jest.fn() } }))
@@ -29,6 +31,8 @@ const STATEMENT = {
   total_debits: null,
   average_monthly_credits: null,
   average_monthly_balance: null,
+  total_turnover: null,
+  average_monthly_turnover: null,
   warnings: [],
   created_at: "2026-11-14T10:00:00Z",
   transactions: [],
@@ -69,6 +73,47 @@ describe("loan statements", () => {
     jest.mocked(adminAxios.post).mockResolvedValueOnce({ data: STATEMENTS })
     await removeLoanStatementsRequest({ id: "loan-1", statementIds: ["s0"] })
     expect(adminAxios.post).toHaveBeenCalledWith("/api/v1/loans/loan-1/statements/remove/", { statement_ids: ["s0"] })
+  })
+})
+
+describe("statement transactions", () => {
+  const TRANSACTION = {
+    id: "t1",
+    position: 0,
+    date: "2026-06-02",
+    value_date: null,
+    description: "TRANSFER FROM ADA STORES",
+    debit: null,
+    credit: "250000.00",
+    balance: "460000.00",
+    counts_as_inflow: true,
+    turnover_status: "INCLUDED",
+  }
+
+  it("reads a page of a statement's transactions with its filters", async () => {
+    const page = { count: 1, next: null, previous: null, results: [TRANSACTION] }
+    jest.mocked(adminAxios.get).mockResolvedValueOnce({ data: { ...STATEMENTS, data: page } })
+    const params = { page: 1, page_size: 50, inflows_only: true, turnover_status: "INCLUDED" as const }
+    const result = await fetchStatementTransactionsRequest("loan-1", "s1", params)
+    expect(adminAxios.get).toHaveBeenCalledWith("/api/v1/loans/loan-1/statements/s1/transactions/", { params })
+    expect(result.results[0].turnover_status).toBe("INCLUDED")
+  })
+
+  it("leaves a transaction out of the turnover", async () => {
+    const answer = { changed: true, statement: { ...STATEMENT, status: "COMPLETED", total_turnover: "100.00" } }
+    jest.mocked(adminAxios.post).mockResolvedValueOnce({ data: { ...STATEMENTS, data: answer } })
+    const result = await statementTurnoverActionRequest({
+      id: "loan-1",
+      statementId: "s1",
+      transactionId: "t1",
+      turnoverStatus: "NOT_INCLUDED",
+    })
+    expect(adminAxios.post).toHaveBeenCalledWith("/api/v1/loans/loan-1/statements/turnover-action/", {
+      statement_id: "s1",
+      transaction_id: "t1",
+      turnover_status: "NOT_INCLUDED",
+    })
+    expect(result).toMatchObject({ changed: true, statement: { total_turnover: "100.00" } })
   })
 })
 

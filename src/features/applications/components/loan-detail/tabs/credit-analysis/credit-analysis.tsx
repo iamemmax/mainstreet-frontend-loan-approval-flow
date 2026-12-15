@@ -18,6 +18,7 @@ import { appraisalAssessment } from "../../../../utils/appraisal-assessment"
 import { appraisalFigures } from "../../../../utils/appraisal-figures"
 import { amountOf } from "../../../../utils/credit-analysis"
 import { Section } from "../../../detail/ui"
+import { AnalystComments } from "./analyst-comments"
 import { AppraisalSection } from "./appraisal-section"
 import { BankTurnover } from "./bank-turnover"
 import { EditableContext } from "./fields"
@@ -25,13 +26,15 @@ import { FillFromReport } from "./fill-from-report"
 import { appraisalBodyFrom, appraisalFormValues } from "./form-values"
 import { HistoryTable } from "./history-table"
 import { KeyRatios } from "./key-ratios"
+import { ApplicantParticulars } from "./particulars"
 import { appraisalFormSchema, type AppraisalFormValues } from "./schema"
 import { SecurityTable } from "./security-table"
 import { SignOffs } from "./sign-offs"
+import { VerifiedGuarantors } from "./verified-guarantors"
 
 /**
  * The appraisal sheet (the bank's CAM), from GET /loans/{id}/appraisal-analysis/: credit history here and elsewhere,
- * bank turnover, collateral and the appraisal inputs, with the figures and credit parameters the system works out.
+ * bank turnover, collateral and the appraisal inputs, the guarantors and the analyst's comments, with the figures and credit parameters the system works out.
  * The credit analyst fills it in while the application is with them; the MCC read it.
  */
 export function CreditAnalysis({ loan }: { loan: LoanDetail }) {
@@ -75,6 +78,9 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
       <FormProvider {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <KeyRatios assessment={assessment} />
+          <Section title="Applicant and loan" description="From the application, as booked">
+            <ApplicantParticulars loan={loan} />
+          </Section>
           <Section
             title="Credit history with Mainstreet"
             description="Loans the applicant has had with the bank. Shown for the record, not used in the figures."
@@ -103,6 +109,15 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
           </Section>
           <Section title="Appraisal and parameters" description="Enter the figures on the left; the rest is worked out">
             <AppraisalSection figures={figures} isDirty={isDirty} />
+          </Section>
+          <Section
+            title="Guarantors"
+            description="Each guarantor's details, and whether their BVN passed the identity check"
+          >
+            <VerifiedGuarantors loan={loan} />
+          </Section>
+          <Section title="Credit analyst comments">
+            <AnalystComments loanId={loan.id} />
           </Section>
           <Section title="Sign-offs" description="Each desk's recommendation, from what happened on the application">
             <SignOffs loan={loan} recommendedAmount={amountOf(values.appraisal?.recommended_amount ?? "")} />

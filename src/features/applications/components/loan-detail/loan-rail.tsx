@@ -21,6 +21,7 @@ import { nameOf } from "./format"
 import { CommentComposer, LoanCommentList } from "./loan-comments"
 import { counterOfferHold } from "./tabs/counter-offers/counter-offer-rules"
 import type { LoanMove } from "./move-loan-dialog"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 
 /** What can happen to an application from the actions panel. "vote" opens the MCC votes. */
 export type LoanAction = LoanMove | "cancel" | "vote"
@@ -91,7 +92,7 @@ export function LoanActions({ loan, onAction }: { loan: LoanDetail; onAction: (a
   }
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">It&apos;s with you, as {loan.stage_label}.</p>
+      <p className="text-sm text-muted-foreground">It&apos;s with you, as {LOAN_STAGE_LABELS[loan.stage]}.</p>
       {access.canAdvance && <SendOnButton loan={loan} onAction={onAction} />}
       {access.canVote && (
         <Button className="w-full" onClick={() => onAction("vote")}>

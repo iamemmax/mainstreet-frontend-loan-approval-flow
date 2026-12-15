@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
+import { FileSpreadsheet, Gauge, ReceiptText } from "lucide-react"
 import { ErrorState } from "@/components/shared/empty-state"
 import { SegmentedControl } from "@/components/shared/segmented-control"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,18 +17,48 @@ import { AppraisalFiguresList } from "./credit-analysis/appraisal-section"
 import { CreditAnalysis } from "./credit-analysis/credit-analysis"
 import { KeyRatios } from "./credit-analysis/key-ratios"
 import { seesCreditAnalysis } from "./tabs"
+import { StatementTransactions } from "./transactions/statement-transactions"
 
-/** The two views of Assessment: the result at a glance, or the whole appraisal sheet. */
-type AssessmentView = "summary" | "appraisal"
+/** The views of Assessment: the result at a glance, the whole appraisal sheet, or the statements' transactions. */
+type AssessmentView = "summary" | "appraisal" | "transactions"
 
-const VIEW_OPTIONS: { value: AssessmentView; label: string }[] = [
-  { value: "summary", label: "Summary" },
-  { value: "appraisal", label: "Appraisal sheet" },
+const VIEW_OPTIONS: { value: AssessmentView; label: ReactNode }[] = [
+  {
+    value: "summary",
+    label: (
+      <>
+        <Gauge aria-hidden /> Summary
+      </>
+    ),
+  },
+  {
+    value: "appraisal",
+    label: (
+      <>
+        <FileSpreadsheet aria-hidden /> Appraisal sheet
+      </>
+    ),
+  },
+  {
+    value: "transactions",
+    label: (
+      <>
+        <ReceiptText aria-hidden /> Transactions
+      </>
+    ),
+  },
 ]
+
+/** Draws the view picked. */
+function AssessmentViewBody({ view, loan }: { view: AssessmentView; loan: LoanDetail }) {
+  if (view === "appraisal") return <CreditAnalysis loan={loan} />
+  if (view === "transactions") return <StatementTransactions loan={loan} />
+  return <SummaryView loan={loan} />
+}
 
 /**
  * Assessment. Everyone with it sees the appraisal's result and the analyst's recommendation; the credit analyst and
- * the MCC can also open the whole appraisal sheet, which the analyst fills in.
+ * the MCC can also open the whole appraisal sheet, which the analyst fills in, and the statements' transactions.
  */
 export function AssessmentTab({ loan }: { loan: LoanDetail }) {
   const {
@@ -42,9 +73,9 @@ export function AssessmentTab({ loan }: { loan: LoanDetail }) {
         value={view}
         onChange={setView}
         aria-label="Assessment view"
-        variant="primary"
+        variant="track"
       />
-      {view === "summary" ? <SummaryView loan={loan} /> : <CreditAnalysis loan={loan} />}
+      <AssessmentViewBody view={view} loan={loan} />
     </div>
   )
 }

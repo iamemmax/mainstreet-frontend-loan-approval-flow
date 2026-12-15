@@ -175,7 +175,8 @@ export function HistoryTable({ kind }: { kind: HistoryKind }) {
           )}
         </table>
       </div>
-      {isEditable && (
+      {/* Mainstreet's own loans come from the credit report (Fill from report); only other lenders' are added by hand. */}
+      {isEditable && kind === "external" && (
         <Button type="button" variant="outline" size="sm" onClick={() => rows.append(emptyBorrowingRow())}>
           <Plus aria-hidden /> Add a loan
         </Button>

@@ -2,6 +2,7 @@ import { Ban, Building2, ClipboardCheck, FileText, ShieldCheck, Vote } from "luc
 import { ToneBadge } from "@/components/shared/status-badge"
 import type { Tone } from "@/components/shared/tone"
 import type { LoanListItem, LoanStage } from "@/features/api/types/loans/loans.types"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 
 /** The tone and icon each stage is shown with, wherever stages appear. */
 export const STAGE_STYLE: Record<LoanStage, { tone: Tone; icon: typeof Ban }> = {
@@ -33,7 +34,7 @@ export function LoanStatusBadge({
   const { tone, icon: Icon } = STAGE_STYLE[loan.stage]
   return (
     <ToneBadge tone={tone} className={className} icon={<Icon aria-hidden />}>
-      {loan.stage_label}
+      {LOAN_STAGE_LABELS[loan.stage]}
     </ToneBadge>
   )
 }

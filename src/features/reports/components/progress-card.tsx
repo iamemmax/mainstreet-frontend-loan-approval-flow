@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { ReportCard } from "./report-card"
 import { StageSplitBar } from "./stage-split-bar"
 import { StageSwatch } from "./stage-swatch"
+import { LOAN_STAGE_LABELS } from "@/features/api/schemas/loans/loans.schema"
 
 /** Name, count and value columns, shared by the header and every row so they line up. */
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_3rem_7.5rem] items-center gap-x-3"
@@ -41,7 +42,7 @@ function StageRow({ bucket }: { bucket: ProgressBucket }) {
         <StageSwatch stage={bucket.stage} isEmpty={isEmpty} />
         <span className="min-w-0">
           <span className={cn("block truncate text-sm font-medium", isEmpty && "text-muted-foreground")}>
-            {bucket.stage_label}
+            {LOAN_STAGE_LABELS[bucket.stage]}
           </span>
           <span className="block text-xs text-muted-foreground">{bucket.percent}% through</span>
         </span>
