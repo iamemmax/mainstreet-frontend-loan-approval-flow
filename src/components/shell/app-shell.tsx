@@ -7,7 +7,6 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { SessionProvider, useSession, useStaffSession } from "@/features/auth/hooks/use-session"
-import { setIntent } from "@/lib/navigation/intent"
 import { canAny } from "@/lib/rbac/can"
 import { requiredPermissionFor } from "@/lib/rbac/routes"
 import { AppSidebar } from "./app-sidebar"
@@ -23,15 +22,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = useAuth()
   const session = useStaffSession(user)
   const router = useRouter()
-  const pathname = usePathname()
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      // Come back here after signing in, without putting it in the URL.
-      setIntent("afterSignIn", pathname)
       router.replace("/login")
     }
-  }, [isLoading, isAuthenticated, router, pathname])
+  }, [isLoading, isAuthenticated, router])
 
   if (!session) return <ShellSkeleton />
 

@@ -20,14 +20,14 @@ type SignInValues = z.infer<typeof signInFormSchema>
  * Work email and password. A failed sign-in is explained in the error modal; someone still on their default
  * password is handed to `onStep` instead of being let in.
  */
-export function SignInForm({ next, onStep }: { next?: string; onStep: (step: SignInStep) => void }) {
+export function SignInForm({ onStep }: { onStep: (step: SignInStep) => void }) {
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInFormSchema),
     defaultValues: { email: "", password: "", remember: false },
     mode: "onChange",
     reValidateMode: "onChange",
   })
-  const { mutate: signIn, isPending } = useSignIn({ next, onStep })
+  const { mutate: signIn, isPending } = useSignIn({ onStep })
 
   const onSubmit = (values: SignInValues) => {
     signIn(values)
