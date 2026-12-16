@@ -1,5 +1,4 @@
 "use client"
-
 import { useState } from "react"
 import { toast } from "sonner"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
@@ -11,6 +10,7 @@ import { RecordRowMenu } from "../record-row-menu"
 import { SectorFormDialog } from "./sector-form-dialog"
 
 type OpenPanel = "edit" | "history" | "delete" | null
+
 
 /** The ⋯ menu on a sector row: edit, see its history, delete. */
 export function SectorRowActions({ sector }: { sector: Sector }) {
