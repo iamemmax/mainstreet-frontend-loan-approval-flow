@@ -95,6 +95,7 @@ const ANALYSIS: AppraisalAnalysis = appraisalAnalysisSchema.parse({
       description: "",
       estimated_value: "4000000.00",
       forced_sale_value: null,
+      address: "",
       chassis_number: "",
       registration_number: "",
       colour: "",
@@ -145,10 +146,16 @@ describe("saving the appraisal", () => {
   it("sends the appraisal on the first save, and only the sections that changed", () => {
     const values = structuredClone(loaded)
     values.collaterals[0].forced_sale_value = "3,000,000"
+    values.collaterals[0].address = " 12 Allen Avenue, Ikeja "
     const body = appraisalBodyFrom(values, loaded, true)
     expect(Object.keys(body).sort()).toEqual(["appraisal", "collaterals"])
     expect(body.appraisal).toMatchObject({ recommended_amount: "1500000", cash_at_bank: null, tenor_months: 6 })
-    expect(body.collaterals?.[0]).toMatchObject({ id: "c1", forced_sale_value: "3000000", year: null })
+    expect(body.collaterals?.[0]).toMatchObject({
+      id: "c1",
+      forced_sale_value: "3000000",
+      address: "12 Allen Avenue, Ikeja",
+      year: null,
+    })
   })
 
   it("sends a borrowing list whole: saved rows with their id, new ones without", () => {
@@ -191,9 +198,16 @@ describe("who sees the appraisal sheet", () => {
   const atAnalyst = { stage: "CREDIT_ANALYST" } as LoanDetail
 
   it("shows it to the credit analyst and the MCC, from the analyst's stage on", () => {
-    expect(seesCreditAnalysis(atAnalyst, "CREDIT_ANALYST")).toBe(true)
-    expect(seesCreditAnalysis(atAnalyst, "MCC")).toBe(true)
-    expect(seesCreditAnalysis(atAnalyst, "HEAD_SME")).toBe(false)
-    expect(seesCreditAnalysis({ stage: "BRANCH_SUPERVISOR" } as LoanDetail, "CREDIT_ANALYST")).toBe(false)
+    expect(seesCreditAnalysis(atAnalyst, "CREDIT_ANALYST", false)).toBe(true)
+    expect(seesCreditAnalysis(atAnalyst, "MCC", false)).toBe(true)
+    expect(seesCreditAnalysis(atAnalyst, "HEAD_SME", false)).toBe(false)
+    expect(seesCreditAnalysis({ stage: "BRANCH_SUPERVISOR" } as LoanDetail, "CREDIT_ANALYST", false)).toBe(false)
+  })
+
+  it("shows it to the branch supervisor only when they assess it, and to MCC after them", () => {
+    const atSupervisor = { stage: "HEAD_RETAIL" } as LoanDetail
+    expect(seesCreditAnalysis(atSupervisor, "HEAD_RETAIL", true)).toBe(true)
+    expect(seesCreditAnalysis(atSupervisor, "HEAD_RETAIL", false)).toBe(false)
+    expect(seesCreditAnalysis({ stage: "MCC" } as LoanDetail, "MCC", true)).toBe(true)
   })
 })

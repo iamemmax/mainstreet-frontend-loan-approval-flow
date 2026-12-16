@@ -40,7 +40,10 @@ const RETURNS_FROM: readonly LoanStage[] = [
 ]
 /** The identity checks are run by the branch manager (retail) or the team lead (SME). */
 const CHECKS_RUN_AT: readonly LoanStage[] = ["BRANCH_MANAGER", "TEAM_LEAD"]
-/** The credit assessment is the credit analyst's. */
+/**
+ * The credit assessment is the credit analyst's, or the branch supervisor's (head retail) for an application small
+ * enough to skip the analyst (see `LoanAccessOptions`).
+ */
 const ANALYSED_AT: readonly LoanStage[] = ["CREDIT_ANALYST"]
 /** Counter offers are made (and deleted, while not sent) by the credit analyst, MCC and BCC, at their stage. */
 const COUNTER_OFFERS_AT: readonly LoanStage[] = ["CREDIT_ANALYST", "MCC", "BCC"]
@@ -89,7 +92,7 @@ export interface LoanAccess {
   canCancel: boolean
   /** Run the identity checks: the branch manager (retail) or team lead (SME), at their stage. */
   canRunChecks: boolean
-  /** Record the credit assessment: the credit analyst, at their stage. */
+  /** Record the credit assessment: the credit analyst at their stage, or the branch supervisor when they assess it. */
   canAssess: boolean
   /** Make or delete a counter offer: the credit analyst, MCC or BCC, at their stage. */
   canCounterOffer: boolean
@@ -169,8 +172,20 @@ function approvingMccLevel(loan: AccessLoan): number | null {
   return null
 }
 
+/** What the loan itself can't say about access, worked out from the system constants. */
+export interface LoanAccessOptions {
+  /** The branch supervisor assesses it instead of the credit analyst, as its amount is within their limit. */
+  supervisorAssesses?: boolean
+}
+
+/** True when the assessment is done at the application's current stage. */
+function isAssessedAt(stage: LoanStage, { supervisorAssesses = false }: LoanAccessOptions): boolean {
+  if (ANALYSED_AT.includes(stage)) return true
+  return stage === "HEAD_RETAIL" && supervisorAssesses
+}
+
 /** What this user may do to the application. A signed-out user (null) may do nothing. */
-export function loanAccess(loan: AccessLoan, user: AccessUser | null): LoanAccess {
+export function loanAccess(loan: AccessLoan, user: AccessUser | null, options: LoanAccessOptions = {}): LoanAccess {
   const isMine = user !== null && isAtUsersStage(loan, user)
   const mccLevel = loan.stage === "MCC" ? (loan.mcc_stage ?? null) : null
   return {
@@ -180,7 +195,7 @@ export function loanAccess(loan: AccessLoan, user: AccessUser | null): LoanAcces
     canReturn: isMine && RETURNS_FROM.includes(loan.stage),
     canCancel: isMine,
     canRunChecks: isMine && CHECKS_RUN_AT.includes(loan.stage),
-    canAssess: isMine && ANALYSED_AT.includes(loan.stage),
+    canAssess: isMine && isAssessedAt(loan.stage, options),
     canCounterOffer: isMine && COUNTER_OFFERS_AT.includes(loan.stage),
     canRecommend: isMine && (mccLevel === 1 || mccLevel === 2),
     canFinalApprove: isMine && (mccLevel === 2 || mccLevel === 3 || loan.stage === "BCC"),

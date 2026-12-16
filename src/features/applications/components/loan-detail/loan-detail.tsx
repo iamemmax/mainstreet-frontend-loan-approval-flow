@@ -20,6 +20,7 @@ import { AssessmentTab } from "./tabs/assessment-tab"
 import { CounterOffersTab } from "./tabs/counter-offers-tab"
 import { OverviewTab } from "./tabs/overview-tab"
 import { PartiesTab } from "./tabs/parties-tab"
+import { useSupervisorAssessed } from "../../hooks/use-supervisor-assessed"
 import { LOAN_TAB_LABELS, visibleLoanTabs, type LoanTab } from "./tabs/tabs"
 import { VerificationTab } from "./tabs/verification-tab"
 
@@ -39,6 +40,7 @@ export function LoanDetail({ id }: { id: string }) {
     authState: { user },
   } = useAuth()
   const [tab, setTab] = useState<LoanTab>("overview")
+  const supervisorAssesses = useSupervisorAssessed(loan)
   // The action being confirmed in a dialog, if any.
   const [action, setAction] = useState<LoanAction | null>(null)
 
@@ -47,7 +49,7 @@ export function LoanDetail({ id }: { id: string }) {
 
   if (error) return <LoanError error={error} onRetry={() => refetch()} />
   if (isPending) return <DetailSkeleton />
-  const tabs = visibleLoanTabs(loan, user?.role)
+  const tabs = visibleLoanTabs(loan, user?.role, supervisorAssesses)
   // A tab that no longer applies (e.g. after a stage change) falls back to the overview.
   const shownTab = tabs.includes(tab) ? tab : "overview"
 

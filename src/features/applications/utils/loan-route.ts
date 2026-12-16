@@ -107,6 +107,23 @@ export function skipsCreditAnalyst(amount: string, assessmentAmount: string | nu
   return Number(amount) <= Number(assessmentAmount)
 }
 
+/** True once a retail application has reached the branch supervisor (head retail): it is there, or has been. */
+export function hasReachedSupervisor(loan: Pick<LoanDetail, "stage" | "stage_actions">): boolean {
+  if (loan.stage === "HEAD_RETAIL") return true
+  return loan.stage_actions.some((action) => action.from_stage === "HEAD_RETAIL" || action.to_stage === "HEAD_RETAIL")
+}
+
+/**
+ * True when the branch supervisor assesses the application instead of the credit analyst: a retail application that
+ * has reached them and is small enough to go from them straight to MCC (see `skipsCreditAnalyst`).
+ */
+export function isSupervisorAssessed(
+  loan: Pick<LoanDetail, "stage" | "stage_actions" | "amount">,
+  assessmentAmount: string | null | undefined,
+): boolean {
+  return hasReachedSupervisor(loan) && skipsCreditAnalyst(loan.amount, assessmentAmount)
+}
+
 /** Every stage before this one on the category's route, nearest first; empty when the category isn't known. */
 export function earlierStages(stage: LoanStage, category: LoanProductCategory | null): LoanStage[] {
   if (!category) return []

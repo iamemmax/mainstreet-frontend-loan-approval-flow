@@ -9,7 +9,7 @@ import { AnalysisInput } from "./fields"
 import type { AppraisalFormValues } from "./schema"
 import { SHEET_HEAD, SHEET_TOTAL } from "./sheet-section"
 
-const COLUMNS = ["Collateral", "Chassis no.", "Registration no.", "Colour", "Year", "Forced-sale value (₦)"]
+const COLUMNS = ["Collateral", "Address", "Chassis no.", "Registration no.", "Colour", "Year", "Forced-sale value (₦)"]
 
 /** Vehicles carry chassis and registration numbers; other collateral leaves those columns empty. */
 function isVehicle(collateralType: string): boolean {
@@ -30,8 +30,8 @@ function totalValuation(values: AppraisalFormValues): number {
 }
 
 /**
- * The application's collateral with the forced-sale value the analyst puts on each and each vehicle's particulars,
- * then any stock hypothecated on top. Only collateral with a forced-sale value counts towards collateral cover.
+ * The application's collateral with the address and forced-sale value the analyst puts on each and each vehicle's
+ * particulars, then any stock hypothecated on top. Only collateral with a forced-sale value counts towards collateral cover.
  */
 export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisal[] }) {
   const values = useWatch() as AppraisalFormValues
@@ -39,7 +39,7 @@ export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisa
   const stockHypothecation = amountOf(values.appraisal?.stock_hypothecation_value ?? "")
   return (
     <div className="overflow-x-auto rounded-xl border border-border/80">
-      <table className="w-full min-w-[42rem] text-sm">
+      <table className="w-full min-w-[68rem] text-sm">
         <thead className={`${SHEET_HEAD} text-left`}>
           <tr>
             {COLUMNS.map((column) => (
@@ -72,18 +72,21 @@ export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisa
                     <MoneyText value={nairaToKobo(Number(collateral.estimated_value) || 0)} />
                   </span>
                 </td>
+                <td className="min-w-48 px-2 py-1.5">
+                  <AnalysisInput name={`${path}.address`} label={`${collateral.name} address`} />
+                </td>
                 {isVehicle(collateral.collateral_type) ? (
                   <>
-                    <td className="px-2 py-1.5">
+                    <td className="min-w-44 px-2 py-1.5">
                       <AnalysisInput name={`${path}.chassis_number`} label="Chassis number" />
                     </td>
-                    <td className="px-2 py-1.5">
+                    <td className="min-w-32 px-2 py-1.5">
                       <AnalysisInput name={`${path}.registration_number`} label="Registration number" />
                     </td>
-                    <td className="px-2 py-1.5">
+                    <td className="min-w-28 px-2 py-1.5">
                       <AnalysisInput name={`${path}.colour`} label="Colour" />
                     </td>
-                    <td className="w-20 px-2 py-1.5">
+                    <td className="w-24 min-w-24 px-2 py-1.5">
                       <AnalysisInput name={`${path}.year`} label="Year" kind="digits" />
                     </td>
                   </>
@@ -104,7 +107,7 @@ export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisa
             )
           })}
           <tr className="align-top">
-            <td colSpan={5} className="py-2 pr-2 pl-3">
+            <td colSpan={6} className="py-2 pr-2 pl-3">
               <span className="block font-medium">Stock hypothecation</span>
               <span className="text-xs text-muted-foreground">
                 Client / guarantor · stock pledged on top of the collateral above, entered under Appraisal and
@@ -118,7 +121,7 @@ export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisa
         </tbody>
         <tfoot className={SHEET_TOTAL}>
           <tr>
-            <th scope="row" colSpan={5} className="px-3 py-2 text-left">
+            <th scope="row" colSpan={6} className="px-3 py-2 text-left">
               Total collateral valuation
             </th>
             <td className="py-2 pr-3 pl-2 text-right tabular-nums">

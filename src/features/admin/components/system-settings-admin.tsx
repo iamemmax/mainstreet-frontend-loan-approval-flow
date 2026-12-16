@@ -102,8 +102,8 @@ function SettingsForm({ constants }: { constants: SystemConstants }) {
           <CardHeader className="border-b">
             <CardTitle>Branch Supervisor</CardTitle>
             <CardDescription>
-              Retail applications of this amount or less go from branch supervisor straight to MCC, past the credit
-              analyst. Leave it empty to send every application to the credit analyst.
+              Retail applications of this amount or less are assessed by the branch supervisor and go from them straight
+              to MCC, past the credit analyst. Leave it empty to send every application to the credit analyst.
             </CardDescription>
           </CardHeader>
           <CardContent>

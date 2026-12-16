@@ -13,6 +13,7 @@ import { formatDateTime } from "@/lib/format/date"
 import { AppraisalFiguresList } from "./credit-analysis/appraisal-section"
 import { CreditAnalysis } from "./credit-analysis/credit-analysis"
 import { KeyRatios } from "./credit-analysis/key-ratios"
+import { useSupervisorAssessed } from "../../../hooks/use-supervisor-assessed"
 import { seesCreditAnalysis } from "./tabs"
 import { StatementTransactions } from "./transactions/statement-transactions"
 
@@ -54,15 +55,17 @@ function AssessmentViewBody({ view, loan }: { view: AssessmentView; loan: LoanDe
 }
 
 /**
- * Assessment. Everyone with it sees the appraisal's result; the credit analyst and
- * the MCC can also open the whole appraisal sheet, which the analyst fills in, and the statements' transactions.
+ * Assessment. Everyone with it sees the appraisal's result; the credit analyst and the MCC can also open the whole
+ * appraisal sheet, which the analyst fills in, and the statements' transactions. For an application small enough to
+ * skip the analyst, the branch supervisor fills it in instead.
  */
 export function AssessmentTab({ loan }: { loan: LoanDetail }) {
   const {
     authState: { user },
   } = useAuth()
   const [view, setView] = useState<AssessmentView>("summary")
-  if (!seesCreditAnalysis(loan, user?.role)) return <SummaryView loan={loan} />
+  const supervisorAssesses = useSupervisorAssessed(loan)
+  if (!seesCreditAnalysis(loan, user?.role, supervisorAssesses)) return <SummaryView loan={loan} />
   return (
     <div className="space-y-5">
       <SegmentedControl

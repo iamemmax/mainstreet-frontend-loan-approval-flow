@@ -56,10 +56,11 @@ const turnoverAccountSchema = z.object({
   ),
 })
 
-/** One collateral's forced-sale value and vehicle particulars. */
+/** One collateral's forced-sale value, address and vehicle particulars. */
 const collateralRowSchema = z.object({
   id: z.string(),
   forced_sale_value: optionalNumber,
+  address: z.string().max(255, "At most 255 characters"),
   chassis_number: z.string().max(50, "At most 50 characters"),
   registration_number: z.string().max(30, "At most 30 characters"),
   colour: z.string().max(30, "At most 30 characters"),

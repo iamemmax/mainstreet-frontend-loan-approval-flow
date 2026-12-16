@@ -18,16 +18,28 @@ function branchStages(route: readonly LoanStage[]): LoanStage[] {
 
 /**
  * Every desk's sign-off on the application, the bottom of the bank's CAM sheet, built from what actually happened:
- * each branch desk's move on, the analyst's move to MCC (at the recommended amount), then each MCC
- * level's, BCC's and the applicant's decision.
+ * each branch desk's move on, the assessor's move to MCC (at the recommended amount), then each MCC level's, BCC's and
+ * the applicant's decision. The assessor is the credit analyst, or the branch supervisor for a loan that skips them.
  */
-export function SignOffs({ loan, recommendedAmount }: { loan: LoanDetail; recommendedAmount: number }) {
+export function SignOffs({
+  loan,
+  recommendedAmount,
+  assessorStage,
+}: {
+  loan: LoanDetail
+  recommendedAmount: number
+  assessorStage: LoanStage
+}) {
   const { category } = useLoanRoute(loan)
   const requested = Number(loan.amount)
   // Until the category is known, only the relationship officer's line can be told.
   const route = category ? LOAN_ROUTES[category] : (["RELATIONSHIP_OFFICER"] as const)
-  const rows: SignOff[] = branchStages(route).map((stage) => stageSignOff(loan, stage, route, requested))
-  if (category) rows.push(stageSignOff(loan, "CREDIT_ANALYST", route, recommendedAmount))
+  const rows: SignOff[] = branchStages(route).map((stage) =>
+    stageSignOff(loan, stage, route, stage === assessorStage ? recommendedAmount : requested),
+  )
+  if (category && assessorStage === "CREDIT_ANALYST") {
+    rows.push(stageSignOff(loan, "CREDIT_ANALYST", route, recommendedAmount))
+  }
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border/80">

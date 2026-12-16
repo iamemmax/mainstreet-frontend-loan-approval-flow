@@ -110,6 +110,7 @@ export function appraisalFormValues(analysis: AppraisalAnalysis): AppraisalFormV
     collaterals: analysis.collaterals.map((collateral) => ({
       id: collateral.id,
       forced_sale_value: nairaText(collateral.forced_sale_value),
+      address: collateral.address,
       chassis_number: collateral.chassis_number,
       registration_number: collateral.registration_number,
       colour: collateral.colour,
@@ -207,6 +208,7 @@ export function appraisalBodyFrom(
     body.collaterals = values.collaterals.map((collateral) => ({
       id: collateral.id,
       forced_sale_value: decimalOrNull(collateral.forced_sale_value),
+      address: collateral.address.trim(),
       chassis_number: collateral.chassis_number.trim(),
       registration_number: collateral.registration_number.trim(),
       colour: collateral.colour.trim(),
