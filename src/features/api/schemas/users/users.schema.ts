@@ -13,6 +13,8 @@ export const STAFF_ROLES = [
   "HEAD_SME",
   "CREDIT_ANALYST",
   "MCC",
+  "BCC",
+  "DISBURSEMENT",
 ] as const
 
 export const staffRoleSchema = z.enum(STAFF_ROLES)
@@ -28,6 +30,8 @@ export const STAFF_ROLE_LABELS: Record<(typeof STAFF_ROLES)[number], string> = {
   HEAD_SME: "Head SME",
   CREDIT_ANALYST: "Credit analyst",
   MCC: "MCC",
+  BCC: "BCC",
+  DISBURSEMENT: "Disbursement",
 }
 
 /** The three levels of the Micro Credit Committee. New MCC members start at level 1. */

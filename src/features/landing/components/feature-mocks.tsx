@@ -48,7 +48,7 @@ const DESKS = [
   {
     initials: "NI",
     name: "Ngozi Ibe",
-    stage: "Committee · 1 of 2 votes",
+    stage: "MCC · Level 2",
     time: "Due tomorrow",
     tone: "text-muted-foreground",
   },

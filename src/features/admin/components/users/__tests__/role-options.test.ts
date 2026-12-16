@@ -8,8 +8,18 @@ describe("roles by loan type", () => {
       "HEAD_RETAIL",
       "CREDIT_ANALYST",
       "MCC",
+      "BCC",
+      "DISBURSEMENT",
     ])
-    expect(rolesFor("SME")).toEqual(["RELATIONSHIP_OFFICER", "TEAM_LEAD", "HEAD_SME", "CREDIT_ANALYST", "MCC"])
+    expect(rolesFor("SME")).toEqual([
+      "RELATIONSHIP_OFFICER",
+      "TEAM_LEAD",
+      "HEAD_SME",
+      "CREDIT_ANALYST",
+      "MCC",
+      "BCC",
+      "DISBURSEMENT",
+    ])
   })
 
   it("keeps one-flow roles to their flow, and never offers the system administrator", () => {

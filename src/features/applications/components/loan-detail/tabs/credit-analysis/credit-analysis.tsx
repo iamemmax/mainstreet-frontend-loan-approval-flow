@@ -17,18 +17,18 @@ import { useLoanAccess } from "../../../../hooks/use-loan-access"
 import { appraisalAssessment } from "../../../../utils/appraisal-assessment"
 import { appraisalFigures } from "../../../../utils/appraisal-figures"
 import { amountOf } from "../../../../utils/credit-analysis"
-import { Section } from "../../../detail/ui"
 import { AnalystComments } from "./analyst-comments"
 import { AppraisalSection } from "./appraisal-section"
+import { CounterOfferPrompt, type RecommendedTerms } from "./counter-offer-prompt"
 import { BankTurnover } from "./bank-turnover"
 import { EditableContext } from "./fields"
-import { FillFromReport } from "./fill-from-report"
 import { appraisalBodyFrom, appraisalFormValues } from "./form-values"
 import { HistoryTable } from "./history-table"
 import { KeyRatios } from "./key-ratios"
 import { ApplicantParticulars } from "./particulars"
 import { appraisalFormSchema, type AppraisalFormValues } from "./schema"
 import { SecurityTable } from "./security-table"
+import { SheetSection } from "./sheet-section"
 import { SignOffs } from "./sign-offs"
 import { VerifiedGuarantors } from "./verified-guarantors"
 
@@ -78,23 +78,22 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
       <FormProvider {...form}>
         <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <KeyRatios assessment={assessment} />
-          <Section title="Applicant and loan" description="From the application, as booked">
+          <SheetSection title="Applicant and loan" description="From the application, as booked">
             <ApplicantParticulars loan={loan} />
-          </Section>
-          <Section
+          </SheetSection>
+          <SheetSection
             title="Credit history with Mainstreet"
             description="Loans the applicant has had with the bank. Shown for the record, not used in the figures."
-            action={<FillFromReport loan={loan} />}
           >
             <HistoryTable kind="internal" />
-          </Section>
-          <Section
+          </SheetSection>
+          <SheetSection
             title="External borrowing history"
             description="Loans with other banks and lenders. Enter each one by hand, from what the applicant declares and their statements show."
           >
             <HistoryTable kind="external" />
-          </Section>
-          <Section
+          </SheetSection>
+          <SheetSection
             title="Bank turnover"
             description="Business credits into each account over the six months before applying. Leave out loan disbursements, transfers between their own accounts, reversals, refunds and capital injections."
           >
@@ -103,30 +102,51 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
               active={activeTurnover}
               fromStatements={statementTurnover}
             />
-          </Section>
-          <Section title="Security and collateral" description="At forced-sale value, with each vehicle's particulars">
+          </SheetSection>
+          <SheetSection
+            title="Security and collateral"
+            description="At forced-sale value, with each vehicle's particulars"
+          >
             <SecurityTable collaterals={analysis.collaterals} />
-          </Section>
-          <Section title="Appraisal and parameters" description="Enter the figures on the left; the rest is worked out">
-            <AppraisalSection figures={figures} isDirty={isDirty} />
-          </Section>
-          <Section
+          </SheetSection>
+          <SheetSection
+            title="Appraisal and parameters"
+            description="Enter the figures on the left; the summary on the right is worked out as you type"
+          >
+            <div className="space-y-5">
+              <AppraisalSection figures={figures} assessment={assessment} isDirty={isDirty} />
+              <CounterOfferPrompt loan={loan} terms={recommendedTerms(values)} />
+            </div>
+          </SheetSection>
+          <SheetSection
             title="Guarantors"
             description="Each guarantor's details, and whether their BVN passed the identity check"
           >
             <VerifiedGuarantors loan={loan} />
-          </Section>
-          <Section title="Credit analyst comments">
-            <AnalystComments loanId={loan.id} />
-          </Section>
-          <Section title="Sign-offs" description="Each desk's recommendation, from what happened on the application">
+          </SheetSection>
+          <SheetSection title="Credit analyst comments">
+            <AnalystComments loan={loan} />
+          </SheetSection>
+          <SheetSection
+            title="Sign-offs"
+            description="Each desk's recommendation, from what happened on the application"
+          >
             <SignOffs loan={loan} recommendedAmount={amountOf(values.appraisal?.recommended_amount ?? "")} />
-          </Section>
+          </SheetSection>
           <SaveBar canEdit={canAssess} analysis={analysis} isDirty={isDirty} isPending={save.isPending} />
         </form>
       </FormProvider>
     </EditableContext.Provider>
   )
+}
+
+/** The recommended amount, rate and tenor as typed on the sheet. */
+function recommendedTerms(values: AppraisalFormValues): RecommendedTerms {
+  return {
+    amount: values.appraisal?.recommended_amount ?? "",
+    interest_rate: values.appraisal?.interest_rate ?? "",
+    tenor_months: values.appraisal?.tenor_months ?? "",
+  }
 }
 
 /** When the appraisal was last saved, and by whom. */

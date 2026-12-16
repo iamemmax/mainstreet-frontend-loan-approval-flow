@@ -7,11 +7,12 @@ import { useMemo, useState } from "react"
 import { DataTable } from "@/components/shared/data-table/data-table"
 import { useTableState } from "@/components/shared/data-table/use-table-state"
 import { EmptyState } from "@/components/shared/empty-state"
+import { ExportButton } from "@/components/shared/export-button"
 import { FilterBar, useFilterState, type FilterDef } from "@/components/shared/filter-bar"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { useLoanProducts } from "@/features/api/loan-products/list-loan-products"
-import { useLoans } from "@/features/api/loans/list-loans"
+import { fetchLoansRequest, useLoans } from "@/features/api/loans/list-loans"
 import {
   LOAN_STAGE_LABELS,
   LOAN_STAGES,
@@ -21,9 +22,11 @@ import {
 } from "@/features/api/schemas/loans/loans.schema"
 import type { LoanStage, LoanStatus } from "@/features/api/types/loans/loans.types"
 import { useAuth } from "@/features/auth/hooks/AuthContext"
+import { fetchAllPages } from "@/lib/api/fetch-all-pages"
 import { formatCount } from "@/lib/format/money"
 import { takeIntent } from "@/lib/navigation/intent"
 import { loanAccess, stageOfRole } from "../../utils/loan-access"
+import { downloadLoansCsv } from "../../utils/loan-export"
 import { loanColumns } from "./loan-columns"
 import { LoanQuickViews } from "./loan-quick-views"
 import { LoanSheet } from "./loan-sheet"
@@ -97,14 +100,25 @@ export function LoansList() {
     STATUS_FILTER,
     { type: "faceted", key: "product", label: "Product", icon: Package, options: productOptions },
   ]
-  const { data, isPending, isFetching, error, refetch } = useLoans({
-    page: table.page,
-    page_size: table.pageSize,
+  const listFilters = {
     search: filters.str("search"),
     stage: filters.list("stage")?.filter(isLoanStage),
     status: filters.list("status")?.filter(isLoanStatus),
     loan_product: filters.list("product"),
+  }
+  const { data, isPending, isFetching, error, refetch } = useLoans({
+    ...listFilters,
+    page: table.page,
+    page_size: table.pageSize,
   })
+  // The export takes every application the filters match, not just the page on show.
+  const exportLoans = async () => {
+    const loans = await fetchAllPages((page, pageSize) =>
+      fetchLoansRequest({ ...listFilters, page, page_size: pageSize }),
+    )
+    if (loans.length > 0) downloadLoansCsv("applications", loans)
+    return loans.length
+  }
 
   return (
     <div className="space-y-5">
@@ -112,14 +126,17 @@ export function LoansList() {
         title="Applications"
         description={listDescription(data?.count, isOfficer)}
         actions={
-          // Only relationship officers book applications.
-          isOfficer && (
-            <Button asChild>
-              <Link href="/applications/new">
-                <FilePlus aria-hidden /> New application
-              </Link>
-            </Button>
-          )
+          <>
+            <ExportButton onExport={exportLoans} noun="application" />
+            {/* Only relationship officers book applications. */}
+            {isOfficer && (
+              <Button asChild>
+                <Link href="/applications/new">
+                  <FilePlus aria-hidden /> New application
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
       <DataTable

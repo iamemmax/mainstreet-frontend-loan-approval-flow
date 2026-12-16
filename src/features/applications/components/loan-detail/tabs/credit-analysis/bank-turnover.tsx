@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import { monthLabel, turnoverSummary, type TurnoverTotals } from "../../../../utils/credit-analysis"
 import { AnalysisInput } from "./fields"
 import type { AppraisalFormValues } from "./schema"
+import { SHEET_HEAD, SHEET_TOTAL } from "./sheet-section"
 
 /** Naira as "₦1,200,000", or a dash for nothing. */
 function money(naira: number | null): string {
@@ -86,7 +87,7 @@ export function BankTurnover({
       <p className="text-xs text-muted-foreground">{versionLine(active)}</p>
       <div className="overflow-x-auto rounded-xl border border-border/80">
         <table className="w-full min-w-[44rem] text-sm">
-          <thead className="bg-muted/50 text-xs text-muted-foreground">
+          <thead className={SHEET_HEAD}>
             <tr>
               <th scope="col" rowSpan={2} className="border-r px-3 py-2 text-left font-medium">
                 Month
@@ -143,7 +144,7 @@ export function BankTurnover({
               )
             })}
           </tbody>
-          <tfoot className="border-t bg-muted/30 font-medium">
+          <tfoot className={SHEET_TOTAL}>
             {(["total", "average"] as const).map((row) => (
               <tr key={row} className={cn(row === "average" && "text-primary")}>
                 <th scope="row" className="border-r px-3 py-2 text-left">

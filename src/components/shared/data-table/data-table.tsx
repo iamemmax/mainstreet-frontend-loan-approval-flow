@@ -53,6 +53,8 @@ interface DataTableProps<TData, S extends string> {
   title?: ReactNode
   /** Short facts beside the title, joined with dots: ["113 in total", "Sorted by last update"]. */
   meta?: ReactNode[]
+  /** Buttons at the end of the title row, e.g. Export. */
+  actions?: ReactNode
   /** Search and filters, shown in the card header above the table. */
   toolbar?: ReactNode
   bulkActions?: (selected: TData[], clear: () => void) => ReactNode
@@ -82,6 +84,7 @@ export function DataTable<TData, S extends string>({
   emptyState,
   title,
   meta,
+  actions,
   toolbar,
   bulkActions,
   pageSizeOptions,
@@ -159,6 +162,7 @@ export function DataTable<TData, S extends string>({
                   {m}
                 </span>
               ))}
+              {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
             </div>
           )}
           {toolbar}

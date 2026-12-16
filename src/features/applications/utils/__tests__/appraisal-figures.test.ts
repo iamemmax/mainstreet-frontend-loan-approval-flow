@@ -47,7 +47,7 @@ describe("appraisal figures", () => {
       debt_to_income_percent: "65.70",
       gearing_percent: "26.86",
       asset_to_loan_ratio: "4.67",
-      collateral_cover_percent: "833.33",
+      tangible_collateral_coverage: "833.33",
     })
   })
 

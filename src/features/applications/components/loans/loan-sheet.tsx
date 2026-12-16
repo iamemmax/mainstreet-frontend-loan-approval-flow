@@ -16,7 +16,6 @@ import { formatDate } from "@/lib/format/date"
 import { nairaToKobo } from "@/lib/format/money"
 import { Masked, naira, nameOf, ownerName } from "../loan-detail/format"
 import { InfoGrid, SheetSection } from "../preview/sheet-ui"
-import { LoanIdentityCheck } from "./loan-identity"
 import { LoanStatusBadge } from "./loan-status-badge"
 import { flatRepayment } from "./repayment"
 
@@ -103,8 +102,6 @@ function SheetBody({ loan, onClose }: { loan: LoanDetail; onClose: () => void })
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 [scrollbar-width:thin]">
-        <LoanIdentityCheck />
-
         <SheetSection
           icon={FileText}
           title="Documents"

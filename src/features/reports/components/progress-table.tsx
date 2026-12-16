@@ -2,11 +2,15 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/shared/data-table/data-table"
 import type { TableState } from "@/components/shared/data-table/use-table-state"
 import { EmptyState } from "@/components/shared/empty-state"
+import { ExportButton } from "@/components/shared/export-button"
 import { InitialsAvatar } from "@/components/shared/initials-avatar"
 import { MoneyText } from "@/components/shared/money-text"
 import { LoanStatusBadge } from "@/features/applications/components/loans/loan-status-badge"
+import { fetchLoanProgressRequest } from "@/features/api/reports/loan-progress"
 import type { LoanProgress, LoanProgressPage } from "@/features/api/types/reports/reports.types"
 import { amountKobo } from "@/features/dashboard/utils/totals"
+import { fetchAllPages } from "@/lib/api/fetch-all-pages"
+import { downloadCsv } from "@/lib/export/csv"
 import { formatDate } from "@/lib/format/date"
 
 const COLUMNS: ColumnDef<LoanProgress>[] = [
@@ -62,6 +66,25 @@ const COLUMNS: ColumnDef<LoanProgress>[] = [
   },
 ]
 
+/** Saves every active application's progress as a CSV, and says how many. */
+async function exportProgress(): Promise<number> {
+  const rows = await fetchAllPages((page, pageSize) => fetchLoanProgressRequest({ page, page_size: pageSize }))
+  if (rows.length === 0) return 0
+  downloadCsv(
+    `active-applications-${formatDate(new Date(), "yyyy-MM-dd")}.csv`,
+    ["Reference", "Applicant", "Stage", "Progress (%)", "Amount (NGN)", "Applied"],
+    rows.map((loan) => [
+      loan.reference,
+      loan.applicant_name,
+      loan.stage_label,
+      loan.percent,
+      Number(loan.amount),
+      formatDate(loan.created_at, "yyyy-MM-dd"),
+    ]),
+  )
+  return rows.length
+}
+
 /** Every active application and how far it is through the flow, newest first, a page at a time. */
 export function ProgressTable({
   data,
@@ -83,6 +106,7 @@ export function ProgressTable({
       aria-label="Active applications"
       title="Active applications"
       meta={["Newest first"]}
+      actions={<ExportButton onExport={exportProgress} noun="application" />}
       columns={COLUMNS}
       data={data?.results}
       total={data?.count}

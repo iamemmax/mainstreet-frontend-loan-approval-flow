@@ -8,9 +8,9 @@ import { EASE_OUT } from "./presets"
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <m.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: EASE_OUT }}
+      transition={{ duration: 0.15, ease: EASE_OUT }}
     >
       {children}
     </m.div>

@@ -20,7 +20,7 @@ import { AnswerPinDialog } from "./answer-pin-dialog"
 /** What each refusal from the API means for the applicant. */
 const ERROR_BY_STATUS: Record<number, string> = {
   400: "That PIN isn't right. Check the email and try again. After 5 wrong PINs the offer locks until we send a new one.",
-  404: "There's no counter offer waiting for an answer on this loan. It may have been answered already, or replaced by a newer one.",
+  404: "There's no loan offer waiting for an answer on this loan. It may have been answered already.",
   429: "Too many tries. Please wait an hour, then try again.",
 }
 
@@ -46,7 +46,7 @@ const ICON_TONE = {
 
 /** The answer, once it's in: what they accepted or declined, and when. */
 function AnswerResult({ result }: { result: CounterOfferAnswer }) {
-  const accepted = result.status === "ACCEPTED"
+  const accepted = result.applicant_response === "APPROVED"
   return (
     <div className="space-y-5 text-center">
       <CardIcon tone={accepted ? "success" : "muted"}>
@@ -72,8 +72,10 @@ function AnswerResult({ result }: { result: CounterOfferAnswer }) {
           </div>
         ))}
       </dl>
-      {result.responded_at && (
-        <p className="text-xs text-muted-foreground">Recorded {formatDateTime(result.responded_at)}</p>
+      {result.applicant_responded_at && (
+        <p className="text-xs text-muted-foreground">
+          {result.reference} · Recorded {formatDateTime(result.applicant_responded_at)}
+        </p>
       )}
     </div>
   )
@@ -112,9 +114,9 @@ function AnswerPrompt({
           <MailOpen className="size-6" aria-hidden />
         </CardIcon>
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight">Answer your counter offer</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Answer your loan offer</h1>
           <p className="text-sm text-muted-foreground">
-            The new terms are in the email we sent you. Choose your answer, then confirm it with the PIN from the same
+            The terms are in the email we sent you. Choose your answer, then confirm it with the PIN from the same
             email.
           </p>
         </div>

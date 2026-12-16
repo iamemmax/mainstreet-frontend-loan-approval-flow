@@ -10,19 +10,27 @@ import {
 import { identitySchema } from "../identities/identities.schema"
 import { fileOutSchema } from "../uploads/uploads.schema"
 
-export const LOAN_STATUSES = ["ACTIVE", "CANCELLED"] as const
+/**
+ * ACTIVE while it moves through the stages; PENDING_APPROVAL once finally approved and waiting on the applicant's
+ * answer to the loan offer; DISBURSED once paid out. CANCELLED and DISBURSED never change again.
+ */
+export const LOAN_STATUSES = ["ACTIVE", "PENDING_APPROVAL", "CANCELLED", "DISBURSED"] as const
 export const loanStatusSchema = z.enum(LOAN_STATUSES)
 
 export const LOAN_STATUS_LABELS: Record<(typeof LOAN_STATUSES)[number], string> = {
   ACTIVE: "Active",
+  PENDING_APPROVAL: "Pending approval",
   CANCELLED: "Cancelled",
+  DISBURSED: "Disbursed",
 }
 
 /**
  * Where an application is in the approval flow, as the backend's LoanStage defines it. Each stage is named after the
  * role that works it. The route depends on the product's category (see `LOAN_ROUTES`):
  * retail goes relationship officer → branch manager → branch supervisor (HEAD_RETAIL) → credit analyst → MCC,
- * SME goes relationship officer → team lead → head SME → credit analyst → MCC.
+ * SME goes relationship officer → team lead → head SME → credit analyst → MCC. Both then end the same way: MCC (levels
+ * 1 to 3) → BCC (only if MCC level 3 sends it on) → PENDING_APPROVAL (finally approved, waiting on the applicant) →
+ * DISBURSEMENT (the applicant accepted).
  */
 export const LOAN_STAGES = [
   "RELATIONSHIP_OFFICER",
@@ -33,6 +41,9 @@ export const LOAN_STAGES = [
   "HEAD_SME",
   "CREDIT_ANALYST",
   "MCC",
+  "BCC",
+  "PENDING_APPROVAL",
+  "DISBURSEMENT",
 ] as const
 export const loanStageSchema = z.enum(LOAN_STAGES)
 
@@ -45,7 +56,31 @@ export const LOAN_STAGE_LABELS: Record<(typeof LOAN_STAGES)[number], string> = {
   HEAD_SME: "Head SME",
   CREDIT_ANALYST: "Credit analyst",
   MCC: "MCC",
+  BCC: "BCC",
+  PENDING_APPROVAL: "Pending approval",
+  DISBURSEMENT: "Disbursement",
 }
+
+/** The MCC level an application is with at the MCC stage; only members of that level act on it. */
+export const mccStageSchema = z.union([z.literal(1), z.literal(2), z.literal(3)])
+
+/**
+ * The applicant's answer to the loan offer the final approval emails them: PENDING until it's sent, SENT until they
+ * answer, then APPROVED (on to disbursement) or DECLINED.
+ */
+export const APPLICANT_RESPONSES = ["PENDING", "SENT", "APPROVED", "DECLINED"] as const
+export const applicantResponseSchema = z.enum(APPLICANT_RESPONSES)
+
+/** Each kind of move recorded in `stage_actions`. */
+export const LOAN_STAGE_ACTIONS = [
+  "ADVANCE",
+  "RETURN",
+  "MCC_RECOMMENDATION",
+  "FINAL_APPROVAL",
+  "APPLICANT_ACCEPT",
+  "APPLICANT_DECLINE",
+  "DISBURSE",
+] as const
 
 /**
  * The old branch supervisor step, which the app no longer shows: head retail (HEAD_RETAIL) is now called the branch
@@ -59,9 +94,12 @@ export const SHOWN_LOAN_STAGES = LOAN_STAGES.filter((stage) => stage !== RETIRED
 /** One move between stages (LoanStageActionOut). */
 export const loanStageActionSchema = z.object({
   id: z.string(),
-  action: z.enum(["ADVANCE", "RETURN"]),
+  action: z.enum(LOAN_STAGE_ACTIONS),
   from_stage: loanStageSchema,
   to_stage: loanStageSchema,
+  /** The MCC levels either side of an MCC recommendation; null away from MCC. */
+  from_mcc_stage: mccStageSchema.nullable().default(null),
+  to_mcc_stage: mccStageSchema.nullable().default(null),
   /** The note for the next stage, or what to fix on a return. May be empty on an advance. */
   reason: z.string(),
   performed_by: userSummarySchema.nullable(),
@@ -145,6 +183,9 @@ export const loanListItemSchema = z.object({
   tenor_months: z.number().int(),
   /** Percent a month, flat, as a decimal string: the product's rate when the application was made. */
   interest_rate: z.string(),
+  /** The applicant's answer to the loan offer. Read leniently while older API builds leave it out. */
+  applicant_response: applicantResponseSchema.default("PENDING"),
+  applicant_response_label: z.string().default(""),
   ...auditFields,
 })
 
@@ -167,7 +208,6 @@ export const COLLATERAL_TYPES = [
   "INVENTORY",
   "JEWELRY",
   "CASH_DEPOSIT",
-  // Not in the API's CollateralTypeEnum yet: the backend must add it before cheques can be saved.
   "BANK_CHEQUE",
 ] as const
 
@@ -310,6 +350,22 @@ export const statementSchema = z.object({
 /** One application with every record that belongs to it (LoanOut). */
 export const loanDetailSchema = loanSchema.extend({
   cancelled_by: userSummarySchema.nullable(),
+  /** At the MCC stage, the level it's with; null at every other stage. */
+  mcc_stage: mccStageSchema.nullable().default(null),
+  /** True once MCC (level 2 or 3) or BCC gave the final approval. */
+  final_approval: z.boolean().default(false),
+  /** Where the final approval was given (MCC or BCC): only that role returns or cancels it at PENDING_APPROVAL. */
+  final_approval_stage: loanStageSchema.nullable().catch(null),
+  /** ISO date-time; null until finally approved. */
+  final_approved_at: z.string().nullable().default(null),
+  final_approved_by: userSummarySchema.nullable().default(null),
+  /** ISO date-time the loan offer was emailed; null until then. */
+  offer_sent_at: z.string().nullable().default(null),
+  /** ISO date-time the applicant answered the offer; null until then. */
+  applicant_responded_at: z.string().nullable().default(null),
+  /** ISO date-time; null until disbursed. */
+  disbursed_at: z.string().nullable().default(null),
+  disbursed_by: userSummarySchema.nullable().default(null),
   loan_applicant: loanApplicantSchema,
   guarantors: z.array(guarantorSchema),
   collaterals: z.array(collateralSchema),
@@ -321,6 +377,12 @@ export const loanDetailSchema = loanSchema.extend({
 
 /** GET and PUT /loans/{id}/, and its advance, return and cancel actions. */
 export const loanDetailResponseSchema = z.object({ ...responseFields, data: loanDetailSchema })
+
+/** POST /loans/{id}/final-approval/: the application, with the loan offer's PIN outside production (null in it). */
+export const loanFinalApprovalResponseSchema = z.object({
+  ...responseFields,
+  data: loanDetailSchema.extend({ offer_pin: z.string().nullable().default(null) }),
+})
 
 export const LOAN_IDENTITY_CHECKS = ["BVN", "NIN", "CAC", "DRIVERS_LICENSE"] as const
 export const loanIdentityCheckTypeSchema = z.enum(LOAN_IDENTITY_CHECKS)
@@ -358,6 +420,12 @@ export const loanReturnInputSchema = z.object({
   stage: loanStageSchema,
   /** Required: what to fix. */
   reason: z.string().trim().min(1, "Say what needs fixing").max(1000, "Keep it under 1,000 characters"),
+})
+
+/** POST /loans/{id}/mcc-recommendation/, final-approval/ and disburse/ (LoanDecisionInRequest), with the PIN. */
+export const loanDecisionInputSchema = z.object({
+  /** Optional, kept in `stage_actions`. */
+  reason: z.string().trim().max(1000, "Keep it under 1,000 characters"),
 })
 
 /** POST /loans/{id}/cancel/ (LoanCancelInRequest). */

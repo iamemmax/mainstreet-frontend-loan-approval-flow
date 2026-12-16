@@ -14,8 +14,6 @@ export const PERMISSIONS = [
   "approval:delegate",
   "offer:generate",
   "offer:send",
-  "handover:view",
-  "handover:export",
   "reports:view",
   "reports:export",
   "pii:reveal",
@@ -72,7 +70,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   credit_analyst: [...APPROVER_BASE, "assessment:edit"],
   head_of_credit: [...APPROVER_BASE, "reports:export", "audit:view", "application:export"],
   final_approver: [...APPROVER_BASE, "reports:export", "audit:view"],
-  finance_officer: ["application:view", "handover:view", "handover:export", "reports:view"],
+  finance_officer: ["application:view", "reports:view"],
   auditor: [
     "application:view",
     "application:view_all",

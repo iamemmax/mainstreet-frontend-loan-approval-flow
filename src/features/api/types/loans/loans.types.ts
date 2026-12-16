@@ -22,6 +22,10 @@ import type {
   loanProductSummarySchema,
   loanStatusSchema,
   statementSchema,
+  applicantResponseSchema,
+  loanDecisionInputSchema,
+  loanFinalApprovalResponseSchema,
+  mccStageSchema,
 } from "../../schemas/loans/loans.schema"
 import type { COLLATERAL_TYPES } from "../../schemas/loans/loans.schema"
 import type { StoredFile } from "../uploads/uploads.types"
@@ -206,6 +210,23 @@ export interface CancelLoanInput {
 }
 
 /** What POST /loans/{id}/advance/ takes: which application, and an optional note. */
+export type LoanDecisionInput = z.infer<typeof loanDecisionInputSchema>
+
+/** What POST /loans/{id}/mcc-recommendation/, final-approval/ and disburse/ take: the note, plus the caller's PIN. */
+export interface LoanDecisionRequest {
+  id: string
+  input: LoanDecisionInput & { pin: string }
+}
+
+export type LoanFinalApprovalResponse = z.infer<typeof loanFinalApprovalResponseSchema>
+
+/** The finally approved application, with `offer_pin` outside production. */
+export type LoanFinalApproval = LoanFinalApprovalResponse["data"]
+
+export type ApplicantResponse = z.infer<typeof applicantResponseSchema>
+
+export type MccStage = z.infer<typeof mccStageSchema>
+
 export interface AdvanceLoanInput {
   id: string
   /** The form's note, plus the caller's 4-digit security PIN from the PIN modal. */

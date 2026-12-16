@@ -3,7 +3,6 @@
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Breadcrumbs } from "./breadcrumbs"
 import { HEADER_ICON_BUTTON } from "./header-styles"
-import { NotificationsBell } from "./notifications-bell"
 import { ThemeToggle } from "./theme-toggle"
 import { HeaderUser } from "./user-menu"
 
@@ -14,7 +13,6 @@ export function Topbar() {
       <Breadcrumbs />
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle />
-        <NotificationsBell />
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-border sm:block" />
         <HeaderUser />
       </div>

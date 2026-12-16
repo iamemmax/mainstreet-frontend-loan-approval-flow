@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
-import { ErrorState, NoPermissionState } from "@/components/shared/empty-state"
+import { NoPermissionState } from "@/components/shared/empty-state"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/features/auth/hooks/AuthContext"
@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const {
     authState: { isLoading, isAuthenticated, user },
   } = useAuth()
-  const { data: session, error, refetch } = useStaffSession(user)
+  const session = useStaffSession(user)
   const router = useRouter()
   const pathname = usePathname()
 
@@ -33,11 +33,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [isLoading, isAuthenticated, router, pathname])
 
-  if (error) {
-    return (
-      <ErrorState error={error} title="Couldn't load your account." onRetry={() => refetch()} className="min-h-svh" />
-    )
-  }
   if (!session) return <ShellSkeleton />
 
   return (

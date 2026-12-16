@@ -3,7 +3,6 @@
  * `[...QUERY_KEYS.FETCH_USERS, params]`, so invalidating `QUERY_KEYS.FETCH_USERS` refreshes every page of it.
  */
 export const QUERY_KEYS = {
-  USER_SESSION: ["user-session"],
   FETCH_USERS: ["users"],
   FETCH_REGIONS: ["regions"],
   FETCH_REGION_ACTIVITY: ["region-activity"],
@@ -19,12 +18,9 @@ export const QUERY_KEYS = {
   FETCH_LOAN_IDENTITY_RESULTS: ["loan-identity-results"],
   FETCH_LOAN_CREDIT_REPORT: ["loan-credit-report"],
   FETCH_APPRAISAL_ANALYSIS: ["appraisal-analysis"],
-  FETCH_LOAN_RECOMMENDATION: ["loan-recommendation"],
   FETCH_LOAN_STATEMENTS: ["loan-statements"],
   FETCH_STATEMENT_TRANSACTIONS: ["statement-transactions"],
-  FETCH_LOAN_COMMENTS: ["loan-comments"],
   FETCH_LOAN_COUNTER_OFFERS: ["loan-counter-offers"],
-  FETCH_LOAN_VOTES: ["loan-votes"],
   FETCH_LOAN_PRODUCTS: ["loan-products"],
   FETCH_LOAN_PRODUCT: ["loan-product"],
   FETCH_LOAN_PRODUCT_ACTIVITY: ["loan-product-activity"],

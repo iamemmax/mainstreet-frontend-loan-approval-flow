@@ -1,5 +1,12 @@
 import type { LoanDetail, LoanStage } from "@/features/api/types/loans/loans.types"
-import { categoryFromStages, earlierStages, hasReachedStep, nextStage, previousStage } from "../loan-route"
+import {
+  categoryFromStages,
+  earlierStages,
+  hasReachedStep,
+  nextStage,
+  previousStage,
+  skipsCreditAnalyst,
+} from "../loan-route"
 
 /** The fields the route helpers read, with any moves between stages. */
 function loanWith(stage: LoanStage, moves: [LoanStage, LoanStage][] = []): Pick<LoanDetail, "stage" | "stage_actions"> {
@@ -11,6 +18,8 @@ function loanWith(stage: LoanStage, moves: [LoanStage, LoanStage][] = []): Pick<
       from_stage,
       to_stage,
       reason: "",
+      from_mcc_stage: null,
+      to_mcc_stage: null,
       performed_by: null,
       created_at: "2026-12-01T09:00:00Z",
     })),
@@ -34,7 +43,8 @@ describe("nextStage and previousStage", () => {
   })
 
   it("stop at either end, and say nothing while the category isn't known", () => {
-    expect(nextStage("MCC", "RETAIL")).toBeNull()
+    expect(nextStage("MCC", "RETAIL")).toBe("BCC")
+    expect(nextStage("DISBURSEMENT", "RETAIL")).toBeNull()
     expect(previousStage("RELATIONSHIP_OFFICER", "SME")).toBeNull()
     expect(nextStage("RELATIONSHIP_OFFICER", null)).toBeNull()
   })
@@ -71,5 +81,14 @@ describe("hasReachedStep", () => {
     expect(hasReachedStep({ stage: "BRANCH_MANAGER" }, "identity")).toBe(true)
     expect(hasReachedStep({ stage: "BRANCH_MANAGER" }, "review")).toBe(false)
     expect(hasReachedStep({ stage: "MCC" }, "analysis")).toBe(true)
+  })
+})
+
+describe("skipsCreditAnalyst", () => {
+  it("sends amounts up to the assessment amount straight to MCC, and nothing when it isn't set", () => {
+    expect(skipsCreditAnalyst("1500000.00", "1500000.00")).toBe(true)
+    expect(skipsCreditAnalyst("900000.00", "1500000.00")).toBe(true)
+    expect(skipsCreditAnalyst("1500000.01", "1500000.00")).toBe(false)
+    expect(skipsCreditAnalyst("100.00", null)).toBe(false)
   })
 })

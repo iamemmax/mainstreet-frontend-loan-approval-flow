@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 import { getApiErrorDetails } from "./api/errors"
+import { isShowingErrorsInline } from "./api/inline-errors"
 
 /** What a query or mutation can say about itself through `meta`. */
 interface RequestMeta extends Record<string, unknown> {
@@ -39,6 +40,7 @@ export function makeQueryClient({ onError }: { onError?: ReportError } = {}) {
       onError: (error, _vars, _ctx, mutation) => {
         if (mutation.meta?.handlesOwnErrors) return
         if (INLINE_CODES.has(getApiErrorDetails(error).code)) return
+        if (isShowingErrorsInline()) return
         onError?.(error)
       },
     }),

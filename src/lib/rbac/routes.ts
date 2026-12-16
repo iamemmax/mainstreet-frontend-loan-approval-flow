@@ -11,7 +11,6 @@ export const ROUTE_PERMISSIONS: ReadonlyArray<[prefix: string, permission: Permi
   ["/applications/new", "application:create"],
   ["/applications", "application:view"],
   ["/identity-check", "identity:verify"],
-  ["/handover", "handover:view"],
   ["/reports", "reports:view"],
   // The API's activity trail is open to every staff role.
   ["/activity", "application:view"],

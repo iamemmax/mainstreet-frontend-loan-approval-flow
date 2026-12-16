@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { responseFields } from "../common/response.schema"
 import { userSummarySchema } from "../common/summary.schema"
+import { applicantResponseSchema } from "./loans.schema"
 
 export const COUNTER_OFFER_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED"] as const
 export const counterOfferStatusSchema = z.enum(COUNTER_OFFER_STATUSES)
@@ -19,7 +20,7 @@ export const counterOfferSchema = z.object({
   comment: z.string(),
   status: counterOfferStatusSchema,
   status_label: z.string(),
-  /** Emailed to the applicant; a counter offer is sent once. */
+  /** Emailed to the applicant with the final approval's loan offer. */
   sent: z.boolean(),
   /** ISO date-time. */
   sent_at: z.string().nullable(),
@@ -50,18 +51,12 @@ export const counterOfferInputSchema = z.object({
   comment: z.string().trim().max(2000, "Keep it under 2,000 characters"),
 })
 
-/** POST /loans/{id}/counter-offers/{offer_id}/send/: the PIN comes back only outside production. */
-export const counterOfferSentResponseSchema = z.object({
-  ...responseFields,
-  data: z.object({ counter_offer: counterOfferSchema, pin: z.string().nullable() }),
-})
-
 /** DELETE /loans/{id}/counter-offers/{offer_id}/ */
 export const counterOfferDeleteResponseSchema = z.object({ ...responseFields, data: z.null().optional() })
 
 export const COUNTER_OFFER_ANSWERS = ["accept", "decline"] as const
 
-/** POST /counter-offers/respond/ body: the applicant's answer, without signing in. */
+/** POST /counter-offers/respond/ body: the applicant's answer to the loan offer, without signing in. */
 export const counterOfferAnswerInputSchema = z.object({
   /** The loan id from the email. */
   loan_id: z.string().trim().min(1, "Enter the loan ID from your email"),
@@ -73,14 +68,21 @@ export const counterOfferAnswerInputSchema = z.object({
   status: z.enum(COUNTER_OFFER_ANSWERS),
 })
 
-/** What the applicant sees after answering (CounterOfferPublicOut). */
+/** What the applicant sees after answering the loan offer (LoanOfferAnswerOut). */
 export const counterOfferAnswerSchema = z.object({
+  /** e.g. LA-20261113-0001. */
+  reference: z.string(),
+  /** Naira, as a decimal string: the counter offer's amount when one was sent, else the amount applied for. */
   amount: z.string(),
   tenor_months: z.number().int(),
+  /** Percent a month, flat. */
   interest_rate: z.string(),
-  status: counterOfferStatusSchema,
-  status_label: z.string(),
-  responded_at: z.string().nullable(),
+  /** Whether the terms are a counter offer's. */
+  counter_offer: z.boolean(),
+  applicant_response: applicantResponseSchema,
+  applicant_response_label: z.string(),
+  /** ISO date-time. */
+  applicant_responded_at: z.string().nullable(),
 })
 
 /** POST /counter-offers/respond/ */

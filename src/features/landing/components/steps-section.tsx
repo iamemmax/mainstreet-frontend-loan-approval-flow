@@ -26,7 +26,7 @@ const STEPS: { title: string; body: string; team: string; icon: LucideIcon }[] =
   },
   {
     title: "Approve",
-    body: "Routed by amount to the right authority, up to a committee vote, with a deadline at every stage.",
+    body: "Routed by amount to the right authority, up through the MCC levels to a final approval, with a deadline at every stage.",
     team: "Approvers",
     icon: Gavel,
   },

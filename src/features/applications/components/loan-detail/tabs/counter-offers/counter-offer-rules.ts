@@ -12,20 +12,6 @@ export const COUNTER_OFFER_TONE: Record<CounterOffer["status"], Tone> = {
   CANCELLED: "neutral",
 }
 
-/**
- * Why the credit analyst can't send the application on to MCC yet, or null when they can. The API holds it at
- * the credit analyst while the latest counter offer (the list is newest first) isn't accepted; with none, nothing holds it.
- */
-export function counterOfferHold(offers: CounterOffer[]): string | null {
-  const latest = offers[0]
-  if (!latest || latest.status === "ACCEPTED" || latest.status === "CANCELLED") return null
-  if (latest.status === "REJECTED") {
-    return "The applicant declined the counter offer. Make a new one, or return the application."
-  }
-  if (!latest.sent) return "Send the counter offer, and wait for the applicant to accept it, before sending this on."
-  return "Waiting for the applicant to accept the counter offer before this can go to MCC."
-}
-
 /** A naira decimal from the API as a display amount, e.g. "1000000.00" → "₦1,000,000". */
 export function nairaText(amount: string) {
   return formatNaira(nairaToKobo(Number(amount)))

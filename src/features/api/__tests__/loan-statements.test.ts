@@ -1,8 +1,6 @@
 import { addLoanStatementsRequest } from "@/features/api/loans/add-loan-statements"
-import { fetchLoanRecommendationRequest } from "@/features/api/loans/loan-recommendation"
 import { fetchLoanStatementsRequest } from "@/features/api/loans/loan-statements"
 import { removeLoanStatementsRequest } from "@/features/api/loans/remove-loan-statements"
-import { saveLoanRecommendationRequest } from "@/features/api/loans/save-loan-recommendation"
 import { fetchStatementTransactionsRequest } from "@/features/api/loans/statement-transactions"
 import { statementTurnoverActionRequest } from "@/features/api/loans/statement-turnover-action"
 import { adminAxios } from "@/lib/axios"
@@ -114,33 +112,5 @@ describe("statement transactions", () => {
       turnover_status: "NOT_INCLUDED",
     })
     expect(result).toMatchObject({ changed: true, statement: { total_turnover: "100.00" } })
-  })
-})
-
-describe("loan recommendation", () => {
-  const RECOMMENDATION = {
-    decision: "APPROVE_WITH_CONDITIONS",
-    decision_label: "Approve with conditions",
-    reason: "Add a second guarantor.",
-    recommended_by: null,
-    saved_at: "2026-11-15T10:00:00Z",
-  }
-
-  it("reads none until one is saved", async () => {
-    jest.mocked(adminAxios.get).mockResolvedValueOnce({ data: { ...STATEMENTS, data: null } })
-    expect(await fetchLoanRecommendationRequest("loan-1")).toBeNull()
-  })
-
-  it("saves a recommendation with a trimmed reason", async () => {
-    jest.mocked(adminAxios.put).mockResolvedValueOnce({ data: { ...STATEMENTS, data: RECOMMENDATION } })
-    const saved = await saveLoanRecommendationRequest({
-      id: "loan-1",
-      input: { decision: "APPROVE_WITH_CONDITIONS", reason: "  Add a second guarantor.  " },
-    })
-    expect(adminAxios.put).toHaveBeenCalledWith("/api/v1/loans/loan-1/recommendation/", {
-      decision: "APPROVE_WITH_CONDITIONS",
-      reason: "Add a second guarantor.",
-    })
-    expect(saved.decision).toBe("APPROVE_WITH_CONDITIONS")
   })
 })

@@ -25,13 +25,13 @@ import {
   type SystemSettingsValues,
 } from "./system-settings/form-schema"
 
-/** The bank-wide settings the workflow uses: the team inboxes it emails and the head retail amount. */
+/** The bank-wide settings the workflow uses: the team inboxes it emails and the branch supervisor amount. */
 export function SystemSettingsAdmin() {
   const { data, error, isPending, refetch } = useSystemConstants()
   return (
     <AdminPage
       title="System settings"
-      description="Team inboxes for workflow emails, and the amount head retail sends straight to MCC."
+      description="Team inboxes for workflow emails, and the amount branch supervisor sends straight to MCC."
     >
       {error && <ErrorState error={error} onRetry={() => void refetch()} title="Couldn't load the system settings" />}
       {!error && isPending && <Skeleton className="h-[28rem] w-full max-w-3xl rounded-2xl" />}
@@ -100,10 +100,10 @@ function SettingsForm({ constants }: { constants: SystemConstants }) {
 
         <Card>
           <CardHeader className="border-b">
-            <CardTitle>Head retail</CardTitle>
+            <CardTitle>Branch Supervisor</CardTitle>
             <CardDescription>
-              Applications of at least this amount go from head retail straight to MCC, past the credit analyst.
-              Applications aren&apos;t routed by it yet.
+              Retail applications of this amount or less go from branch supervisor straight to MCC, past the credit
+              analyst. Leave it empty to send every application to the credit analyst.
             </CardDescription>
           </CardHeader>
           <CardContent>

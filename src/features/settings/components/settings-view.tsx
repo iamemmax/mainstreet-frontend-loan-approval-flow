@@ -8,8 +8,6 @@ import { can } from "@/lib/rbac/can"
 import { takeIntent } from "@/lib/navigation/intent"
 import { cn } from "@/lib/utils"
 import { AppearanceSection } from "./sections/appearance-section"
-import { DelegationSection } from "./sections/delegation-section"
-import { NotificationsSection } from "./sections/notifications-section"
 import { ProfileSection } from "./sections/profile-section"
 import { SecuritySection } from "./sections/security-section"
 import { SETTINGS_SECTIONS, type SettingsSection } from "./sections"
@@ -17,8 +15,6 @@ import { SETTINGS_SECTIONS, type SettingsSection } from "./sections"
 const CONTENT: Record<SettingsSection["id"], () => React.ReactNode> = {
   profile: () => <ProfileSection />,
   security: () => <SecuritySection />,
-  delegation: () => <DelegationSection />,
-  notifications: () => <NotificationsSection />,
   appearance: () => <AppearanceSection />,
 }
 
@@ -36,7 +32,7 @@ export function SettingsView() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Your profile, security and preferences. Bank-wide settings are under Administration."
+        description="Your profile, security and appearance. Bank-wide settings are under Administration."
       />
       <div className="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <nav

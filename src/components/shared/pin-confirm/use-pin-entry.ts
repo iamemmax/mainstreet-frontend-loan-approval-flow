@@ -1,11 +1,19 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { errorMessage, isApiError } from "@/lib/api/errors"
+import { getApiErrorDetails } from "@/lib/api/errors"
+import { withInlineErrors } from "@/lib/api/inline-errors"
 import { PIN_LENGTH } from "./pin-pad"
 
-/** PIN state and submit handling: clears the PIN on a wrong guess, locks after too many. */
-export function usePinEntry(run: (pin: string) => Promise<unknown>, onDone: () => void) {
+/**
+ * PIN state and submit handling. Any failure (a wrong PIN with the tries left, a locked PIN, a conflict) shows under
+ * the PIN and the modal stays open, unless `closesOn` says the caller takes over from that error.
+ */
+export function usePinEntry(
+  run: (pin: string) => Promise<unknown>,
+  onDone: () => void,
+  closesOn?: (error: unknown) => boolean,
+) {
   const [pin, setPin] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -20,13 +28,12 @@ export function usePinEntry(run: (pin: string) => Promise<unknown>, onDone: () =
     setSubmitting(true)
     setError(null)
     try {
-      await run(value)
+      await withInlineErrors(() => run(value))
       onDone()
     } catch (e) {
       setPin("")
-      if (isApiError(e) && e.code === "invalid_pin") setError(errorMessage(e))
-      // Anything else (locked PIN, permission, stale status) is explained by the error modal.
-      else onDone()
+      if (closesOn?.(e)) onDone()
+      else setError(getApiErrorDetails(e).message)
     } finally {
       setSubmitting(false)
     }

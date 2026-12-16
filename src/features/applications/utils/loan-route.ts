@@ -4,17 +4,38 @@ import type { LoanDetail, LoanStage } from "@/features/api/types/loans/loans.typ
 /**
  * The stages an application goes through, by its product's category. Retail no longer shows the old branch supervisor
  * step: head retail (HEAD_RETAIL) is now called the branch supervisor and comes straight after the branch manager.
+ * Both end the same way. BCC only sees an application MCC level 3 sends on; MCC level 2 or 3 can approve it outright,
+ * skipping BCC, which is why `nextStage` from MCC is BCC but a final approval goes straight to PENDING_APPROVAL.
  */
 export const LOAN_ROUTES: Record<LoanProductCategory, readonly LoanStage[]> = {
-  RETAIL: ["RELATIONSHIP_OFFICER", "BRANCH_MANAGER", "HEAD_RETAIL", "CREDIT_ANALYST", "MCC"],
-  SME: ["RELATIONSHIP_OFFICER", "TEAM_LEAD", "HEAD_SME", "CREDIT_ANALYST", "MCC"],
+  RETAIL: [
+    "RELATIONSHIP_OFFICER",
+    "BRANCH_MANAGER",
+    "HEAD_RETAIL",
+    "CREDIT_ANALYST",
+    "MCC",
+    "BCC",
+    "PENDING_APPROVAL",
+    "DISBURSEMENT",
+  ],
+  SME: [
+    "RELATIONSHIP_OFFICER",
+    "TEAM_LEAD",
+    "HEAD_SME",
+    "CREDIT_ANALYST",
+    "MCC",
+    "BCC",
+    "PENDING_APPROVAL",
+    "DISBURSEMENT",
+  ],
 }
 
 /**
- * The five steps both routes share. Only the people differ: the identity check is the branch manager's (retail) or
- * the team lead's (SME), and the review after it the branch supervisor's (retail) or the head SME's.
+ * The steps both routes share. Only the people differ: the identity check is the branch manager's (retail) or the
+ * team lead's (SME), and the review after it the branch supervisor's (retail) or the head SME's. MCC and BCC are both
+ * the committee; then the offer waits on the applicant, and finally it's disbursed.
  */
-export const ROUTE_STEPS = ["booking", "identity", "review", "analysis", "committee"] as const
+export const ROUTE_STEPS = ["booking", "identity", "review", "analysis", "committee", "offer", "disbursement"] as const
 export type RouteStep = (typeof ROUTE_STEPS)[number]
 
 /** Which step each stage is. */
@@ -27,6 +48,9 @@ const STEP_OF_STAGE: Record<LoanStage, RouteStep> = {
   HEAD_SME: "review",
   CREDIT_ANALYST: "analysis",
   MCC: "committee",
+  BCC: "committee",
+  PENDING_APPROVAL: "offer",
+  DISBURSEMENT: "disbursement",
 }
 
 /** The stages only one category's applications go through, which tell the category apart. */
@@ -72,6 +96,15 @@ export function nextStage(stage: LoanStage, category: LoanProductCategory | null
   if (!category) return null
   const route = LOAN_ROUTES[category]
   return route[route.indexOf(stage) + 1] ?? null
+}
+
+/**
+ * True when head retail sends an application straight to MCC, past the credit analyst: its requested amount is at most
+ * the system's assessment amount. Never when that amount isn't set. Both are naira decimal strings.
+ */
+export function skipsCreditAnalyst(amount: string, assessmentAmount: string | null | undefined): boolean {
+  if (!assessmentAmount) return false
+  return Number(amount) <= Number(assessmentAmount)
 }
 
 /** Every stage before this one on the category's route, nearest first; empty when the category isn't known. */

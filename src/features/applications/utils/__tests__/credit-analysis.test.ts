@@ -41,7 +41,7 @@ describe("credit history totals", () => {
   })
 
   it("counts Mainstreet's running loans only", () => {
-    expect(borrowingTotals([row("50000", "300000", "RUNNING"), row("90000", "0", "CLOSED")], "internal")).toEqual({
+    expect(borrowingTotals([row("50000", "300000", "OPEN"), row("90000", "0", "CLOSED")], "internal")).toEqual({
       rental: 50000,
       outstanding: 300000,
     })
