@@ -157,6 +157,11 @@ export const collateralAppraisalSchema = z.object({
   estimated_value: requiredDecimal,
   /** Naira; only collaterals with one count towards collateral cover. */
   forced_sale_value: decimal,
+  /**
+   * Where the collateral is: the land or building, or where a vehicle is kept. Not in the API yet; reads as empty
+   * until the backend returns it.
+   */
+  address: text,
   chassis_number: text,
   registration_number: text,
   colour: text,

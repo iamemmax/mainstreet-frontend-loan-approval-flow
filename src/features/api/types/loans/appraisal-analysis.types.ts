@@ -86,10 +86,12 @@ export interface BankTurnoverBody {
   }[]
 }
 
-/** One collateral's forced-sale value and vehicle particulars as sent; only the fields sent change. */
+/** One collateral's forced-sale value, address and vehicle particulars as sent; only the fields sent change. */
 export interface CollateralAppraisalBody {
   id: string
   forced_sale_value: string | null
+  /** Sent ahead of the API: it isn't saved until the backend adds `address` to collateral. */
+  address: string
   chassis_number: string
   registration_number: string
   colour: string

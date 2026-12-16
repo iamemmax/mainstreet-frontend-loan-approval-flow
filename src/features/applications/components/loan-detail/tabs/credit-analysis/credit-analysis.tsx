@@ -11,13 +11,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useAppraisalAnalysis } from "@/features/api/loans/appraisal-analysis"
 import { useSaveAppraisalAnalysis } from "@/features/api/loans/save-appraisal-analysis"
 import type { AppraisalAnalysis } from "@/features/api/types/loans/appraisal-analysis.types"
-import type { LoanDetail } from "@/features/api/types/loans/loans.types"
+import type { LoanDetail, LoanStage } from "@/features/api/types/loans/loans.types"
 import { formatRelative } from "@/lib/format/date"
 import { useLoanAccess } from "../../../../hooks/use-loan-access"
+import { useSupervisorAssessed } from "../../../../hooks/use-supervisor-assessed"
 import { appraisalAssessment } from "../../../../utils/appraisal-assessment"
 import { appraisalFigures } from "../../../../utils/appraisal-figures"
 import { amountOf } from "../../../../utils/credit-analysis"
-import { AnalystComments } from "./analyst-comments"
+import { AnalystComments, assessorCommentsTitle } from "./analyst-comments"
 import { AppraisalSection } from "./appraisal-section"
 import { CounterOfferPrompt, type RecommendedTerms } from "./counter-offer-prompt"
 import { BankTurnover } from "./bank-turnover"
@@ -55,6 +56,8 @@ export function CreditAnalysis({ loan }: { loan: LoanDetail }) {
 /** The sheet itself, with the analyst's save bar. */
 function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: AppraisalAnalysis }) {
   const { canAssess } = useLoanAccess(loan)
+  // A small retail loan skips the analyst: the branch supervisor assesses it and signs it off to MCC.
+  const assessorStage: LoanStage = useSupervisorAssessed(loan) ? "HEAD_RETAIL" : "CREDIT_ANALYST"
   const loaded = appraisalFormValues(analysis)
   const form = useForm<AppraisalFormValues>({ resolver: zodResolver(appraisalFormSchema), defaultValues: loaded })
   const save = useSaveAppraisalAnalysis()
@@ -105,7 +108,7 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
           </SheetSection>
           <SheetSection
             title="Security and collateral"
-            description="At forced-sale value, with each vehicle's particulars"
+            description="At forced-sale value, with where each item is and each vehicle's particulars"
           >
             <SecurityTable collaterals={analysis.collaterals} />
           </SheetSection>
@@ -124,14 +127,18 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
           >
             <VerifiedGuarantors loan={loan} />
           </SheetSection>
-          <SheetSection title="Credit analyst comments">
-            <AnalystComments loan={loan} />
+          <SheetSection title={assessorCommentsTitle(assessorStage)}>
+            <AnalystComments loan={loan} assessorStage={assessorStage} />
           </SheetSection>
           <SheetSection
             title="Sign-offs"
             description="Each desk's recommendation, from what happened on the application"
           >
-            <SignOffs loan={loan} recommendedAmount={amountOf(values.appraisal?.recommended_amount ?? "")} />
+            <SignOffs
+              loan={loan}
+              recommendedAmount={amountOf(values.appraisal?.recommended_amount ?? "")}
+              assessorStage={assessorStage}
+            />
           </SheetSection>
           <SaveBar canEdit={canAssess} analysis={analysis} isDirty={isDirty} isPending={save.isPending} />
         </form>

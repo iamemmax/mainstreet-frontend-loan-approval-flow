@@ -90,28 +90,28 @@ describe("verification checks", () => {
 
 describe("visibleLoanTabs", () => {
   it("gives the assessment tab to the credit analyst and MCC, and no credit history tab", () => {
-    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST")).toContain("assessment")
-    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST")).not.toContain("credit")
-    expect(visibleLoanTabs(loanAt("MCC"), "MCC")).toContain("assessment")
-    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "BRANCH_MANAGER")).not.toContain("assessment")
-    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "RELATIONSHIP_OFFICER")).not.toContain("assessment")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST", false)).toContain("assessment")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "CREDIT_ANALYST", false)).not.toContain("credit")
+    expect(visibleLoanTabs(loanAt("MCC"), "MCC", false)).toContain("assessment")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "BRANCH_MANAGER", false)).not.toContain("assessment")
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "RELATIONSHIP_OFFICER", false)).not.toContain("assessment")
   })
 
   it("always shows verification to the identity checkers: the branch manager and the team lead", () => {
-    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "BRANCH_MANAGER")).toContain("verification")
-    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "TEAM_LEAD")).toContain("verification")
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "BRANCH_MANAGER", false)).toContain("verification")
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "TEAM_LEAD", false)).toContain("verification")
   })
 
   it("shows it to later roles once the application reaches the identity check, never to the officer", () => {
-    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "CREDIT_ANALYST")).not.toContain("verification")
-    expect(visibleLoanTabs(loanAt("TEAM_LEAD"), "CREDIT_ANALYST")).toContain("verification")
-    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "RELATIONSHIP_OFFICER")).not.toContain("verification")
+    expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "CREDIT_ANALYST", false)).not.toContain("verification")
+    expect(visibleLoanTabs(loanAt("TEAM_LEAD"), "CREDIT_ANALYST", false)).toContain("verification")
+    expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "RELATIONSHIP_OFFICER", false)).not.toContain("verification")
   })
 
   it("shows counter offers from the credit analyst on, and never a votes tab", () => {
-    expect(visibleLoanTabs(loanAt("HEAD_SME"), "MCC")).not.toContain("offers")
-    expect(visibleLoanTabs(loanAt("CREDIT_ANALYST"), "MCC")).toContain("offers")
-    expect(visibleLoanTabs(loanAt("MCC"), "MCC")).not.toContain("votes")
+    expect(visibleLoanTabs(loanAt("HEAD_SME"), "MCC", false)).not.toContain("offers")
+    expect(visibleLoanTabs(loanAt("CREDIT_ANALYST"), "MCC", false)).toContain("offers")
+    expect(visibleLoanTabs(loanAt("MCC"), "MCC", false)).not.toContain("votes")
   })
 })
 

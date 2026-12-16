@@ -5,6 +5,7 @@ import {
   hasReachedStep,
   nextStage,
   previousStage,
+  isSupervisorAssessed,
   skipsCreditAnalyst,
 } from "../loan-route"
 
@@ -90,5 +91,16 @@ describe("skipsCreditAnalyst", () => {
     expect(skipsCreditAnalyst("900000.00", "1500000.00")).toBe(true)
     expect(skipsCreditAnalyst("1500000.01", "1500000.00")).toBe(false)
     expect(skipsCreditAnalyst("100.00", null)).toBe(false)
+  })
+})
+
+describe("isSupervisorAssessed", () => {
+  const atSupervisor = { stage: "HEAD_RETAIL" as const, stage_actions: [], amount: "1800000.00" }
+
+  it("hands a small retail application's assessment to the branch supervisor once it reaches them", () => {
+    expect(isSupervisorAssessed(atSupervisor, "2000000.00")).toBe(true)
+    expect(isSupervisorAssessed({ ...atSupervisor, amount: "2500000.00" }, "2000000.00")).toBe(false)
+    expect(isSupervisorAssessed(atSupervisor, null)).toBe(false)
+    expect(isSupervisorAssessed({ ...atSupervisor, stage: "BRANCH_MANAGER" }, "2000000.00")).toBe(false)
   })
 })

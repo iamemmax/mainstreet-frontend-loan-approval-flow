@@ -177,6 +177,12 @@ describe("loanAccess", () => {
     expect(loanAccess({ ...declined, applicant_response: "SENT" }, { ...mcc, mcc_level: 2 }).isMine).toBe(false)
   })
 
+  it("lets the branch supervisor assess an application only when its amount is within their limit", () => {
+    expect(loanAccess(loanAt("HEAD_RETAIL"), headRetail).canAssess).toBe(false)
+    expect(loanAccess(loanAt("HEAD_RETAIL"), headRetail, { supervisorAssesses: true }).canAssess).toBe(true)
+    expect(loanAccess(loanAt("CREDIT_ANALYST"), headRetail, { supervisorAssesses: true }).canAssess).toBe(false)
+  })
+
   it("lets disbursement pay out once the applicant accepted, and nobody touch it after", () => {
     const disbursement = { id: "d-1", role: "DISBURSEMENT" as const }
     expect(loanAccess(loanAt("DISBURSEMENT"), disbursement)).toMatchObject({ canDisburse: true, canAdvance: false })
