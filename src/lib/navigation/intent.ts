@@ -13,8 +13,6 @@ export interface Intents {
   applications: ListIntent
   /** Tab to open on the application page. */
   applicationTab: string
-  /** Where to go after signing in. */
-  afterSignIn: string
   /** Section to open on the settings page. */
   settingsSection: string
 }

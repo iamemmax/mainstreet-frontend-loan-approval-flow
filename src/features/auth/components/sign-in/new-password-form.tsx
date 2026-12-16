@@ -26,12 +26,10 @@ const FIELDS: { name: "new_password" | "confirm_password"; label: string }[] = [
  */
 export function NewPasswordForm({
   step,
-  next,
   onStep,
   onCancel,
 }: {
   step: Extract<SignInStep, { kind: "password" }>
-  next?: string
   /** Hands on to the PIN step, for someone who has no PIN yet. */
   onStep: (step: SignInStep) => void
   /** Back to the sign-in form, e.g. to use a different account. */
@@ -42,7 +40,7 @@ export function NewPasswordForm({
     defaultValues: { current_password: step.currentPassword, new_password: "", confirm_password: "" },
   })
   const values = useWatch({ control: form.control }) as PasswordFormValues
-  const { mutate: replacePassword, isPending } = useReplaceDefaultPassword({ pending: step.pending, next, onStep })
+  const { mutate: replacePassword, isPending } = useReplaceDefaultPassword({ pending: step.pending, onStep })
 
   const onSubmit = ({ current_password, new_password }: PasswordFormValues) => {
     // confirm_password only checks the typing; the API takes the other two.

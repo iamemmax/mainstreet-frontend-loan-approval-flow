@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { SetPinForm } from "@/features/settings/components/sections/set-pin-form"
-import { takeIntent } from "@/lib/navigation/intent"
 import { signOut } from "../../api/session"
 import { useFinishSignIn, type SignInStep } from "../../hooks/use-auth-actions"
 import { NewPasswordForm } from "./new-password-form"
@@ -20,16 +19,8 @@ function StepHeading({ title, children }: { title: string; children: ReactNode }
 }
 
 /** The last sign-in step for someone without a security PIN: set it, then they're let in. */
-function PinStep({
-  step,
-  next,
-  onCancel,
-}: {
-  step: Extract<SignInStep, { kind: "pin" }>
-  next?: string
-  onCancel: () => void
-}) {
-  const finish = useFinishSignIn({ pending: step.pending, next })
+function PinStep({ step, onCancel }: { step: Extract<SignInStep, { kind: "pin" }>; onCancel: () => void }) {
+  const finish = useFinishSignIn({ pending: step.pending })
   return (
     <div className="space-y-6">
       <StepHeading title="Set your security PIN">
@@ -53,14 +44,11 @@ function PinStep({
 
 /**
  * The sign-in page's content: email and password; then, for someone still on their default password, a new
- * password; then, for anyone without one, their security PIN, before they're let in. Returns to the page that sent
- * you here, if any, once signed in.
+ * password; then, for anyone without one, their security PIN, before they're let in. Signed in, everyone lands on the
+ * dashboard.
  */
 export function SignInFlow() {
-  const [next] = useState(() => takeIntent("afterSignIn"))
   const [step, setStep] = useState<SignInStep | null>(null)
-  // Only accept in-app paths, never an absolute URL.
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : undefined
 
   const backToSignIn = () => {
     // Drop the held-back sign-in's token, so nothing is sent as them.
@@ -68,7 +56,7 @@ export function SignInFlow() {
     setStep(null)
   }
 
-  if (step?.kind === "pin") return <PinStep step={step} next={safeNext} onCancel={backToSignIn} />
+  if (step?.kind === "pin") return <PinStep step={step} onCancel={backToSignIn} />
 
   if (step?.kind === "password") {
     return (
@@ -76,7 +64,7 @@ export function SignInFlow() {
         <StepHeading title="Choose a new password">
           Hi {step.pending.user.first_name}, replace the password you were given with one only you know.
         </StepHeading>
-        <NewPasswordForm step={step} next={safeNext} onStep={setStep} onCancel={backToSignIn} />
+        <NewPasswordForm step={step} onStep={setStep} onCancel={backToSignIn} />
       </div>
     )
   }
@@ -84,7 +72,7 @@ export function SignInFlow() {
   return (
     <div className="space-y-6">
       <StepHeading title="Sign in">Use your work email and the password you were given.</StepHeading>
-      <SignInForm next={safeNext} onStep={setStep} />
+      <SignInForm onStep={setStep} />
     </div>
   )
 }

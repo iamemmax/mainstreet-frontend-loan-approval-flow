@@ -22,8 +22,8 @@ export function needsPin(user: CurrentUser) {
   return !user.has_pin && user.role !== "SYSTEM_ADMINISTRATOR"
 }
 
-/** Lets a signed-in user into the app: keeps the session, tells AuthProvider and goes to `next` or their home. */
-function useEnterApp(next?: string) {
+/** Lets a signed-in user into the app: keeps the session, tells AuthProvider and goes to the dashboard. */
+function useEnterApp() {
   const queryClient = useQueryClient()
   const router = useRouter()
   const { authDispatch } = useAuth()
@@ -32,7 +32,7 @@ function useEnterApp(next?: string) {
     // A different user sees different data, so drop everything cached.
     queryClient.clear()
     authDispatch?.({ type: "LOGIN", payload: user })
-    router.replace(next ?? landingPathFor())
+    router.replace(landingPathFor())
   }
 }
 
@@ -40,8 +40,8 @@ function useEnterApp(next?: string) {
  * Signs in. Someone still on their default password, or without a security PIN, isn't let in yet: `onStep` gets the
  * sign-in, which the password and PIN steps finish.
  */
-export function useSignIn({ next, onStep }: { next?: string; onStep: (step: SignInStep) => void }) {
-  const enterApp = useEnterApp(next)
+export function useSignIn({ onStep }: { onStep: (step: SignInStep) => void }) {
+  const enterApp = useEnterApp()
   return useMutation({
     mutationFn: signIn,
     onSuccess: (pending, input: SignInInput) => {
@@ -64,14 +64,12 @@ export function useSignIn({ next, onStep }: { next?: string; onStep: (step: Sign
  */
 export function useReplaceDefaultPassword({
   pending,
-  next,
   onStep,
 }: {
   pending: PendingSignIn
-  next?: string
   onStep: (step: SignInStep) => void
 }) {
-  const enterApp = useEnterApp(next)
+  const enterApp = useEnterApp()
   return useMutation({
     mutationFn: changePasswordRequest,
     onSuccess: (user, { new_password }) => {
@@ -86,8 +84,8 @@ export function useReplaceDefaultPassword({
 }
 
 /** Finishes a sign-in held back for the PIN, once it's set: lets them in with the updated user. */
-export function useFinishSignIn({ pending, next }: { pending: PendingSignIn; next?: string }) {
-  const enterApp = useEnterApp(next)
+export function useFinishSignIn({ pending }: { pending: PendingSignIn }) {
+  const enterApp = useEnterApp()
   return (user: CurrentUser) => {
     enterApp(pending, user)
     toast.success("PIN set. You're signed in.")
