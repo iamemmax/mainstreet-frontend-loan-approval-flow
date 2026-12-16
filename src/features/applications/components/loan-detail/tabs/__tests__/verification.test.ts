@@ -108,11 +108,10 @@ describe("visibleLoanTabs", () => {
     expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "RELATIONSHIP_OFFICER")).not.toContain("verification")
   })
 
-  it("shows counter offers from the credit analyst on, and votes from MCC on", () => {
+  it("shows counter offers from the credit analyst on, and never a votes tab", () => {
     expect(visibleLoanTabs(loanAt("HEAD_SME"), "MCC")).not.toContain("offers")
     expect(visibleLoanTabs(loanAt("CREDIT_ANALYST"), "MCC")).toContain("offers")
-    expect(visibleLoanTabs(loanAt("CREDIT_ANALYST"), "MCC")).not.toContain("votes")
-    expect(visibleLoanTabs(loanAt("MCC"), "RELATIONSHIP_OFFICER")).toContain("votes")
+    expect(visibleLoanTabs(loanAt("MCC"), "MCC")).not.toContain("votes")
   })
 })
 

@@ -12,11 +12,10 @@ import { Section } from "../../detail/ui"
 import { AcceptedLock } from "./counter-offers/accepted-lock"
 import { CounterOfferCard } from "./counter-offers/counter-offer-card"
 import { CounterOfferForm } from "./counter-offers/counter-offer-form"
-import { counterOfferHold } from "./counter-offers/counter-offer-rules"
 
 /**
- * Counter offers: different terms for the applicant. The credit analyst makes and sends them while the
- * application is with them, and the applicant answers by email.
+ * Counter offers: different terms for the applicant. The credit analyst, MCC and BCC make them while the application
+ * is with them; the final approval emails the latest pending one with the loan offer, and the applicant answers it.
  */
 export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   const access = useLoanAccess(loan)
@@ -33,8 +32,7 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
   }
   if (isPending) return <Skeleton className="h-72 w-full rounded-2xl" />
 
-  const hold = loan.stage === "CREDIT_ANALYST" ? counterOfferHold(offers) : null
-  const hasPending = offers.some((offer) => offer.status === "PENDING")
+  const hasPending = offers.some((offer) => offer.status === "PENDING" && !offer.sent)
   // The list is newest first: once the latest is accepted, the terms are agreed.
   const accepted = offers[0]?.status === "ACCEPTED" ? offers[0] : null
   const changing = offers.find((offer) => offer.id === changingId && offer.status === "PENDING") ?? null
@@ -43,10 +41,11 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
 
   return (
     <div className="space-y-5">
-      {hold && (
-        <p className="flex gap-2.5 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm">
-          <Info className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-          {hold}
+      {access.canCounterOffer && !accepted && (
+        <p className="flex gap-2.5 rounded-xl border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          The latest pending counter offer goes to the applicant with the final approval; older pending ones are
+          cancelled then.
         </p>
       )}
       {access.canCounterOffer && accepted && (
@@ -84,7 +83,6 @@ export function CounterOffersTab({ loan }: { loan: LoanDetail }) {
                 loanId={loan.id}
                 offer={offer}
                 canDelete={access.canCounterOffer}
-                canSend={access.canSendCounterOffer}
                 onChangeTerms={offer.id === changingId ? undefined : () => setChangingId(offer.id)}
               />
             ))}

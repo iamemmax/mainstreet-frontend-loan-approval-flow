@@ -12,7 +12,7 @@ import { nameOf, titleCase } from "./format"
 /** The move that brought the application to its current stage, when it came with a note. */
 function latestNote(loan: LoanDetail): LoanStageAction | null {
   const latest = loan.stage_actions.at(-1)
-  if (!latest || loan.status !== "ACTIVE") return null
+  if (!latest || loan.status === "CANCELLED" || loan.status === "DISBURSED") return null
   if (latest.to_stage !== loan.stage || !latest.reason) return null
   return latest
 }

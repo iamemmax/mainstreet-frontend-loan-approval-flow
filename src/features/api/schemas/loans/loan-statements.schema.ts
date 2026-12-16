@@ -3,6 +3,9 @@ import { pageFields, responseFields } from "../common/response.schema"
 import { statementSchema } from "./loans.schema"
 
 /** Whether an inflow counts in the bank turnover; the credit analyst can leave one out. */
+/** Why the statement analysis left an inflow out of the turnover. */
+export const EXCLUSION_REASONS = ["REVERSAL", "ROUND_TRIPPING", "DUPLICATE", "RETURNED_CHEQUE"] as const
+
 export const TURNOVER_STATUSES = ["INCLUDED", "NOT_INCLUDED"] as const
 
 /** One transaction read off a statement (StatementTransactionOut). Naira; null where the column is empty. */
@@ -23,7 +26,20 @@ export const statementTransactionSchema = z.object({
   counts_as_inflow: z.boolean(),
   /** An inflow counts in the turnover only while INCLUDED. */
   turnover_status: z.enum(TURNOVER_STATUSES),
+  /**
+   * Why the analysis left it out of the turnover, from its narration; null when it didn't. Kept when a credit analyst
+   * includes it again. Unknown reasons read as null.
+   */
+  exclusion_reason: z.enum(EXCLUSION_REASONS).nullable().catch(null),
 })
+
+/** What each reason the analysis left an inflow out is called. */
+export const EXCLUSION_REASON_LABELS: Record<(typeof EXCLUSION_REASONS)[number], string> = {
+  REVERSAL: "Reversal",
+  ROUND_TRIPPING: "Round tripping",
+  DUPLICATE: "Duplicate",
+  RETURNED_CHEQUE: "Returned cheque",
+}
 
 /** A statement with what its analysis found (StatementDetailOut). */
 export const statementDetailSchema = statementSchema.extend({

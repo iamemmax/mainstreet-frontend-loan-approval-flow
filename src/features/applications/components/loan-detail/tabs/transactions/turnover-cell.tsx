@@ -4,13 +4,29 @@ import { toast } from "sonner"
 import { ToneBadge } from "@/components/shared/status-badge"
 import { Switch } from "@/components/ui/switch"
 import { useStatementTurnoverAction } from "@/features/api/loans/statement-turnover-action"
+import { EXCLUSION_REASON_LABELS } from "@/features/api/schemas/loans/loan-statements.schema"
 import type { StatementTransaction } from "@/features/api/types/loans/loan-statements.types"
 
 /** Whether an inflow counts in the turnover, read only. Debits never count, so they show nothing. */
 export function TurnoverBadge({ transaction }: { transaction: StatementTransaction }) {
   if (!transaction.counts_as_inflow) return null
   if (transaction.turnover_status === "INCLUDED") return <ToneBadge tone="success">Included</ToneBadge>
-  return <ToneBadge tone="neutral">Left out</ToneBadge>
+  return (
+    <div className="space-y-1">
+      <ToneBadge tone="neutral">Left out</ToneBadge>
+      <ExclusionReason transaction={transaction} />
+    </div>
+  )
+}
+
+/** Why the analysis left it out (a reversal, a duplicate), when it did. */
+function ExclusionReason({ transaction }: { transaction: StatementTransaction }) {
+  if (!transaction.exclusion_reason) return null
+  return (
+    <p className="text-[11px] text-muted-foreground">
+      Flagged: {EXCLUSION_REASON_LABELS[transaction.exclusion_reason]}
+    </p>
+  )
 }
 
 /** The words beside the switch. */
@@ -56,16 +72,19 @@ export function TurnoverSwitch({
   }
 
   return (
-    <label className="flex items-center gap-2 text-xs">
-      <Switch
-        checked={isIncluded}
-        onCheckedChange={onChange}
-        disabled={turnoverAction.isPending}
-        aria-label={`Count ${transaction.description || "this inflow"} in the turnover`}
-      />
-      <span className={isIncluded ? "text-foreground" : "text-muted-foreground"}>
-        {switchLabel(isSaving, isIncluded)}
-      </span>
-    </label>
+    <div className="space-y-1">
+      <label className="flex items-center gap-2 text-xs">
+        <Switch
+          checked={isIncluded}
+          onCheckedChange={onChange}
+          disabled={turnoverAction.isPending}
+          aria-label={`Count ${transaction.description || "this inflow"} in the turnover`}
+        />
+        <span className={isIncluded ? "text-foreground" : "text-muted-foreground"}>
+          {switchLabel(isSaving, isIncluded)}
+        </span>
+      </label>
+      <ExclusionReason transaction={transaction} />
+    </div>
   )
 }

@@ -125,6 +125,6 @@ export function appraisalFigures(sources: AppraisalSources): AppraisalFigures {
     debt_to_income_percent: asText(ratio(rentals, net, 100)),
     gearing_percent: asText(ratio(gearingPart, assets, 100)),
     asset_to_loan_ratio: asText(ratio(assets, amount, 1)),
-    collateral_cover_percent: asText(ratio(collateral, amount, 100)),
+    tangible_collateral_coverage: asText(ratio(collateral, amount, 100)),
   }
 }

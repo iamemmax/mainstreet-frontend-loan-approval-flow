@@ -22,23 +22,37 @@ import { counterOfferFormSchema, nairaText, type CounterOfferFormValues } from "
 /** The API's field names, so its field errors land on the right input. */
 const FIELDS: (keyof CounterOfferFormValues)[] = ["amount", "tenor_months", "interest_rate", "comment"]
 
-/** The form starts from the offer being changed, or else from the application's own terms. */
-function startingValues(loan: LoanDetail, changing: CounterOffer | null): CounterOfferFormValues {
-  const terms = changing ?? loan
+/**
+ * The form starts from the offer being changed, or else from the application's own terms with any `suggested` terms
+ * (such as the appraisal's recommendation) on top.
+ */
+function startingValues(
+  loan: LoanDetail,
+  changing: CounterOffer | null,
+  suggested: Partial<CounterOfferFormValues> = {},
+): CounterOfferFormValues {
+  if (changing) {
+    return {
+      amount: String(Math.round(Number(changing.amount))),
+      tenor_months: String(changing.tenor_months),
+      interest_rate: Number(changing.interest_rate).toFixed(2),
+      comment: changing.comment,
+    }
+  }
   return {
-    amount: String(Math.round(Number(terms.amount))),
-    tenor_months: String(terms.tenor_months),
-    interest_rate: Number(terms.interest_rate).toFixed(2),
-    comment: changing?.comment ?? "",
+    amount: String(Math.round(Number(loan.amount))),
+    tenor_months: String(loan.tenor_months),
+    interest_rate: Number(loan.interest_rate).toFixed(2),
+    comment: "",
+    ...suggested,
   }
 }
 
 /** The line under the form's title. */
 function formDescription(changing: CounterOffer | null, replacesPending: boolean) {
-  if (changing?.sent) return "Saving replaces the offer the applicant was sent; its PIN stops working."
-  if (changing) return "Saving replaces the pending counter offer with these terms."
-  if (replacesPending) return "The counter offer still pending is replaced by this one."
-  return "Offer the applicant different terms."
+  if (changing) return "Saving makes a new counter offer with these terms; it becomes the one the applicant is sent."
+  if (replacesPending) return "This becomes the latest, so it's the one the applicant is sent with the final approval."
+  return "Offer the applicant different terms. They're sent with the final approval."
 }
 
 /** What the typed terms cost a month, worked out the way the API does (flat rate). */
@@ -68,19 +82,22 @@ export function CounterOfferForm({
   loan,
   replacesPending,
   changing = null,
+  suggested,
   onDone,
 }: {
   loan: LoanDetail
   replacesPending: boolean
   /** The pending offer whose terms are being changed. */
   changing?: CounterOffer | null
+  /** Terms to start a new offer from instead of the application's, e.g. the appraisal's recommendation. */
+  suggested?: Partial<CounterOfferFormValues>
   /** Closes the form after a change is saved, or when the change is dropped. */
   onDone?: () => void
 }) {
   const { data: product } = useLoanProduct(loan.loan_product.id)
   const form = useForm<CounterOfferFormValues>({
     resolver: zodResolver(counterOfferFormSchema(product)),
-    defaultValues: startingValues(loan, changing),
+    defaultValues: startingValues(loan, changing, suggested),
   })
   const { mutate: create, isPending, error, reset } = useCreateCounterOffer()
 

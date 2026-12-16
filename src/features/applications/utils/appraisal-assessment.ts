@@ -36,7 +36,7 @@ const PARAMETER_RULES: ParameterRule[] = [
   {
     parameter: "COLLATERAL_COVER",
     label: "Collateral cover",
-    key: "collateral_cover_percent",
+    key: "tangible_collateral_coverage",
     limit: 100,
     type: "min",
   },

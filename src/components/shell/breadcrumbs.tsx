@@ -13,7 +13,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { useLoadedLoan } from "@/features/api/loans/get-loan"
-import { useApplication } from "@/features/applications/hooks/use-applications"
 import { useVisibleNav } from "./use-nav"
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -33,10 +32,8 @@ export function Breadcrumbs() {
   const segments = pathname.split("/").filter(Boolean)
   // An application page shows its loan reference, already cached by the page itself.
   const appId = segments[0] === "applications" && segments[1] && segments[1] !== "new" ? segments[1] : ""
-  const { data: app } = useApplication(appId)
-  // Relationship officers' applications come from the loans API.
   const { data: loan } = useLoadedLoan(appId)
-  const reference = loan?.reference ?? app?.reference
+  const reference = loan?.reference
   const crumbs = segments.map((seg, i) => {
     const href = "/" + segments.slice(0, i + 1).join("/")
     return { href, label: seg === appId && reference ? reference : labelFor(items, href, seg) }

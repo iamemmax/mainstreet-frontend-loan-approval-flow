@@ -5,7 +5,7 @@ export const PERMISSION_GROUPS: { label: string; prefix: string }[] = [
   { label: "Applications", prefix: "application:" },
   { label: "Verification & assessment", prefix: "verification:|identity:|assessment:" },
   { label: "Approvals & offers", prefix: "approval:|offer:" },
-  { label: "Finance & reporting", prefix: "handover:|reports:" },
+  { label: "Reporting", prefix: "reports:" },
   { label: "Data & audit", prefix: "pii:|audit:" },
   { label: "Administration", prefix: "admin:" },
 ]
@@ -24,8 +24,6 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "approval:delegate": "Delegate approvals",
   "offer:generate": "Generate offer",
   "offer:send": "Send offer",
-  "handover:view": "Handover queue",
-  "handover:export": "Export handover",
   "reports:view": "View reports",
   "reports:export": "Export reports",
   "pii:reveal": "Reveal BVN / NIN",

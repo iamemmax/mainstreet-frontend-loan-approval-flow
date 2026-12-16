@@ -7,6 +7,7 @@ import { nairaToKobo } from "@/lib/format/money"
 import { amountOf } from "../../../../utils/credit-analysis"
 import { AnalysisInput } from "./fields"
 import type { AppraisalFormValues } from "./schema"
+import { SHEET_HEAD, SHEET_TOTAL } from "./sheet-section"
 
 const COLUMNS = ["Collateral", "Chassis no.", "Registration no.", "Colour", "Year", "Forced-sale value (₦)"]
 
@@ -35,10 +36,11 @@ function totalValuation(values: AppraisalFormValues): number {
 export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisal[] }) {
   const values = useWatch() as AppraisalFormValues
   const total = totalValuation(values)
+  const stockHypothecation = amountOf(values.appraisal?.stock_hypothecation_value ?? "")
   return (
     <div className="overflow-x-auto rounded-xl border border-border/80">
       <table className="w-full min-w-[42rem] text-sm">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <thead className={`${SHEET_HEAD} text-left`}>
           <tr>
             {COLUMNS.map((column) => (
               <th
@@ -105,20 +107,16 @@ export function SecurityTable({ collaterals }: { collaterals: CollateralAppraisa
             <td colSpan={5} className="py-2 pr-2 pl-3">
               <span className="block font-medium">Stock hypothecation</span>
               <span className="text-xs text-muted-foreground">
-                Client / guarantor · stock pledged on top of the collateral above
+                Client / guarantor · stock pledged on top of the collateral above, entered under Appraisal and
+                parameters
               </span>
             </td>
-            <td className="py-1.5 pr-3 pl-2">
-              <AnalysisInput
-                name="appraisal.stock_hypothecation_value"
-                label="Stock hypothecation value"
-                kind="amount"
-                className="text-right"
-              />
+            <td className="py-2 pr-3 pl-2 text-right tabular-nums">
+              <MoneyText value={nairaToKobo(stockHypothecation)} />
             </td>
           </tr>
         </tbody>
-        <tfoot className="border-t bg-primary/[0.06] font-semibold">
+        <tfoot className={SHEET_TOTAL}>
           <tr>
             <th scope="row" colSpan={5} className="px-3 py-2 text-left">
               Total collateral valuation

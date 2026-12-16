@@ -10,6 +10,7 @@ import { nairaToKobo } from "@/lib/format/money"
 import { Avatar } from "../detail/ui"
 import { LoanStatusBadge } from "../loans/loan-status-badge"
 import { flatRepayment } from "../loans/repayment"
+import { BorrowerSummaryButton } from "./borrower-summary-button"
 import { nameOf, titleCase } from "./format"
 import { StageTrack } from "./stage-track"
 
@@ -78,6 +79,9 @@ export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actio
             </span>
           </div>
           {actions}
+        </div>
+        <div className="shrink-0">
+          <BorrowerSummaryButton loan={loan} />
         </div>
       </header>
 

@@ -20,6 +20,8 @@ export interface PinRequest {
   destructive?: boolean
   /** Not optimistic: the dialog waits for the server, which checks the PIN, before closing. */
   run: (pin: string) => Promise<unknown>
+  /** Errors the caller handles itself (e.g. setting a PIN), which close the dialog instead of showing in it. */
+  closesOn?: (error: unknown) => boolean
 }
 
 interface PinConfirmDialogProps {
@@ -28,7 +30,7 @@ interface PinConfirmDialogProps {
 }
 
 export function PinConfirmDialog({ request, onClose }: PinConfirmDialogProps) {
-  const entry = usePinEntry((pin) => request!.run(pin), onClose)
+  const entry = usePinEntry((pin) => request!.run(pin), onClose, request?.closesOn)
   const { reset } = entry
 
   useEffect(() => {

@@ -49,10 +49,11 @@ export const LOAN_CLASSIFICATION_LABELS: Record<(typeof LOAN_CLASSIFICATIONS)[nu
   LOST: "Lost",
 }
 
-export const FACILITY_STATUSES = ["RUNNING", "CLOSED"] as const
+export const FACILITY_STATUSES = ["OPEN", "CLOSED"] as const
 
+/** Shown as open or closed, as on the bank's CAM; the API's values are OPEN and CLOSED. */
 export const FACILITY_STATUS_LABELS: Record<(typeof FACILITY_STATUSES)[number], string> = {
-  RUNNING: "Running",
+  OPEN: "Open",
   CLOSED: "Closed",
 }
 
@@ -179,7 +180,8 @@ export const appraisalFiguresSchema = z.object({
   gearing_percent: decimal,
   /** 2.00 is 2 : 1. */
   asset_to_loan_ratio: decimal,
-  collateral_cover_percent: decimal,
+  /** Total collateral value ÷ recommended amount × 100. */
+  tangible_collateral_coverage: decimal,
 })
 
 /** One credit parameter against its threshold (AppraisalParameterOut). */

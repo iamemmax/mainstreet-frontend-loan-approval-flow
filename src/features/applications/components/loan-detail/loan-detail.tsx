@@ -11,7 +11,6 @@ import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { getApiErrorDetails } from "@/lib/api/errors"
 import { cn } from "@/lib/utils"
 import { CancelLoanDialog } from "./cancel-loan-dialog"
-import { LoanComments } from "./loan-comments"
 import { LoanActions, LoanRail, type LoanAction } from "./loan-rail"
 import { LoanSummary } from "./loan-summary"
 import { MoveLoanDialog } from "./move-loan-dialog"
@@ -23,7 +22,6 @@ import { OverviewTab } from "./tabs/overview-tab"
 import { PartiesTab } from "./tabs/parties-tab"
 import { LOAN_TAB_LABELS, visibleLoanTabs, type LoanTab } from "./tabs/tabs"
 import { VerificationTab } from "./tabs/verification-tab"
-import { VotesTab } from "./tabs/votes-tab"
 
 const BACK_LINK = (
   <Link
@@ -44,8 +42,8 @@ export function LoanDetail({ id }: { id: string }) {
   // The action being confirmed in a dialog, if any.
   const [action, setAction] = useState<LoanAction | null>(null)
 
-  // Voting happens on its tab; every other action is confirmed in a dialog.
-  const onAction = (next: LoanAction) => (next === "vote" ? setTab("votes") : setAction(next))
+  // Every action is confirmed in a dialog.
+  const onAction = (next: LoanAction) => setAction(next)
 
   if (error) return <LoanError error={error} onRetry={() => refetch()} />
   if (isPending) return <DetailSkeleton />
@@ -99,13 +97,7 @@ export function LoanDetail({ id }: { id: string }) {
             {shownTab === "verification" && <VerificationTab loan={loan} onAction={onAction} />}
             {shownTab === "assessment" && <AssessmentTab loan={loan} />}
             {shownTab === "offers" && <CounterOffersTab loan={loan} />}
-            {shownTab === "votes" && <VotesTab loan={loan} />}
             {shownTab === "activity" && <ActivityTab id={loan.id} />}
-          </div>
-
-          {/* The side panel, comments included, is hidden on smaller screens, so the comments follow the tabs. */}
-          <div className="overflow-hidden rounded-2xl border border-border/80 bg-card xl:hidden">
-            <LoanComments loan={loan} />
           </div>
         </div>
 
@@ -121,11 +113,7 @@ export function LoanDetail({ id }: { id: string }) {
         open={action === "cancel"}
         onOpenChange={(open) => setAction(open ? "cancel" : null)}
       />
-      <MoveLoanDialog
-        loan={loan}
-        move={action === "advance" || action === "return" ? action : null}
-        onClose={() => setAction(null)}
-      />
+      <MoveLoanDialog loan={loan} move={action === "cancel" ? null : action} onClose={() => setAction(null)} />
     </div>
   )
 }

@@ -11,14 +11,26 @@ type StageState = "done" | "current" | "cancelled" | "upcoming"
 
 /**
  * Done before the current stage, current at it, upcoming after, by place on the application's route. A cancelled
- * application stops where it was.
+ * application stops where it was; a disbursed one has done every stage.
  */
 function stageState(stage: LoanStage, loan: LoanDetail, route: readonly LoanStage[]): StageState {
+  if (loan.status === "DISBURSED") return "done"
   const index = route.indexOf(stage)
   const current = route.indexOf(loan.stage)
   if (index < current) return "done"
   if (index > current) return "upcoming"
   return loan.status === "CANCELLED" ? "cancelled" : "current"
+}
+
+/** True once the application has been to BCC, or is there: only MCC level 3 sends it on, so most skip it. */
+function hasBeenToBcc(loan: LoanDetail): boolean {
+  if (loan.stage === "BCC" || loan.final_approval_stage === "BCC") return true
+  return loan.stage_actions.some((action) => action.to_stage === "BCC")
+}
+
+/** The route as this application travels it: without BCC unless it went there. */
+function trackStages(loan: LoanDetail, route: readonly LoanStage[]): readonly LoanStage[] {
+  return hasBeenToBcc(loan) ? route : route.filter((stage) => stage !== "BCC")
 }
 
 /** The circle for each state: filled once passed, ringed where it is now, hollow ahead. */
@@ -55,7 +67,7 @@ function StageDot({ state }: { state: StageState }) {
 export function StageTrack({ loan }: { loan: LoanDetail }) {
   const { category } = useLoanRoute(loan)
   // Until the category is known, the SME route stands in: it holds the stages both share.
-  const route = category ? LOAN_ROUTES[category] : LOAN_ROUTES.SME
+  const route = trackStages(loan, category ? LOAN_ROUTES[category] : LOAN_ROUTES.SME)
   return (
     <div>
       <ol

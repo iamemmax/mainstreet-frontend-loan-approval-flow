@@ -5,9 +5,10 @@ import { useState } from "react"
 import { DataTable } from "@/components/shared/data-table/data-table"
 import { useTableState } from "@/components/shared/data-table/use-table-state"
 import { EmptyState } from "@/components/shared/empty-state"
+import { ExportButton } from "@/components/shared/export-button"
 import { FilterBar, useFilterState, type FilterDef } from "@/components/shared/filter-bar"
 import { SegmentedControl } from "@/components/shared/segmented-control"
-import { useMyLoans } from "@/features/api/dashboard/my-loans"
+import { fetchMyLoansRequest, useMyLoans } from "@/features/api/dashboard/my-loans"
 import {
   LOAN_STAGE_LABELS,
   LOAN_STAGES,
@@ -16,6 +17,8 @@ import {
   LOAN_STATUSES,
 } from "@/features/api/schemas/loans/loans.schema"
 import type { LoanStage, LoanStatus } from "@/features/api/types/loans/loans.types"
+import { downloadLoansCsv } from "@/features/applications/utils/loan-export"
+import { fetchAllPages } from "@/lib/api/fetch-all-pages"
 import { pluralize } from "@/lib/format/money"
 import { EMPTY_LINE, involvementFilter, involvementViews, type InvolvementView } from "./involvement-views"
 import { MY_LOAN_COLUMNS } from "./my-loans-columns"
@@ -54,20 +57,32 @@ export function MyLoansList({ hasStage, isOfficer }: { hasStage: boolean; isOffi
   const [view, setView] = useState<InvolvementView>(hasStage ? "AWAITING" : "all")
   const table = useTableState<"created_at">({ sort: "created_at", pageSize: 20 })
   const filters = useFilterState(FILTERS, { onChange: () => table.setPage(1) })
-  const { data, isPending, isFetching, error, refetch } = useMyLoans({
-    page: table.page,
-    page_size: table.pageSize,
+  const listFilters = {
     involvement: involvementFilter(view),
     search: filters.str("search"),
     stage: filters.list("stage")?.filter(isLoanStage),
     status: filters.list("status")?.filter(isLoanStatus),
+  }
+  const { data, isPending, isFetching, error, refetch } = useMyLoans({
+    ...listFilters,
+    page: table.page,
+    page_size: table.pageSize,
   })
+  // The export takes every application the view and filters match, not just the page on show.
+  const exportLoans = async () => {
+    const loans = await fetchAllPages((page, pageSize) =>
+      fetchMyLoansRequest({ ...listFilters, page, page_size: pageSize }),
+    )
+    if (loans.length > 0) downloadLoansCsv("my-applications", loans)
+    return loans.length
+  }
 
   return (
     <DataTable
       aria-label="Your applications"
       title="Your applications"
       meta={data ? [pluralize(data.count, "application")] : undefined}
+      actions={<ExportButton onExport={exportLoans} noun="application" />}
       toolbar={
         <FilterBar
           inline

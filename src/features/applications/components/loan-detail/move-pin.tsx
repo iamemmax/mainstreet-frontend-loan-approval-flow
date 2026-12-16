@@ -17,7 +17,7 @@ const PIN_PROBLEM_NOTE: Record<PinProblem, string> = {
 }
 
 /**
- * Asks for the PIN in the PIN modal before a move runs. A wrong PIN shows in the modal with the tries left; a PIN
+ * Asks for the PIN in the PIN modal before a move runs. A wrong PIN, or any other failure, shows in the modal; a PIN
  * not set or locked closes it and hands over to `onPinProblem`, which sets one.
  */
 export function useConfirmMoveWithPin(onPinProblem: (problem: PinProblem) => void) {
@@ -25,6 +25,7 @@ export function useConfirmMoveWithPin(onPinProblem: (problem: PinProblem) => voi
   return (request: PinRequest) =>
     pin.confirm({
       ...request,
+      closesOn: isPinProblem,
       run: async (code) => {
         try {
           return await request.run(code)
@@ -35,6 +36,12 @@ export function useConfirmMoveWithPin(onPinProblem: (problem: PinProblem) => voi
         }
       },
     })
+}
+
+/** True for the errors that need a PIN set before anything else: none yet, or locked. */
+function isPinProblem(error: unknown): boolean {
+  const { code } = getApiErrorDetails(error)
+  return code === "pin_not_set" || code === "pin_locked"
 }
 
 /** Sets the security PIN inside the move dialog, then goes back to the move. */

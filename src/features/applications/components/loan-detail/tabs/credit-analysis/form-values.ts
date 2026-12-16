@@ -1,4 +1,3 @@
-import type { CreditFacility } from "@/features/applications/types"
 import type {
   AppraisalAnalysis,
   AppraisalAnalysisBody,
@@ -6,8 +5,6 @@ import type {
   Borrowing,
   BorrowingBody,
 } from "@/features/api/types/loans/appraisal-analysis.types"
-import type { LoanCreditReport } from "@/features/api/types/loans/loan-review.types"
-import { koboToNaira } from "@/lib/format/money"
 import type { AppraisalFormValues, BorrowingRow, TurnoverAccountRow } from "./schema"
 
 /** A rate or percent as the form types it: "25.00" → "25", "3.50" stays; null → blank. */
@@ -39,7 +36,7 @@ export function emptyBorrowingRow(): BorrowingRow {
     tenor_months: "",
     outstanding_balance: "",
     classification: "PERFORMING",
-    status: "RUNNING",
+    status: "OPEN",
   }
 }
 
@@ -57,6 +54,16 @@ function borrowingRowFrom(borrowing: Borrowing): BorrowingRow {
     classification: borrowing.classification,
     status: borrowing.status ?? "",
   }
+}
+
+/**
+ * Another lender's loan as a form row. One saved before the API kept a status has none, so it starts from the balance,
+ * as the API counts the rental: open while something is owed, closed once it's paid off.
+ */
+function externalRowFrom(borrowing: Borrowing): BorrowingRow {
+  const row = borrowingRowFrom(borrowing)
+  if (row.status) return row
+  return { ...row, status: Number(borrowing.outstanding_balance) > 0 ? "OPEN" : "CLOSED" }
 }
 
 /** The active turnover version's accounts, with a blank for any of the six months it lacks; none before it's built. */
@@ -98,7 +105,7 @@ export function appraisalFormValues(analysis: AppraisalAnalysis): AppraisalFormV
       stock_hypothecation_value: nairaText(saved?.stock_hypothecation_value),
     },
     internal_borrowings: analysis.internal_borrowings.map(borrowingRowFrom),
-    external_borrowings: analysis.external_borrowings.map(borrowingRowFrom),
+    external_borrowings: analysis.external_borrowings.map(externalRowFrom),
     accounts: accountRowsFrom(analysis),
     collaterals: analysis.collaterals.map((collateral) => ({
       id: collateral.id,
@@ -139,7 +146,7 @@ function appraisalBody(values: AppraisalFormValues["appraisal"]): AppraisalInput
   }
 }
 
-/** One credit history row as sent. Only other lenders' loans name an institution; only Mainstreet's have a status. */
+/** One credit history row as sent. Only other lenders' loans name an institution. */
 function borrowingBody(row: BorrowingRow, kind: "internal" | "external"): BorrowingBody {
   const body: BorrowingBody = {
     start_date: row.start_date || null,
@@ -152,7 +159,7 @@ function borrowingBody(row: BorrowingRow, kind: "internal" | "external"): Borrow
   }
   if (row.id) body.id = row.id
   if (kind === "external") body.institution = row.institution.trim()
-  if (kind === "internal") body.status = row.status
+  if (row.status) body.status = row.status
   return body
 }
 
@@ -207,47 +214,4 @@ export function appraisalBodyFrom(
     }))
   }
   return body
-}
-
-/** How the bureaus' facility status reads on the bank's classification. */
-const CLASSIFICATION: Record<CreditFacility["status"], BorrowingRow["classification"]> = {
-  performing: "PERFORMING",
-  closed: "PERFORMING",
-  late_30: "WATCHLIST",
-  late_60: "SUBSTANDARD",
-  late_90: "DOUBTFUL",
-  written_off: "LOST",
-}
-
-/** Whole naira as digits, from kobo. */
-function nairaDigits(kobo: number): string {
-  return String(Math.round(koboToNaira(kobo)))
-}
-
-/** One bureau facility as a credit history row. */
-function borrowingRowFromFacility(facility: CreditFacility): BorrowingRow {
-  return {
-    institution: facility.lender,
-    start_date: facility.openedAt.slice(0, 10),
-    end_date: facility.status === "closed" ? facility.lastReportedAt.slice(0, 10) : "",
-    amount: nairaDigits(facility.amount),
-    monthly_rental: nairaDigits(facility.monthlyRepayment),
-    tenor_months: "",
-    outstanding_balance: nairaDigits(facility.outstanding),
-    classification: CLASSIFICATION[facility.status],
-    status: facility.status === "closed" ? "CLOSED" : "RUNNING",
-  }
-}
-
-/** True for a facility the bank itself granted. */
-function isHomeLoan(facility: NonNullable<LoanCreditReport>["facilities"][number]) {
-  return /mainstreet/i.test(facility.lender)
-}
-
-/**
- * The bank's own loans from the credit report, as history rows. Other lenders' loans aren't taken from it: the
- * analyst enters those by hand, from what the applicant declares and their statements show.
- */
-export function internalHistoryFromReport(report: NonNullable<LoanCreditReport>): BorrowingRow[] {
-  return report.facilities.filter(isHomeLoan).map(borrowingRowFromFacility)
 }

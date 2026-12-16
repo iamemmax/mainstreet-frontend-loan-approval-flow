@@ -12,10 +12,11 @@ export async function fetchSystemConstantsRequest(): Promise<SystemConstants> {
 }
 
 /** The system constants. Settings change rarely. A failed load shows where it's used, with a retry. */
-export function useSystemConstants() {
+export function useSystemConstants({ enabled = true } = {}) {
   return useQuery({
     queryKey: QUERY_KEYS.FETCH_SYSTEM_CONSTANTS,
     queryFn: fetchSystemConstantsRequest,
     staleTime: 5 * 60_000,
+    enabled,
   })
 }

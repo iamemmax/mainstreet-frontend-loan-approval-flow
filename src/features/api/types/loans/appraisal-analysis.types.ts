@@ -73,7 +73,7 @@ export interface BorrowingBody {
   outstanding_balance: string
   /** Blank when not known. */
   classification: LoanClassification | ""
-  /** Internal borrowings only; blank when not known. */
+  /** OPEN or CLOSED; blank when not known. */
   status?: FacilityStatus | ""
 }
 

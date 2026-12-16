@@ -1,4 +1,4 @@
-import { Info, TriangleAlert, type LucideIcon } from "lucide-react"
+import { History, Info, TriangleAlert, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -96,12 +96,20 @@ export function ModalBody({ children, className }: { children: ReactNode; classN
   )
 }
 
-/** The action buttons, always in view below the body. */
+/**
+ * The action buttons, always in view below the body: equal widths side by side, the main action last. `aside` (e.g.
+ * "Recorded in the stage history") sits centred underneath as one quiet line, so it never squeezes the buttons.
+ */
 export function ModalFooter({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
-      {aside && <div className="text-xs text-muted-foreground sm:mr-auto">{aside}</div>}
-      {children}
+    <div className="shrink-0 border-t bg-card px-6 pt-4 pb-3.5">
+      <div className="flex flex-col-reverse gap-2.5 *:h-10 sm:flex-row sm:*:flex-1">{children}</div>
+      {aside && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
+          <History className="size-3 shrink-0" aria-hidden />
+          {aside}
+        </p>
+      )}
     </div>
   )
 }

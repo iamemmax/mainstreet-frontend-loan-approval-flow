@@ -1,12 +1,11 @@
 "use client"
 
-import { MailCheck, Pencil, Send, Trash2 } from "lucide-react"
+import { MailCheck, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import { ToneBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { useDeleteCounterOffer } from "@/features/api/loans/delete-counter-offer"
-import { useSendCounterOffer } from "@/features/api/loans/send-counter-offer"
 import type { CounterOffer } from "@/features/api/types/loans/counter-offers.types"
 import { formatDateTime } from "@/lib/format/date"
 import { nameOf, titleCase } from "../../format"
@@ -20,34 +19,11 @@ function personName(person: CounterOffer["created_by"]) {
 /** Where the offer stands with the applicant, in a line. */
 function progressLine(offer: CounterOffer) {
   if (offer.responded_at) return `${offer.status_label} by the applicant on ${formatDateTime(offer.responded_at)}`
-  if (offer.sent_at)
-    return `Sent by ${personName(offer.sent_by)} on ${formatDateTime(offer.sent_at)}, awaiting an answer`
+  if (offer.sent_at) {
+    return `Sent with the final approval by ${personName(offer.sent_by)} on ${formatDateTime(offer.sent_at)}, awaiting an answer`
+  }
   if (offer.status === "CANCELLED") return "Replaced by a later counter offer"
-  return "Not sent yet. The credit analyst sends it to the applicant."
-}
-
-/** Sends a pending counter offer by email, after a confirm. Outside production the PIN comes back and is shown. */
-function SendButton({ loanId, offer }: { loanId: string; offer: CounterOffer }) {
-  const { mutateAsync: send } = useSendCounterOffer()
-  return (
-    <ConfirmDialog
-      title="Send this counter offer?"
-      description={`The applicant gets an email with ${nairaText(offer.amount)} over ${offer.tenor_months} months and a PIN to accept or decline it. A counter offer is sent once.`}
-      confirmLabel="Send counter offer"
-      onConfirm={async () => {
-        const { pin } = await send({ loanId, offerId: offer.id })
-        toast.success("Counter offer sent to the applicant", {
-          description: pin ? `Their PIN is ${pin}.` : "They'll get an email with a PIN to answer it.",
-          duration: pin ? 30_000 : undefined,
-        })
-      }}
-      trigger={
-        <Button size="sm">
-          <Send aria-hidden /> Send to applicant
-        </Button>
-      }
-    />
-  )
+  return "Not sent yet. The latest pending offer goes to the applicant with the final approval."
 }
 
 /** Deletes a pending counter offer, after a confirm. */
@@ -56,9 +32,7 @@ function DeleteButton({ loanId, offer }: { loanId: string; offer: CounterOffer }
   return (
     <ConfirmDialog
       title="Delete this counter offer?"
-      description={
-        offer.sent ? "Its PIN stops working, so the applicant can no longer answer it." : "It hasn't been sent yet."
-      }
+      description="It hasn't been sent to the applicant yet."
       confirmLabel="Delete"
       tone="destructive"
       onConfirm={async () => {
@@ -79,19 +53,17 @@ export function CounterOfferCard({
   loanId,
   offer,
   canDelete,
-  canSend,
   onChangeTerms,
 }: {
   loanId: string
   offer: CounterOffer
-  /** The credit analyst at their stage, for a pending offer. Also lets them change its terms. */
+  /** The credit analyst, MCC or BCC at their stage. Also lets them change its terms. */
   canDelete: boolean
-  /** The credit analyst at their stage, for a pending offer not sent yet. */
-  canSend: boolean
   /** Opens the form with this offer's terms. */
   onChangeTerms?: () => void
 }) {
-  const isPending = offer.status === "PENDING"
+  // Only a pending offer not sent yet can be deleted (the API keeps sent ones as history).
+  const isOpen = offer.status === "PENDING" && !offer.sent
   return (
     <li className="space-y-3 px-6 py-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -117,15 +89,14 @@ export function CounterOfferCard({
             Made by {personName(offer.created_by)} on {formatDateTime(offer.created_at)}
           </div>
         </div>
-        {isPending && (canSend || canDelete) && (
+        {isOpen && canDelete && (
           <div className="flex gap-2">
-            {canDelete && <DeleteButton loanId={loanId} offer={offer} />}
-            {canDelete && onChangeTerms && (
+            <DeleteButton loanId={loanId} offer={offer} />
+            {onChangeTerms && (
               <Button size="sm" variant="outline" onClick={onChangeTerms}>
                 <Pencil aria-hidden /> Change terms
               </Button>
             )}
-            {canSend && !offer.sent && <SendButton loanId={loanId} offer={offer} />}
           </div>
         )}
       </div>

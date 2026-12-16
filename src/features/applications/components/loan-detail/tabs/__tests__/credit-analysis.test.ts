@@ -1,7 +1,7 @@
 import { appraisalAnalysisSchema } from "@/features/api/schemas/loans/appraisal-analysis.schema"
 import type { AppraisalAnalysis } from "@/features/api/types/loans/appraisal-analysis.types"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
-import { appraisalBodyFrom, appraisalFormValues, internalHistoryFromReport } from "../credit-analysis/form-values"
+import { appraisalBodyFrom, appraisalFormValues } from "../credit-analysis/form-values"
 import { seesCreditAnalysis } from "../tabs"
 
 const MONTHS = ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]
@@ -22,7 +22,7 @@ const NO_FIGURES = {
   debt_to_income_percent: null,
   gearing_percent: null,
   asset_to_loan_ratio: null,
-  collateral_cover_percent: null,
+  tangible_collateral_coverage: null,
 }
 
 /** An application's appraisal before the analyst saves anything; its statements built one turnover version. */
@@ -162,7 +162,7 @@ describe("saving the appraisal", () => {
       tenor_months: "",
       outstanding_balance: "0",
       classification: "",
-      status: "RUNNING",
+      status: "OPEN",
     })
     const body = appraisalBodyFrom(values, loaded, false)
     expect(Object.keys(body)).toEqual(["external_borrowings"])
@@ -177,47 +177,13 @@ describe("saving the appraisal", () => {
         tenor_months: null,
         outstanding_balance: "0",
         classification: "",
+        status: "OPEN",
       },
     ])
   })
 
   it("sends nothing when nothing changed after the first save", () => {
     expect(appraisalBodyFrom(loaded, loaded, false)).toEqual({})
-  })
-})
-
-describe("filling Mainstreet's history from the credit report", () => {
-  it("takes only the bank's own loans", () => {
-    const facility = {
-      id: "f1",
-      lenderType: "bank" as const,
-      facilityType: "Term loan",
-      amount: 100_000_000,
-      outstanding: 40_000_000,
-      monthlyRepayment: 5_000_000,
-      openedAt: "2025-03-01T00:00:00Z",
-      lastReportedAt: "2026-10-01T00:00:00Z",
-      bureaus: ["crc" as const],
-      daysPastDue: 0,
-    }
-    const rows = internalHistoryFromReport({
-      pulledAt: "2026-11-14T00:00:00Z",
-      enquiries6m: 1,
-      facilities: [
-        { ...facility, lender: "Mainstreet MFB", status: "closed" },
-        { ...facility, id: "f2", lender: "Access Bank", status: "late_60" },
-      ],
-    })
-    expect(rows).toEqual([
-      expect.objectContaining({
-        start_date: "2025-03-01",
-        amount: "1000000",
-        monthly_rental: "50000",
-        outstanding_balance: "400000",
-        status: "CLOSED",
-        end_date: "2026-10-01",
-      }),
-    ])
   })
 })
 

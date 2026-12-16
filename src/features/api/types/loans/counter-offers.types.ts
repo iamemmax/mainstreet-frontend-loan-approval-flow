@@ -8,7 +8,6 @@ import type {
   counterOfferListResponseSchema,
   counterOfferResponseSchema,
   counterOfferSchema,
-  counterOfferSentResponseSchema,
 } from "../../schemas/loans/counter-offers.schema"
 
 export type CounterOffer = z.infer<typeof counterOfferSchema>
@@ -18,10 +17,6 @@ export type CounterOfferListResponse = z.infer<typeof counterOfferListResponseSc
 export type CounterOfferResponse = z.infer<typeof counterOfferResponseSchema>
 
 export type CounterOfferInput = z.infer<typeof counterOfferInputSchema>
-
-export type CounterOfferSentResponse = z.infer<typeof counterOfferSentResponseSchema>
-
-export type CounterOfferSent = CounterOfferSentResponse["data"]
 
 export type CounterOfferDeleteResponse = z.infer<typeof counterOfferDeleteResponseSchema>
 

@@ -18,9 +18,11 @@ import { useAuth } from "@/features/auth/hooks/AuthContext"
 import { useLoanRoute } from "../../hooks/use-loan-route"
 import { SEND_TO_LABEL, STAGE_HOLDER } from "../../utils/loan-access"
 import { SetPinStep, useConfirmMoveWithPin, type PinProblem } from "./move-pin"
+import { LoanDecisionForm, type LoanDecision } from "./loan-decision-form"
 import { ReturnLoanForm } from "./return-loan-form"
 
-export type LoanMove = "advance" | "return"
+/** A move confirmed in this dialog: send on, send back, or one of the committee and disbursement decisions. */
+export type LoanMove = "advance" | "return" | LoanDecision
 
 interface MoveLoanDialogProps {
   loan: LoanDetail
@@ -61,7 +63,8 @@ function MoveLoanContent({ loan, move, onClose }: { loan: LoanDetail; move: Loan
 
   if (problem) return <SetPinStep problem={problem} onSaved={onPinSaved} onCancel={onClose} />
   if (move === "advance") return <AdvanceLoanForm loan={loan} onDone={onClose} onPinProblem={setPinProblem} />
-  return <ReturnLoanForm loan={loan} onDone={onClose} onPinProblem={setPinProblem} />
+  if (move === "return") return <ReturnLoanForm loan={loan} onDone={onClose} onPinProblem={setPinProblem} />
+  return <LoanDecisionForm loan={loan} decision={move} onDone={onClose} onPinProblem={setPinProblem} />
 }
 
 /** Sends the application on to the next stage of its flow, with an optional note for whoever gets it. */

@@ -3,8 +3,7 @@
 import { useMemo } from "react"
 import { useSession } from "@/features/auth/hooks/use-session"
 import { useMyWork } from "@/features/api/dashboard/my-work"
-import { useApplications } from "@/features/applications/hooks/use-applications"
-import { can, canAny } from "@/lib/rbac/can"
+import { canAny } from "@/lib/rbac/can"
 import { NAV_GROUPS, type NavGroup } from "./nav"
 
 export function useVisibleNav(): NavGroup[] {
@@ -35,10 +34,7 @@ export interface NavCount {
 
 /** Live counts for the sidebar, keyed by nav href. Only fetched for roles that can see the item. */
 export function useNavCounts(): Record<string, NavCount> {
-  const session = useSession()
-  const finance = can(session, "handover:view")
   const { data: work } = useMyWork()
-  const { data: handover } = useApplications({ status: ["offer_accepted"], pageSize: 5 }, { enabled: finance })
 
   const counts: Record<string, NavCount> = {}
   // Roles without a stage have nothing waiting for them, so they get no count.
@@ -52,7 +48,5 @@ export function useNavCounts(): Record<string, NavCount> {
         : `${awaiting.count} waiting for you`,
     }
   }
-  if (handover)
-    counts["/handover"] = { value: handover.total, urgent: false, label: `${handover.total} awaiting handover` }
   return counts
 }

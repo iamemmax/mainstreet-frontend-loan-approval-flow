@@ -1,20 +1,17 @@
 import { loginRequest } from "@/features/api/auth/login"
-import { setMockUserId } from "@/mocks/auth"
-import { mockRequest } from "@/mocks/transport"
 import type { LoginInput } from "@/features/api/types/auth/auth.types"
 import type { StaffRole } from "@/features/api/types/users/users.types"
 import type { CurrentUser, TokenPair } from "@/features/api/types/auth/auth.types"
-import { ApiError } from "@/lib/api/errors"
 import { adminAxios, deleteAxiosDefaultToken, setAxiosDefaultToken } from "@/lib/axios"
+import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/rbac/permissions"
 import type { Role } from "@/lib/rbac/roles"
 import { tokenStorage } from "@/lib/token-storage"
-import { sessionSchema } from "../schemas/user"
 import type { Session } from "../types"
 
 /**
  * The app role whose permissions and navigation each API role gets. The branch manager and team lead run the identity
  * checks, as the credit manager did; the branch supervisor (HEAD_RETAIL) and head SME review the branch's work before the analyst;
- * MCC members vote, as final approval did. What the user is called always comes from the API role.
+ * MCC and BCC members decide, as final approval did; disbursement pays out, as finance did. What the user is called always comes from the API role.
  */
 const APP_ROLE: Record<StaffRole, Role> = {
   SYSTEM_ADMINISTRATOR: "admin",
@@ -26,27 +23,25 @@ const APP_ROLE: Record<StaffRole, Role> = {
   HEAD_SME: "head_of_credit",
   CREDIT_ANALYST: "credit_analyst",
   MCC: "final_approver",
+  BCC: "final_approver",
+  DISBURSEMENT: "finance_officer",
 }
 
-/**
- * The session for an API user. Screens not yet on the API (applications, dashboard and so on) still run on the
- * stand-in backend, so they act as a stand-in user with the same role. Remove this once they move over.
- */
-export function sessionForUser(user: CurrentUser): Promise<Session> {
+/** The app's view of an API user: their app role, what they're called, and that role's permissions. */
+export function sessionForUser(user: CurrentUser): Session {
   const role = APP_ROLE[user.role]
-  return mockRequest(
-    sessionSchema,
-    ({ store }) => {
-      const standIn = store.users.find((candidate) => candidate.role === role && candidate.status !== "inactive")
-      if (!standIn) throw new ApiError(403, "forbidden", "Your role can't use this app yet.")
-      setMockUserId(standIn.id)
-      return {
-        user: { ...standIn, name: `${user.first_name} ${user.last_name}`.trim(), email: user.email },
-        permissions: store.rolePermissions[role],
-      }
+  return {
+    user: {
+      id: user.id,
+      staffId: user.id,
+      name: `${user.first_name} ${user.last_name}`.trim(),
+      email: user.email,
+      role,
+      branchId: user.branch?.id ?? "",
+      status: user.is_active ? "active" : "inactive",
     },
-    { auth: false },
-  )
+    permissions: DEFAULT_ROLE_PERMISSIONS[role],
+  }
 }
 
 export interface SignInInput extends LoginInput {
@@ -85,5 +80,4 @@ export async function signOut() {
   tokenStorage.clearToken()
   tokenStorage.clearAll()
   deleteAxiosDefaultToken()
-  setMockUserId(null)
 }

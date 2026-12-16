@@ -1,6 +1,6 @@
 "use client"
 
-import { BellRing, CircleCheck, Scale, Timer, Vote, type LucideIcon } from "lucide-react"
+import { BellRing, ChevronsUp, CircleCheck, Scale, Timer, type LucideIcon } from "lucide-react"
 import { RoutingMock } from "./feature-mocks"
 import { FloatingChip } from "./floating-chip"
 import { Reveal } from "./reveal"
@@ -13,9 +13,9 @@ const POINTS: { icon: LucideIcon; title: string; body: string }[] = [
     body: "Small loans go to a credit manager and large ones to committee, automatically.",
   },
   {
-    icon: Vote,
-    title: "Committee votes as they arrive",
-    body: "Votes are counted live, and the decision closes as soon as there's a quorum.",
+    icon: ChevronsUp,
+    title: "Committee levels, one decision each",
+    body: "Each MCC level recommends it up or gives the final approval; the largest go on to BCC.",
   },
   {
     icon: BellRing,
