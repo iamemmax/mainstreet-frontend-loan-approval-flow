@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import type { TooltipContentProps } from "recharts"
 import { AXIS_STYLE, ChartTooltip, GRID_STROKE } from "@/components/shared/chart/chart-tooltip"
@@ -37,6 +38,53 @@ function PipelineTooltip({ active, payload }: Partial<TooltipContentProps<number
   )
 }
 
+/** Line height of the stage names under the bars, in pixels. */
+const TICK_LINE_HEIGHT = 14
+
+/** The narrowest room per bar, in pixels, that a stacked name fits in; "Relationship" is the longest word. */
+const MIN_SLOT_FOR_STACKED = 96
+
+/** What recharts hands a custom axis tick: where to draw it and the category it names. */
+interface StageTickProps {
+  x?: number
+  y?: number
+  payload?: { value: string }
+}
+
+/**
+ * A stage name under its bar, a word to a line ("Relationship" over "officer"), so ten stages fit side by side
+ * without running into each other. Every stage name is one or two words.
+ */
+function StageTick({ x = 0, y = 0, payload }: StageTickProps) {
+  const words = (payload?.value ?? "").split(" ")
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={12} fill="var(--color-muted-foreground)">
+      {words.map((word, index) => (
+        <tspan key={index} x={x} dy={index === 0 ? 10 : TICK_LINE_HEIGHT}>
+          {word}
+        </tspan>
+      ))}
+    </text>
+  )
+}
+
+/** A stage name on one line, tilted, for when the bars are too close for stacked names. */
+function TiltedStageTick({ x = 0, y = 0, payload }: StageTickProps) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy={10}
+      textAnchor="end"
+      transform={`rotate(-35, ${x}, ${y})`}
+      fontSize={12}
+      fill="var(--color-muted-foreground)"
+    >
+      {payload?.value}
+    </text>
+  )
+}
+
 /**
  * Active applications at each stage as a bar chart, in flow order, each stage in its own colour. Each
  * bar's value sits on top; clicking a bar opens that stage's applications.
@@ -50,16 +98,26 @@ export function PipelineChart({
   measure: PipelineMeasure
   onSelect: (stage: LoanStage) => void
 }) {
+  // On a narrow card, stacked names would still touch, so they tilt instead and the axis makes room for them.
+  const [chartWidth, setChartWidth] = useState(0)
+  const tilted = chartWidth > 0 && chartWidth / Math.max(data.length, 1) < MIN_SLOT_FOR_STACKED
   return (
     <div
       className="min-h-72 w-full flex-1"
       role="img"
       aria-label={data.map((point) => `${point.label}: ${pluralize(point.count, "application")}`).join(", ")}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 28, right: 8, bottom: 0, left: 0 }} barCategoryGap="28%">
+      <ResponsiveContainer width="100%" height="100%" onResize={(width) => setChartWidth(width)}>
+        <BarChart data={data} margin={{ top: 28, right: 8, bottom: 0, left: tilted ? 40 : 0 }} barCategoryGap="28%">
           <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-          <XAxis dataKey="label" {...AXIS_STYLE} tickMargin={12} interval={0} />
+          <XAxis
+            dataKey="label"
+            {...AXIS_STYLE}
+            tick={tilted ? <TiltedStageTick /> : <StageTick />}
+            tickMargin={6}
+            height={tilted ? 84 : 44}
+            interval={0}
+          />
           <YAxis
             {...AXIS_STYLE}
             width={measure === "count" ? 32 : 60}
