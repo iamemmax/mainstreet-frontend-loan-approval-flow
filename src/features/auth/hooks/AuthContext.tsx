@@ -10,7 +10,7 @@ const initialAuthState: AuthState = {
   user: null,
   isLoading: true,
 }
-
+// 
 const authReducer: React.Reducer<AuthState, AuthAction> = (state: AuthState, action: AuthAction) => {
   switch (action.type) {
     case "LOGIN":
