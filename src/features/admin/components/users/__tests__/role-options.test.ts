@@ -9,7 +9,7 @@ describe("roles by loan type", () => {
       "CREDIT_ANALYST",
       "MCC",
       "BCC",
-      "DISBURSEMENT",
+      "CREDIT_ADMIN",
     ])
     expect(rolesFor("SME")).toEqual([
       "RELATIONSHIP_OFFICER",
@@ -18,7 +18,7 @@ describe("roles by loan type", () => {
       "CREDIT_ANALYST",
       "MCC",
       "BCC",
-      "DISBURSEMENT",
+      "CREDIT_ADMIN",
     ])
   })
 

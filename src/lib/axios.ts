@@ -56,9 +56,8 @@ export const deleteAxiosDefaultToken = () => {
 
 const AUTH_PAGES = ["/login", "/new-account", "/set-password", "/forgot-password"]
 
-/** Pages anyone can open: the landing page and the customer's offer link. Never sent to log in. */
-const isPublicPage = (pathname: string) =>
-  pathname === "/" || pathname.startsWith("/offer/") || AUTH_PAGES.some((page) => pathname.startsWith(page))
+/** Pages anyone can open: the landing page and the sign-in pages. Never sent to log in. */
+const isPublicPage = (pathname: string) => pathname === "/" || AUTH_PAGES.some((page) => pathname.startsWith(page))
 
 type RetriableRequest = InternalAxiosRequestConfig & { _retried?: boolean }
 

@@ -12,9 +12,8 @@ import { onLoanChanged } from "./on-loan-changed"
 
 /**
  * POST /api/v1/loans/{id}/final-approval/: MCC (level 2 or 3) or BCC gives the final approval, with the caller's
- * security PIN. It moves to PENDING_APPROVAL and the applicant is emailed the loan offer: the latest pending counter
- * offer's terms if there is one (older pending ones are cancelled). Outside production nothing is emailed and the
- * offer's PIN comes back instead. 409 at MCC level 1 or another stage.
+ * security PIN. It moves to CREDIT_ADMIN and the credit admin team is emailed (credit_admin_general_mail) to disburse,
+ * return or cancel it. 409 at MCC level 1 or another stage.
  */
 export async function finalApproveLoanRequest({ id, input }: LoanDecisionRequest): Promise<LoanFinalApproval> {
   const { data } = await adminAxios.post<LoanFinalApprovalResponse>(`/api/v1/loans/${id}/final-approval/`, input)

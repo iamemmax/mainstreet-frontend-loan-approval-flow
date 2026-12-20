@@ -12,7 +12,6 @@ import { Container } from "./section"
 
 export const NAV_LINKS = [
   { href: "#features", label: "Features" },
-  { href: "#offers", label: "Offers" },
   { href: "#steps", label: "How it works" },
   { href: "#faq", label: "Questions" },
 ]

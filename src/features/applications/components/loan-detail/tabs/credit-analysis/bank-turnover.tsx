@@ -1,26 +1,18 @@
 "use client"
 
-import { Landmark } from "lucide-react"
+import { useContext } from "react"
+import { Landmark, Plus } from "lucide-react"
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form"
 import { EmptyState } from "@/components/shared/empty-state"
+import { Button } from "@/components/ui/button"
 import type { BankTurnoverVersion } from "@/features/api/types/loans/appraisal-analysis.types"
 import { formatDateTime } from "@/lib/format/date"
-import { formatCount, formatNaira, nairaToKobo } from "@/lib/format/money"
 import { cn } from "@/lib/utils"
 import { monthLabel, turnoverSummary, type TurnoverTotals } from "../../../../utils/credit-analysis"
-import { AnalysisInput } from "./fields"
-import type { AppraisalFormValues } from "./schema"
+import { EditableContext } from "./fields"
+import type { AppraisalFormValues, TurnoverAccountRow } from "./schema"
 import { SHEET_HEAD, SHEET_TOTAL } from "./sheet-section"
-
-/** Naira as "₦1,200,000", or a dash for nothing. */
-function money(naira: number | null): string {
-  return naira ? formatNaira(nairaToKobo(naira)) : "—"
-}
-
-/** A count, or a dash for nothing. */
-function count(value: number | null): string {
-  return value ? formatCount(Math.round(value)) : "—"
-}
+import { AccountHeading, BankMonthCells, count, money, SubHeadings } from "./turnover-cells"
 
 /** The total and average rows' cells for one set of totals: inflow, then count. */
 function TotalCells({ totals, row }: { totals: TurnoverTotals; row: "total" | "average" }) {
@@ -50,10 +42,20 @@ function isFromStatements(fromStatements: BankTurnoverVersion | undefined, accou
   return entry !== undefined && entry.inflow !== null
 }
 
+/** A new account typed in by hand, with a blank for each of the six months. */
+function emptyAccount(months: string[]): TurnoverAccountRow {
+  return {
+    bank_name: "",
+    account_number: "",
+    months: months.map((month) => ({ month, inflow: "", transaction_count: "" })),
+  }
+}
+
 /**
  * Business credits into each of the applicant's bank accounts over the six months before they applied, every month
  * consolidated; the consolidated average is the appraisal's average monthly turnover. The accounts and their figures
- * come from the analysed statements: the analyst only fills in a month a statement didn't cover.
+ * come from the analysed statements, where the analyst only fills in a month a statement didn't cover. Without
+ * statements, or for an account they missed, the analyst adds the account and types its six months.
  */
 export function BankTurnover({
   months,
@@ -71,20 +73,33 @@ export function BankTurnover({
   const values = useWatch({ control, name: "accounts" }) ?? []
   const summary = turnoverSummary(values)
   const peak = Math.max(...summary.consolidated.map((month) => month.inflow), 1)
+  const isEditable = useContext(EditableContext)
+  const addAccount = isEditable && (
+    <Button type="button" variant="outline" size="sm" onClick={() => banks.append(emptyAccount(months))}>
+      <Plus aria-hidden /> Add an account
+    </Button>
+  )
 
-  if (!active || banks.fields.length === 0) {
+  if (banks.fields.length === 0) {
     return (
-      <EmptyState
-        icon={<Landmark aria-hidden />}
-        title="No bank turnover yet"
-        description="It's built from the applicant's statements once they've been read. The relationship officer adds the statements."
-      />
+      <div className="space-y-3">
+        <EmptyState
+          icon={<Landmark aria-hidden />}
+          title="No bank turnover yet"
+          description={
+            isEditable
+              ? "It's built from the applicant's statements once they've been read, or add each account and enter its six months yourself."
+              : "It's built from the applicant's statements once they've been read. The relationship officer adds the statements."
+          }
+        />
+        {addAccount}
+      </div>
     )
   }
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">{versionLine(active)}</p>
+      {active && <p className="text-xs text-muted-foreground">{versionLine(active)}</p>}
       <div className="overflow-x-auto rounded-xl border border-border/80">
         <table className="w-full min-w-[44rem] text-sm">
           <thead className={SHEET_HEAD}>
@@ -94,8 +109,12 @@ export function BankTurnover({
               </th>
               {banks.fields.map((field, index) => (
                 <th key={field.id} scope="colgroup" colSpan={2} className="border-r px-2 pt-2 pb-1 text-left">
-                  <div className="font-medium text-foreground">{values[index]?.bank_name || "Bank"}</div>
-                  <div className="font-normal tabular-nums">{values[index]?.account_number || "—"}</div>
+                  <AccountHeading
+                    index={index}
+                    isFromStatements={fromStatements?.accounts[index] !== undefined}
+                    isEditable={isEditable}
+                    onRemove={() => banks.remove(index)}
+                  />
                 </th>
               ))}
               <th
@@ -159,52 +178,7 @@ export function BankTurnover({
           </tfoot>
         </table>
       </div>
+      {addAccount}
     </div>
-  )
-}
-
-/** The inflow and count headings under each bank. */
-function SubHeadings() {
-  return (
-    <>
-      <th scope="col" className="px-2 pb-2 text-left font-normal">
-        Inflow (₦)
-      </th>
-      <th scope="col" className="border-r px-2 pb-2 text-left font-normal">
-        Count
-      </th>
-    </>
-  )
-}
-
-/** One account's inflow and count for one month: as read from the statements, or typed in for a month they missed. */
-function BankMonthCells({
-  bankIndex,
-  monthIndex,
-  isLocked,
-}: {
-  bankIndex: number
-  monthIndex: number
-  isLocked: boolean
-}) {
-  const path = `accounts.${bankIndex}.months.${monthIndex}` as const
-  const values = useWatch<AppraisalFormValues, typeof path>({ name: path })
-  if (isLocked) {
-    return (
-      <>
-        <td className="px-2 py-1.5 tabular-nums">{money(Number(values?.inflow) || null)}</td>
-        <td className="w-24 border-r px-2 py-1.5 tabular-nums">{count(Number(values?.transaction_count) || null)}</td>
-      </>
-    )
-  }
-  return (
-    <>
-      <td className="px-2 py-1.5">
-        <AnalysisInput name={`${path}.inflow`} label="Inflow" kind="amount" placeholder="Not covered" />
-      </td>
-      <td className="w-24 border-r px-2 py-1.5">
-        <AnalysisInput name={`${path}.transaction_count`} label="Count" kind="amount" />
-      </td>
-    </>
   )
 }

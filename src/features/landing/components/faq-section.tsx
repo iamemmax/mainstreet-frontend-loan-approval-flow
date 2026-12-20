@@ -26,9 +26,9 @@ const QUESTIONS = [
       "Every stage has a deadline. The approver is reminded as it gets close, and if it passes the loan moves up to the next authority so it doesn't stall.",
   },
   {
-    question: "How does a customer accept an offer?",
+    question: "What happens after the final approval?",
     answer:
-      "They receive a secure link by SMS and email. It shows the terms and lets them accept in a tap, with no app or account needed. Only the latest offer's link works.",
+      "The loan goes to the credit admin team, who are emailed straight away. They disburse it, or return or cancel it with a reason on the file.",
   },
   {
     question: "Which checks run during verification?",

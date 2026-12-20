@@ -63,7 +63,7 @@ export function LandingFooter() {
     <footer className="bg-gradient-to-b from-sidebar to-[color-mix(in_oklch,var(--color-sidebar)_80%,var(--color-primary))] text-white">
       <Container className="py-16">
         <div>
-          <div className="grid gap-10 md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
+          <div className="grid gap-10 md:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,1fr))]">
             <div className="max-w-xs">
               <div className="flex items-center gap-2.5">
                 <BrandMark className="h-8" />
@@ -88,9 +88,6 @@ export function LandingFooter() {
                 {entry.label}
               </Link>
               <span>Access and roles: your system administrator</span>
-            </FooterColumn>
-            <FooterColumn title="Customers">
-              <span>Received a loan offer? Open the secure link in your SMS or email to review and accept it.</span>
             </FooterColumn>
           </div>
           <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11px] text-white/45 sm:flex-row sm:justify-between">

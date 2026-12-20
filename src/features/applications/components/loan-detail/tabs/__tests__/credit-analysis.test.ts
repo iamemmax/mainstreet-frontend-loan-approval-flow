@@ -201,7 +201,7 @@ describe("who sees the appraisal sheet", () => {
     expect(seesCreditAnalysis(atAnalyst, "CREDIT_ANALYST", false)).toBe(true)
     expect(seesCreditAnalysis(atAnalyst, "MCC", false)).toBe(true)
     expect(seesCreditAnalysis(atAnalyst, "HEAD_SME", false)).toBe(false)
-    expect(seesCreditAnalysis({ stage: "BRANCH_SUPERVISOR" } as LoanDetail, "CREDIT_ANALYST", false)).toBe(false)
+    expect(seesCreditAnalysis({ stage: "HEAD_RETAIL" } as LoanDetail, "CREDIT_ANALYST", false)).toBe(false)
   })
 
   it("shows it to the branch supervisor only when they assess it, and to MCC after them", () => {

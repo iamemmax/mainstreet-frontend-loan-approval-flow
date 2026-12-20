@@ -19,6 +19,12 @@ const STEPS: { title: string; body: string; team: string; icon: LucideIcon }[] =
     icon: BadgeCheck,
   },
   {
+    title: "Review",
+    body: "The branch manager or team lead, then head retail or head SME, check the file before it goes to credit.",
+    team: "Branch heads",
+    icon: FileSignature,
+  },
+  {
     title: "Assess",
     body: "Affordability against the policy limit, a scored risk rating, and the analyst's recommendation.",
     team: "Credit analyst",
@@ -31,15 +37,9 @@ const STEPS: { title: string; body: string; team: string; icon: LucideIcon }[] =
     icon: Gavel,
   },
   {
-    title: "Offer",
-    body: "The customer receives a secure link, reads the terms and accepts from their phone.",
-    team: "Officer and customer",
-    icon: FileSignature,
-  },
-  {
-    title: "Hand over",
-    body: "Accepted loans reach finance complete, with every document and decision attached.",
-    team: "Finance",
+    title: "Disburse",
+    body: "Approved loans reach the credit admin complete, with every document and decision attached, ready to pay out.",
+    team: "Credit admin",
     icon: Landmark,
   },
 ]

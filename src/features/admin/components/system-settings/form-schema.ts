@@ -13,6 +13,7 @@ export const systemSettingsSchema = z.object({
   credit_analyst_general_mail: teamEmail,
   mcc_general_mail: teamEmail,
   bcc_general_mail: teamEmail,
+  credit_admin_general_mail: teamEmail,
   head_retail_loan_assessment_amount: z.string().regex(/^\d*$/, "Enter an amount"),
 })
 
@@ -37,6 +38,11 @@ export const TEAM_EMAIL_FIELDS: { name: TeamEmailField; label: string; descripti
     label: "BCC",
     description: "Emailed when an application is sent on to BCC.",
   },
+  {
+    name: "credit_admin_general_mail",
+    label: "Credit admins",
+    description: "Emailed when MCC or BCC gives an application the final approval, for the credit admin to disburse.",
+  },
 ]
 
 /** "5000000.00" → "5000000": the form works in whole naira. */
@@ -51,6 +57,7 @@ export function constantsToForm(constants: SystemConstants): SystemSettingsValue
     credit_analyst_general_mail: constants.credit_analyst_general_mail,
     mcc_general_mail: constants.mcc_general_mail,
     bcc_general_mail: constants.bcc_general_mail,
+    credit_admin_general_mail: constants.credit_admin_general_mail,
     head_retail_loan_assessment_amount: wholeDigits(constants.head_retail_loan_assessment_amount),
   }
 }

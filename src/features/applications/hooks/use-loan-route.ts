@@ -31,17 +31,17 @@ export function useLoanRoute(loan: LoanDetail): LoanRoute {
   return {
     category,
     next: skipsAnalyst ? "MCC" : nextStage(loan.stage, category),
-    previous: loan.stage === "PENDING_APPROVAL" ? (earlier[0] ?? null) : previousStage(loan.stage, category),
+    previous: loan.stage === "CREDIT_ADMIN" ? (earlier[0] ?? null) : previousStage(loan.stage, category),
     earlier,
   }
 }
 
 /**
- * The stages it can go back to. From pending approval, only up to the approver's own stage: an MCC approval never
- * went through BCC, so it can't be returned there.
+ * The stages it can go back to. From the credit admin, only up to the stage that gave the final approval: an MCC
+ * approval never went through BCC, so it can't be returned there.
  */
 function returnableStages(loan: LoanDetail, category: LoanRoute["category"]): LoanStage[] {
   const earlier = earlierStages(loan.stage, category)
-  if (loan.stage !== "PENDING_APPROVAL" || loan.final_approval_stage !== "MCC") return earlier
+  if (loan.stage !== "CREDIT_ADMIN" || loan.final_approval_stage !== "MCC") return earlier
   return earlier.filter((stage) => stage !== "BCC")
 }

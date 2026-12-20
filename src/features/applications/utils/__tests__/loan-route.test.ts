@@ -45,7 +45,7 @@ describe("nextStage and previousStage", () => {
 
   it("stop at either end, and say nothing while the category isn't known", () => {
     expect(nextStage("MCC", "RETAIL")).toBe("BCC")
-    expect(nextStage("DISBURSEMENT", "RETAIL")).toBeNull()
+    expect(nextStage("CREDIT_ADMIN", "RETAIL")).toBeNull()
     expect(previousStage("RELATIONSHIP_OFFICER", "SME")).toBeNull()
     expect(nextStage("RELATIONSHIP_OFFICER", null)).toBeNull()
   })
@@ -65,7 +65,7 @@ describe("earlierStages", () => {
 
 describe("categoryFromStages", () => {
   it("reads the category from the current stage or any stage it has been at", () => {
-    expect(categoryFromStages(loanWith("BRANCH_SUPERVISOR"))).toBe("RETAIL")
+    expect(categoryFromStages(loanWith("HEAD_RETAIL"))).toBe("RETAIL")
     expect(categoryFromStages(loanWith("CREDIT_ANALYST", [["HEAD_RETAIL", "CREDIT_ANALYST"]]))).toBe("RETAIL")
     expect(categoryFromStages(loanWith("MCC", [["HEAD_SME", "CREDIT_ANALYST"]]))).toBe("SME")
   })

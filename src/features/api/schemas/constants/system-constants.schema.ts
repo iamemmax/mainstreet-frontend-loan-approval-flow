@@ -10,7 +10,12 @@ export const systemConstantsSchema = z.object({
   mcc_general_mail: z.string(),
   /** Emailed instead of each BCC member; empty for each. */
   bcc_general_mail: z.string(),
-  /** Naira, as a decimal string: the smallest amount head retail sends straight to MCC. Stored, not yet used. */
+  /**
+   * Emailed instead of each credit admin when MCC or BCC gives the final approval; empty for each. Read leniently
+   * while older API builds leave it out.
+   */
+  credit_admin_general_mail: z.string().default(""),
+  /** Naira, as a decimal string: retail applications of at most this go from head retail straight to MCC. */
   head_retail_loan_assessment_amount: z.string().nullable(),
   /** What each constant is for, by field name. */
   explanations: z.record(z.string(), z.string()),

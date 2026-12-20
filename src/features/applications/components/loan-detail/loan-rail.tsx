@@ -33,10 +33,9 @@ function DisbursedNote({ loan }: { loan: LoanDetail }) {
   )
 }
 
-/** The committee and disbursement decisions this user can take, each a full-width button. */
+/** The committee and credit admin decisions this user can take, each a full-width button. */
 function DecisionButtons({ loan, onAction }: { loan: LoanDetail; onAction: (action: LoanAction) => void }) {
   const access = useLoanAccess(loan)
-  const awaitingApplicant = loan.stage === "PENDING_APPROVAL"
   return (
     <>
       {access.canFinalApprove && (
@@ -57,13 +56,6 @@ function DecisionButtons({ loan, onAction }: { loan: LoanDetail; onAction: (acti
         <Button className="h-10 w-full" onClick={() => onAction("disburse")}>
           <Banknote aria-hidden /> Disburse
         </Button>
-      )}
-      {awaitingApplicant && (
-        <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground">
-          {loan.applicant_response === "DECLINED"
-            ? "The applicant declined the offer. Return it, or cancel it."
-            : "Waiting for the applicant to answer the loan offer."}
-        </p>
       )}
     </>
   )
@@ -108,10 +100,9 @@ function SendOnAfterChecks({ loan, next, button }: { loan: LoanDetail; next: str
   )
 }
 
-/** The stage as its holder sees it: "MCC level 2" at MCC, "Approver" while the applicant answers. */
+/** The stage as its holder sees it: "MCC level 2" at MCC. */
 function holderLabel(loan: LoanDetail): string {
   if (loan.stage === "MCC" && loan.mcc_stage) return `MCC level ${loan.mcc_stage}`
-  if (loan.stage === "PENDING_APPROVAL") return "Approver"
   return LOAN_STAGE_LABELS[loan.stage]
 }
 

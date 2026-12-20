@@ -10,16 +10,12 @@ import {
 import { identitySchema } from "../identities/identities.schema"
 import { fileOutSchema } from "../uploads/uploads.schema"
 
-/**
- * ACTIVE while it moves through the stages; PENDING_APPROVAL once finally approved and waiting on the applicant's
- * answer to the loan offer; DISBURSED once paid out. CANCELLED and DISBURSED never change again.
- */
-export const LOAN_STATUSES = ["ACTIVE", "PENDING_APPROVAL", "CANCELLED", "DISBURSED"] as const
+/** ACTIVE while it moves through the stages; DISBURSED once paid out. CANCELLED and DISBURSED never change again. */
+export const LOAN_STATUSES = ["ACTIVE", "CANCELLED", "DISBURSED"] as const
 export const loanStatusSchema = z.enum(LOAN_STATUSES)
 
 export const LOAN_STATUS_LABELS: Record<(typeof LOAN_STATUSES)[number], string> = {
   ACTIVE: "Active",
-  PENDING_APPROVAL: "Pending approval",
   CANCELLED: "Cancelled",
   DISBURSED: "Disbursed",
 }
@@ -29,21 +25,19 @@ export const LOAN_STATUS_LABELS: Record<(typeof LOAN_STATUSES)[number], string> 
  * role that works it. The route depends on the product's category (see `LOAN_ROUTES`):
  * retail goes relationship officer → branch manager → branch supervisor (HEAD_RETAIL) → credit analyst → MCC,
  * SME goes relationship officer → team lead → head SME → credit analyst → MCC. Both then end the same way: MCC (levels
- * 1 to 3) → BCC (only if MCC level 3 sends it on) → PENDING_APPROVAL (finally approved, waiting on the applicant) →
- * DISBURSEMENT (the applicant accepted).
+ * 1 to 3) → BCC (only if MCC level 3 sends it on) → CREDIT_ADMIN, the last stage: once finally approved, the credit
+ * admin disburses it (status DISBURSED, the stage stays CREDIT_ADMIN), returns it or cancels it.
  */
 export const LOAN_STAGES = [
   "RELATIONSHIP_OFFICER",
   "BRANCH_MANAGER",
   "TEAM_LEAD",
-  "BRANCH_SUPERVISOR",
   "HEAD_RETAIL",
   "HEAD_SME",
   "CREDIT_ANALYST",
   "MCC",
   "BCC",
-  "PENDING_APPROVAL",
-  "DISBURSEMENT",
+  "CREDIT_ADMIN",
 ] as const
 export const loanStageSchema = z.enum(LOAN_STAGES)
 
@@ -51,14 +45,12 @@ export const LOAN_STAGE_LABELS: Record<(typeof LOAN_STAGES)[number], string> = {
   RELATIONSHIP_OFFICER: "Relationship officer",
   BRANCH_MANAGER: "Branch manager",
   TEAM_LEAD: "Team lead",
-  BRANCH_SUPERVISOR: "Branch supervisor",
   HEAD_RETAIL: "Branch supervisor",
   HEAD_SME: "Head SME",
   CREDIT_ANALYST: "Credit analyst",
   MCC: "MCC",
   BCC: "BCC",
-  PENDING_APPROVAL: "Pending approval",
-  DISBURSEMENT: "Disbursement",
+  CREDIT_ADMIN: "Credit admin",
 }
 
 /** The MCC level an application is with at the MCC stage; only members of that level act on it. */
@@ -81,15 +73,6 @@ export const LOAN_STAGE_ACTIONS = [
   "APPLICANT_DECLINE",
   "DISBURSE",
 ] as const
-
-/**
- * The old branch supervisor step, which the app no longer shows: head retail (HEAD_RETAIL) is now called the branch
- * supervisor and takes its place. The backend still has the stage until it drops it.
- */
-export const RETIRED_STAGE = "BRANCH_SUPERVISOR"
-
-/** The stages the app shows, e.g. in stage filters. */
-export const SHOWN_LOAN_STAGES = LOAN_STAGES.filter((stage) => stage !== RETIRED_STAGE)
 
 /** One move between stages (LoanStageActionOut). */
 export const loanStageActionSchema = z.object({
@@ -354,7 +337,7 @@ export const loanDetailSchema = loanSchema.extend({
   mcc_stage: mccStageSchema.nullable().default(null),
   /** True once MCC (level 2 or 3) or BCC gave the final approval. */
   final_approval: z.boolean().default(false),
-  /** Where the final approval was given (MCC or BCC): only that role returns or cancels it at PENDING_APPROVAL. */
+  /** Where the final approval was given (MCC or BCC): the credit admin can return it no further back than that. */
   final_approval_stage: loanStageSchema.nullable().catch(null),
   /** ISO date-time; null until finally approved. */
   final_approved_at: z.string().nullable().default(null),

@@ -1,8 +1,5 @@
 import type { z } from "zod"
 import type {
-  counterOfferAnswerInputSchema,
-  counterOfferAnswerResponseSchema,
-  counterOfferAnswerSchema,
   counterOfferDeleteResponseSchema,
   counterOfferInputSchema,
   counterOfferListResponseSchema,
@@ -19,12 +16,6 @@ export type CounterOfferResponse = z.infer<typeof counterOfferResponseSchema>
 export type CounterOfferInput = z.infer<typeof counterOfferInputSchema>
 
 export type CounterOfferDeleteResponse = z.infer<typeof counterOfferDeleteResponseSchema>
-
-export type CounterOfferAnswerInput = z.infer<typeof counterOfferAnswerInputSchema>
-
-export type CounterOfferAnswer = z.infer<typeof counterOfferAnswerSchema>
-
-export type CounterOfferAnswerResponse = z.infer<typeof counterOfferAnswerResponseSchema>
 
 /** One counter offer of one application. */
 export interface CounterOfferRef {

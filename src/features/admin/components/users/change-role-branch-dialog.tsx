@@ -66,13 +66,9 @@ function changedText(name: string, saved: StaffUser) {
   return `${name} is now ${STAFF_ROLE_LABELS[saved.role]}${branch}`
 }
 
-/**
- * The role the picker starts on: their own, except a system administrator (not assignable) starts on relationship
- * officer, and someone on the retired branch supervisor role on its replacement, so one save moves them over.
- */
+/** The role the picker starts on: their own, except a system administrator (not assignable) starts on relationship officer. */
 function startingRole(role: StaffUser["role"]): RoleBranchValues["role"] {
   if (role === "SYSTEM_ADMINISTRATOR") return "RELATIONSHIP_OFFICER"
-  if (role === "BRANCH_SUPERVISOR") return "HEAD_RETAIL"
   return role
 }
 

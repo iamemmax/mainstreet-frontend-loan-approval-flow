@@ -11,20 +11,19 @@ import type { Session } from "../types"
 /**
  * The app role whose permissions and navigation each API role gets. The branch manager and team lead run the identity
  * checks, as the credit manager did; the branch supervisor (HEAD_RETAIL) and head SME review the branch's work before the analyst;
- * MCC and BCC members decide, as final approval did; disbursement pays out, as finance did. What the user is called always comes from the API role.
+ * MCC and BCC members decide, as final approval did; the credit admin pays out, as finance did. What the user is called always comes from the API role.
  */
 const APP_ROLE: Record<StaffRole, Role> = {
   SYSTEM_ADMINISTRATOR: "admin",
   RELATIONSHIP_OFFICER: "relationship_officer",
   BRANCH_MANAGER: "credit_manager",
   TEAM_LEAD: "credit_manager",
-  BRANCH_SUPERVISOR: "head_of_credit",
   HEAD_RETAIL: "head_of_credit",
   HEAD_SME: "head_of_credit",
   CREDIT_ANALYST: "credit_analyst",
   MCC: "final_approver",
   BCC: "final_approver",
-  DISBURSEMENT: "finance_officer",
+  CREDIT_ADMIN: "finance_officer",
 }
 
 /** The app's view of an API user: their app role, what they're called, and that role's permissions. */

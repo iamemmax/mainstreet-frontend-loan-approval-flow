@@ -6,9 +6,8 @@ import { LOAN_ROUTES } from "@/features/applications/utils/loan-route"
 
 /**
  * The roles that work on one loan type, in the order applications reach them. Each stage of a route is named after
- * its role, so the route is the list: retail has the branch manager and branch supervisor; SME the team
- * lead and head SME. The relationship officer, credit analyst, MCC, BCC and disbursement work on both. Pending
- * approval is a stage without a role of its own (the approver keeps it), so it's left out.
+ * its role, so the route is the list: retail has the branch manager and head retail; SME the team lead
+ * and head SME. The relationship officer, credit analyst, MCC, BCC and credit admin work on both.
  */
 export function rolesFor(category: LoanProductCategory): readonly StaffRole[] {
   return LOAN_ROUTES[category].filter(isStaffRole)

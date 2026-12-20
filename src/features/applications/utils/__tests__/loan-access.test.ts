@@ -5,7 +5,6 @@ const officer = { id: "ro-1", role: "RELATIONSHIP_OFFICER" as const }
 const otherOfficer = { id: "ro-2", role: "RELATIONSHIP_OFFICER" as const }
 const branchManager = { id: "bm-1", role: "BRANCH_MANAGER" as const }
 const teamLead = { id: "tl-1", role: "TEAM_LEAD" as const }
-const supervisor = { id: "bs-1", role: "BRANCH_SUPERVISOR" as const }
 const headSme = { id: "hs-1", role: "HEAD_SME" as const }
 const headRetail = { id: "hr-1", role: "HEAD_RETAIL" as const }
 const analyst = { id: "ca-1", role: "CREDIT_ANALYST" as const }
@@ -71,11 +70,10 @@ describe("loanAccess", () => {
   it("keeps each route's desks to their own stage", () => {
     expect(loanAccess(loanAt("BRANCH_MANAGER"), teamLead).isMine).toBe(false)
     expect(loanAccess(loanAt("TEAM_LEAD"), branchManager).isMine).toBe(false)
-    expect(loanAccess(loanAt("HEAD_SME"), supervisor).isMine).toBe(false)
+    expect(loanAccess(loanAt("HEAD_SME"), headRetail).isMine).toBe(false)
   })
 
   it.each([
-    ["BRANCH_SUPERVISOR", supervisor],
     ["HEAD_RETAIL", headRetail],
     ["HEAD_SME", headSme],
   ] as const)("lets the %s send on, return and cancel, without checks or counter offers", (stage, user) => {
@@ -97,7 +95,7 @@ describe("loanAccess", () => {
       canReturn: true,
       canCounterOffer: true,
     })
-    expect(loanAccess(loanAt("BRANCH_SUPERVISOR"), analyst).canAssess).toBe(false)
+    expect(loanAccess(loanAt("HEAD_RETAIL"), analyst).canAssess).toBe(false)
   })
 
   it("lets any credit analyst pick up an unheld application, then only the one holding it", () => {
@@ -141,40 +139,10 @@ describe("loanAccess", () => {
     expect(loanAccess(atLevel(2), member(1)).isMine).toBe(false)
   })
 
-  it("lets BCC give the final approval, and leaves it with the applicant until they answer", () => {
+  it("lets BCC give the final approval, return and cancel", () => {
     const bcc = { id: "bcc-1", role: "BCC" as const }
     expect(loanAccess(loanAt("BCC"), bcc)).toMatchObject({ canFinalApprove: true, canReturn: true, canCancel: true })
-    const offerSent = {
-      ...loanAt("PENDING_APPROVAL", "PENDING_APPROVAL"),
-      final_approval_stage: "BCC" as const,
-      applicant_response: "SENT" as const,
-    }
-    expect(loanAccess(offerSent, bcc)).toMatchObject({ isMine: false, canReturn: false, canCancel: false })
-    expect(loanAccess({ ...offerSent, applicant_response: "DECLINED" }, bcc)).toMatchObject({
-      isMine: true,
-      canReturn: true,
-      canCancel: true,
-      canFinalApprove: false,
-    })
-  })
-
-  it("gives a declined offer back only to the MCC level that approved it", () => {
-    const approval = {
-      from_stage: "MCC" as const,
-      to_stage: "PENDING_APPROVAL" as const,
-      from_mcc_stage: 2 as const,
-      performed_by: holder("mcc-2"),
-    }
-    const declined = {
-      ...loanAt("PENDING_APPROVAL", "PENDING_APPROVAL"),
-      final_approval_stage: "MCC" as const,
-      applicant_response: "DECLINED" as const,
-      stage_actions: [approval],
-    }
-    expect(loanAccess(declined, { ...mcc, mcc_level: 2 })).toMatchObject({ canReturn: true, canCancel: true })
-    expect(loanAccess(declined, { ...mcc, mcc_level: 1 }).isMine).toBe(false)
-    expect(loanAccess(declined, { ...mcc, mcc_level: 3 }).isMine).toBe(false)
-    expect(loanAccess({ ...declined, applicant_response: "SENT" }, { ...mcc, mcc_level: 2 }).isMine).toBe(false)
+    expect(loanAccess(loanAt("CREDIT_ADMIN"), bcc).isMine).toBe(false)
   })
 
   it("lets the branch supervisor assess an application only when its amount is within their limit", () => {
@@ -183,10 +151,17 @@ describe("loanAccess", () => {
     expect(loanAccess(loanAt("CREDIT_ANALYST"), headRetail, { supervisorAssesses: true }).canAssess).toBe(false)
   })
 
-  it("lets disbursement pay out once the applicant accepted, and nobody touch it after", () => {
-    const disbursement = { id: "d-1", role: "DISBURSEMENT" as const }
-    expect(loanAccess(loanAt("DISBURSEMENT"), disbursement)).toMatchObject({ canDisburse: true, canAdvance: false })
-    expect(loanAccess(loanAt("DISBURSEMENT", "DISBURSED"), disbursement).isMine).toBe(false)
+  it("lets the credit admin disburse, return or cancel after the final approval, and nobody touch it after", () => {
+    const creditAdmin = { id: "cad-1", role: "CREDIT_ADMIN" as const }
+    expect(loanAccess(loanAt("CREDIT_ADMIN"), creditAdmin)).toMatchObject({
+      canDisburse: true,
+      canReturn: true,
+      canCancel: true,
+      canAdvance: false,
+      canFinalApprove: false,
+    })
+    expect(loanAccess(loanAt("CREDIT_ADMIN"), mcc).isMine).toBe(false)
+    expect(loanAccess(loanAt("CREDIT_ADMIN", "DISBURSED"), creditAdmin).isMine).toBe(false)
   })
 
   it("gives a returned application back only to whoever sent it on from that stage", () => {

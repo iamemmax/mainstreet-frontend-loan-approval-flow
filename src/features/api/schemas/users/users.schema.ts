@@ -8,13 +8,12 @@ export const STAFF_ROLES = [
   "RELATIONSHIP_OFFICER",
   "BRANCH_MANAGER",
   "TEAM_LEAD",
-  "BRANCH_SUPERVISOR",
   "HEAD_RETAIL",
   "HEAD_SME",
   "CREDIT_ANALYST",
   "MCC",
   "BCC",
-  "DISBURSEMENT",
+  "CREDIT_ADMIN",
 ] as const
 
 export const staffRoleSchema = z.enum(STAFF_ROLES)
@@ -25,25 +24,18 @@ export const STAFF_ROLE_LABELS: Record<(typeof STAFF_ROLES)[number], string> = {
   RELATIONSHIP_OFFICER: "Relationship officer",
   BRANCH_MANAGER: "Branch manager",
   TEAM_LEAD: "Team lead",
-  BRANCH_SUPERVISOR: "Branch supervisor",
   HEAD_RETAIL: "Branch supervisor",
   HEAD_SME: "Head SME",
   CREDIT_ANALYST: "Credit analyst",
   MCC: "MCC",
   BCC: "BCC",
-  DISBURSEMENT: "Disbursement",
+  CREDIT_ADMIN: "Credit admin",
 }
 
 /** The three levels of the Micro Credit Committee. New MCC members start at level 1. */
 export const MCC_LEVELS = [1, 2, 3] as const
-/**
- * The roles the app shows. The old branch supervisor role (BRANCH_SUPERVISOR) is retired: head retail is now called the
- * branch supervisor. The backend still has the role until it drops it.
- */
-export const SHOWN_STAFF_ROLES = STAFF_ROLES.filter((role) => role !== "BRANCH_SUPERVISOR")
-
 /** Roles an administrator can give a new user. System administrators are only created on the server. */
-export const ASSIGNABLE_ROLES = SHOWN_STAFF_ROLES.filter((role) => role !== "SYSTEM_ADMINISTRATOR")
+export const ASSIGNABLE_ROLES = STAFF_ROLES.filter((role) => role !== "SYSTEM_ADMINISTRATOR")
 
 /** A staff user as the API returns them (UserOut). */
 export const staffUserSchema = z.object({

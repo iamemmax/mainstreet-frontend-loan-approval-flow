@@ -12,7 +12,7 @@ const TREND = [6, 9, 8, 13, 11, 16, 15, 21]
 
 const RECENT = [
   { initials: "EP", name: "Emerald Pharma Ltd", product: "SME Working Capital", stage: "Approval", amount: "₦12.0M" },
-  { initials: "NI", name: "Ngozi Ibe", product: "Salary Advance", stage: "Offer", amount: "₦18.5M" },
+  { initials: "NI", name: "Ngozi Ibe", product: "Salary Advance", stage: "Credit admin", amount: "₦18.5M" },
   { initials: "KA", name: "Kemi Adebayo", product: "Health Loan", stage: "Verification", amount: "₦1.5M" },
   { initials: "FA", name: "Femi Adeleke", product: "Salary Advance", stage: "Assessment", amount: "₦5.0M" },
 ]
@@ -22,7 +22,7 @@ const STAGE_TONE: Record<string, string> = {
   Verification: "bg-info/12 text-info",
   Assessment: "bg-primary/10 text-primary",
   Approval: "bg-warning/15 text-warning",
-  Offer: "bg-success/12 text-success",
+  "Credit admin": "bg-success/12 text-success",
 }
 
 const PIPELINE = [
@@ -30,7 +30,7 @@ const PIPELINE = [
   { stage: "Verification", count: 4 },
   { stage: "Assessment", count: 3 },
   { stage: "Approval", count: 2 },
-  { stage: "Offer", count: 1 },
+  { stage: "Credit admin", count: 1 },
 ]
 
 /** The SVG path for the trend line, in a 64 × 24 box. */

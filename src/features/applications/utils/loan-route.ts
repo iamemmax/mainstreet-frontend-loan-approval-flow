@@ -2,40 +2,22 @@ import type { LoanProductCategory } from "@/features/api/types/loan-products/loa
 import type { LoanDetail, LoanStage } from "@/features/api/types/loans/loans.types"
 
 /**
- * The stages an application goes through, by its product's category. Retail no longer shows the old branch supervisor
- * step: head retail (HEAD_RETAIL) is now called the branch supervisor and comes straight after the branch manager.
- * Both end the same way. BCC only sees an application MCC level 3 sends on; MCC level 2 or 3 can approve it outright,
- * skipping BCC, which is why `nextStage` from MCC is BCC but a final approval goes straight to PENDING_APPROVAL.
+ * The stages an application goes through, by its product's category. In retail, head retail (HEAD_RETAIL) is called
+ * the branch supervisor and comes straight after the branch manager. Both end the same way. BCC only sees an
+ * application MCC level 3 sends on; MCC level 2 or 3 can approve it outright, skipping BCC, which is why `nextStage`
+ * from MCC is BCC but a final approval goes straight to the credit admin, the last stage, who disburses it.
  */
 export const LOAN_ROUTES: Record<LoanProductCategory, readonly LoanStage[]> = {
-  RETAIL: [
-    "RELATIONSHIP_OFFICER",
-    "BRANCH_MANAGER",
-    "HEAD_RETAIL",
-    "CREDIT_ANALYST",
-    "MCC",
-    "BCC",
-    "PENDING_APPROVAL",
-    "DISBURSEMENT",
-  ],
-  SME: [
-    "RELATIONSHIP_OFFICER",
-    "TEAM_LEAD",
-    "HEAD_SME",
-    "CREDIT_ANALYST",
-    "MCC",
-    "BCC",
-    "PENDING_APPROVAL",
-    "DISBURSEMENT",
-  ],
+  RETAIL: ["RELATIONSHIP_OFFICER", "BRANCH_MANAGER", "HEAD_RETAIL", "CREDIT_ANALYST", "MCC", "BCC", "CREDIT_ADMIN"],
+  SME: ["RELATIONSHIP_OFFICER", "TEAM_LEAD", "HEAD_SME", "CREDIT_ANALYST", "MCC", "BCC", "CREDIT_ADMIN"],
 }
 
 /**
  * The steps both routes share. Only the people differ: the identity check is the branch manager's (retail) or the
  * team lead's (SME), and the review after it the branch supervisor's (retail) or the head SME's. MCC and BCC are both
- * the committee; then the offer waits on the applicant, and finally it's disbursed.
+ * the committee; finally the credit admin disburses it.
  */
-export const ROUTE_STEPS = ["booking", "identity", "review", "analysis", "committee", "offer", "disbursement"] as const
+export const ROUTE_STEPS = ["booking", "identity", "review", "analysis", "committee", "disbursement"] as const
 export type RouteStep = (typeof ROUTE_STEPS)[number]
 
 /** Which step each stage is. */
@@ -43,20 +25,17 @@ const STEP_OF_STAGE: Record<LoanStage, RouteStep> = {
   RELATIONSHIP_OFFICER: "booking",
   BRANCH_MANAGER: "identity",
   TEAM_LEAD: "identity",
-  BRANCH_SUPERVISOR: "review",
   HEAD_RETAIL: "review",
   HEAD_SME: "review",
   CREDIT_ANALYST: "analysis",
   MCC: "committee",
   BCC: "committee",
-  PENDING_APPROVAL: "offer",
-  DISBURSEMENT: "disbursement",
+  CREDIT_ADMIN: "disbursement",
 }
 
 /** The stages only one category's applications go through, which tell the category apart. */
 const CATEGORY_OF_STAGE: Partial<Record<LoanStage, LoanProductCategory>> = {
   BRANCH_MANAGER: "RETAIL",
-  BRANCH_SUPERVISOR: "RETAIL",
   HEAD_RETAIL: "RETAIL",
   TEAM_LEAD: "SME",
   HEAD_SME: "SME",

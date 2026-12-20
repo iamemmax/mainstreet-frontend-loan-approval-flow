@@ -6,8 +6,9 @@ import type { LoanDecisionRequest, LoanDetail, LoanDetailResponse } from "@/feat
 import { onLoanChanged } from "./on-loan-changed"
 
 /**
- * POST /api/v1/loans/{id}/disburse/: at DISBURSEMENT (the applicant accepted the offer), the disbursement role pays it
- * out with their security PIN. Its status becomes DISBURSED and it never changes again. 409 at any other stage.
+ * POST /api/v1/loans/{id}/disburse/: at CREDIT_ADMIN (after the final approval), the credit admin holding it pays it
+ * out with their security PIN. Its status becomes DISBURSED (the stage stays CREDIT_ADMIN) and it never changes again.
+ * 409 at any other stage.
  */
 export async function disburseLoanRequest({ id, input }: LoanDecisionRequest): Promise<LoanDetail> {
   const { data } = await adminAxios.post<LoanDetailResponse>(`/api/v1/loans/${id}/disburse/`, input)
