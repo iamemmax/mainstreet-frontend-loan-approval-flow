@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertTriangle, Landmark, RefreshCw, Trash2 } from "lucide-react"
+import { Landmark, RefreshCw, Trash2 } from "lucide-react"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import { ToneBadge } from "@/components/shared/status-badge"
 import type { Tone } from "@/components/shared/tone"
@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button"
 import type { StatementDetail } from "@/features/api/types/loans/loan-statements.types"
 import { formatDate } from "@/lib/format/date"
 import { formatNaira, nairaToKobo } from "@/lib/format/money"
+import { cn } from "@/lib/utils"
+import { statementFlag } from "../../../../../utils/statement-warnings"
 import { PickFileButton } from "./pick-file-button"
+import { StatementWarnings } from "./statement-warnings"
 
 /** The badge colour for how far reading a statement got. */
 export const STATEMENT_TONE: Record<StatementDetail["status"], Tone> = {
@@ -17,6 +20,13 @@ export const STATEMENT_TONE: Record<StatementDetail["status"], Tone> = {
   COMPLETED: "success",
   FAILED: "danger",
 }
+
+/** A coloured edge down a statement that needs attention, so it stands out in the list. */
+const ROW_EDGE = {
+  mismatch: "border-l-destructive bg-destructive/[0.02]",
+  warning: "border-l-warning",
+  clear: "border-l-transparent",
+} as const
 
 /** The bank and account the statement turned out to be for, or its file name until it's read. */
 function titleOf(statement: StatementDetail): string {
@@ -49,25 +59,26 @@ export interface StatementActions {
 /** One statement: its account, period and credits, how reading it went, and the R.O.'s actions while they hold it. */
 export function StatementRow({ statement, actions }: { statement: StatementDetail; actions: StatementActions | null }) {
   return (
-    <li className="flex flex-wrap items-start gap-4 px-6 py-3.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
+    <li
+      className={cn(
+        "flex flex-wrap items-start gap-x-4 gap-y-2 border-l-4 px-4 py-3.5 sm:px-6",
+        ROW_EDGE[statementFlag(statement)],
+      )}
+    >
+      <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary sm:flex">
         <Landmark className="size-4" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1 space-y-1">
+      {/* Wide enough to read; on a phone the actions wrap underneath instead of squeezing it. */}
+      <div className="min-w-0 flex-1 basis-56 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">{titleOf(statement)}</span>
+          <span className="text-sm font-semibold [overflow-wrap:anywhere]">{titleOf(statement)}</span>
           <ToneBadge tone={STATEMENT_TONE[statement.status]}>{statement.status_label}</ToneBadge>
         </div>
-        <div className="truncate text-xs text-muted-foreground">{detailOf(statement)}</div>
-        {statement.failure_reason && <p className="text-xs text-destructive">{statement.failure_reason}</p>}
-        {statement.warnings.map((warning) => (
-          <p key={warning} className="flex items-start gap-1.5 text-xs text-warning">
-            <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> {warning}
-          </p>
-        ))}
+        <div className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{detailOf(statement)}</div>
+        <StatementWarnings statement={statement} />
       </div>
       {actions && (
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1 ">
           <PickFileButton
             accept={actions.accept}
             onFile={actions.onReplace}

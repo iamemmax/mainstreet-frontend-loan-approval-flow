@@ -89,7 +89,13 @@ export function StatementsCard({ loan }: { loan: LoanDetail }) {
 
   const isEmpty = data.statements.length === 0 && upload === null
   return (
-    <Section title="Statements of account" description={countLine(data)} action={addButton} flush={!isEmpty}>
+    <Section
+      title="Statements of account"
+      description={countLine(data)}
+      action={addButton}
+      flush={!isEmpty}
+      className="overflow-hidden"
+    >
       {isEmpty ? (
         <EmptyState
           icon={<Landmark aria-hidden />}

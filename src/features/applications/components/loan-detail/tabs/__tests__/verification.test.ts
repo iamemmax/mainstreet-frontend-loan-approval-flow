@@ -67,12 +67,14 @@ describe("verification checks", () => {
     }
   })
 
-  it("passes the statement check once every statement is read, and fails it when one can't be", () => {
+  it("passes the statement check once a statement is read, even if another failed, and fails it when none is", () => {
     const read = loanCheckResults(loanWith([statement("COMPLETED")])).get("bank_statement")
     expect(read?.status).toBe("passed")
     expect(read?.detail).toContain("60.5%")
-    const failed = loanWith([statement("COMPLETED"), statement("FAILED", { failure_reason: "Password protected" })])
-    expect(loanCheckResults(failed).get("bank_statement")).toMatchObject({
+    const oneFailed = loanWith([statement("COMPLETED"), statement("FAILED", { failure_reason: "Password protected" })])
+    expect(loanCheckResults(oneFailed).get("bank_statement")?.status).toBe("passed")
+    const noneRead = loanWith([statement("FAILED", { failure_reason: "Password protected" })])
+    expect(loanCheckResults(noneRead).get("bank_statement")).toMatchObject({
       status: "failed",
       detail: "Password protected",
     })
@@ -95,6 +97,12 @@ describe("visibleLoanTabs", () => {
     expect(visibleLoanTabs(loanAt("MCC"), "MCC", false)).toContain("assessment")
     expect(visibleLoanTabs(loanAt("BRANCH_MANAGER"), "BRANCH_MANAGER", false)).not.toContain("assessment")
     expect(visibleLoanTabs(loanAt("RELATIONSHIP_OFFICER"), "RELATIONSHIP_OFFICER", false)).not.toContain("assessment")
+  })
+
+  it("gives the offer letter to the credit admin only, once the application is with them", () => {
+    expect(visibleLoanTabs(loanAt("CREDIT_ADMIN"), "CREDIT_ADMIN", false)).toContain("letter")
+    expect(visibleLoanTabs(loanAt("BCC"), "CREDIT_ADMIN", false)).not.toContain("letter")
+    expect(visibleLoanTabs(loanAt("CREDIT_ADMIN"), "MCC", false)).not.toContain("letter")
   })
 
   it("always shows verification to the identity checkers: the branch manager and the team lead", () => {

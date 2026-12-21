@@ -34,29 +34,29 @@ function readSummary(statement: Statement, loan: LoanDetail) {
 }
 
 /**
- * The statement analysis as a check result: failed when any statement couldn't be read, passed once the latest one
- * is read. Null while statements are still being read, or when none is attached.
+ * The statement analysis as a check result: passed once any statement is read (COMPLETED), from the latest one read,
+ * even if another couldn't be; failed only when none was read and one failed. Null while statements are still being
+ * read, or when none is attached.
  */
 function statementResult(loan: LoanDetail): VerificationResult | null {
-  const failed = loan.statements.find((statement) => statement.status === "FAILED")
-  if (failed) {
+  const latestRead = loan.statements.filter((statement) => statement.status === "COMPLETED").at(-1)
+  if (latestRead) {
     return {
       kind: "bank_statement",
-      status: "failed",
-      detail: failed.failure_reason || `${failed.file.file_name} couldn't be read.`,
+      status: "passed",
+      detail: readSummary(latestRead, loan),
       provider: "Statement analysis",
-      at: failed.processed_at ?? loan.updated_at,
+      at: latestRead.processed_at ?? loan.updated_at,
     }
   }
-  const read = loan.statements.filter((statement) => statement.status === "COMPLETED")
-  const latest = read.at(-1)
-  if (!latest || read.length < loan.statements.length) return null
+  const failed = loan.statements.find((statement) => statement.status === "FAILED")
+  if (!failed) return null
   return {
     kind: "bank_statement",
-    status: "passed",
-    detail: readSummary(latest, loan),
+    status: "failed",
+    detail: failed.failure_reason || `${failed.file.file_name} couldn't be read.`,
     provider: "Statement analysis",
-    at: latest.processed_at ?? loan.updated_at,
+    at: failed.processed_at ?? loan.updated_at,
   }
 }
 

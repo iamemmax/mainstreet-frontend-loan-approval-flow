@@ -1,13 +1,20 @@
 import { z } from "zod"
 import { responseFields } from "../common/response.schema"
 
-export const UPLOAD_PURPOSES = ["STATEMENT", "COLLATERAL_DOCUMENT", "DOCUMENT"] as const
+export const UPLOAD_PURPOSES = ["STATEMENT", "COLLATERAL_DOCUMENT", "DOCUMENT", "OFFER_TEMPLATE"] as const
 /** The file types the storage accepts for each purpose (MIME types). */
 export const UPLOAD_CONTENT_TYPES: Record<(typeof UPLOAD_PURPOSES)[number], string[]> = {
   // The API also takes CSV and Excel statements; the bank wants PDFs only, as issued by the bank.
   STATEMENT: ["application/pdf"],
   COLLATERAL_DOCUMENT: ["application/pdf", "image/jpeg", "image/png"],
   DOCUMENT: ["application/pdf", "image/jpeg", "image/png"],
+  OFFER_TEMPLATE: [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "image/jpeg",
+    "image/png",
+  ],
 }
 
 /** A file in storage, as it's sent in a loan application (FileInRequest). */

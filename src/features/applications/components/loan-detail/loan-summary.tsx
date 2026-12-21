@@ -52,11 +52,12 @@ export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actio
       aria-label="Application summary"
       className="@container overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_0_rgb(16_24_40/0.04)]"
     >
-      <header className="flex items-start gap-4 px-5 pt-5 sm:px-6">
-        <Avatar name={name} className="hidden size-12 rounded-xl text-base @md:flex" />
+      {/* On a narrow card the download button drops under the name, so the name and actions keep the full width. */}
+      <header className="flex flex-col gap-4 px-5 pt-5 sm:px-6 @2xl:flex-row @2xl:items-start">
+        <Avatar name={name} className="hidden size-12 shrink-0 rounded-xl text-base @2xl:flex" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{name}</h1>
+            <h1 className="text-xl font-bold tracking-tight break-words sm:text-2xl">{name}</h1>
             <LoanStatusBadge loan={loan} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
@@ -80,7 +81,7 @@ export function LoanSummary({ loan, actions, footer }: { loan: LoanDetail; actio
           </div>
           {actions}
         </div>
-        <div className="shrink-0">
+        <div className="shrink-0 @max-2xl:-order-1 @max-2xl:self-end">
           <BorrowerSummaryButton loan={loan} />
         </div>
       </header>

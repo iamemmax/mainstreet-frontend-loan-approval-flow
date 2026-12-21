@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowLeft, SearchX } from "lucide-react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useState } from "react"
 import { EmptyState, ErrorState } from "@/components/shared/empty-state"
@@ -23,6 +24,11 @@ import { PartiesTab } from "./tabs/parties-tab"
 import { useSupervisorAssessed } from "../../hooks/use-supervisor-assessed"
 import { LOAN_TAB_LABELS, visibleLoanTabs, type LoanTab } from "./tabs/tabs"
 import { VerificationTab } from "./tabs/verification-tab"
+
+// Only the credit admin opens the offer letter, so its designs and editor load when the tab is first shown.
+const OfferLetterTab = dynamic(() =>
+  import("@/features/offer-letter/components/offer-letter-tab").then((module) => module.OfferLetterTab),
+)
 
 const BACK_LINK = (
   <Link
@@ -99,6 +105,7 @@ export function LoanDetail({ id }: { id: string }) {
             {shownTab === "verification" && <VerificationTab loan={loan} onAction={onAction} />}
             {shownTab === "assessment" && <AssessmentTab loan={loan} />}
             {shownTab === "offers" && <CounterOffersTab loan={loan} />}
+            {shownTab === "letter" && <OfferLetterTab loan={loan} />}
             {shownTab === "activity" && <ActivityTab id={loan.id} />}
           </div>
         </div>

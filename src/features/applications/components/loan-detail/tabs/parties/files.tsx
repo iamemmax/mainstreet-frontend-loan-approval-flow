@@ -1,8 +1,10 @@
 "use client"
 
-import { Eye, FileText, Landmark, ShieldCheck, type LucideIcon } from "lucide-react"
+import { Eye, FileSignature, FileText, Landmark, ShieldCheck, type LucideIcon } from "lucide-react"
 import { useState } from "react"
+import { useOfferTemplates } from "@/features/api/loans/list-offer-templates"
 import type { LoanDetail } from "@/features/api/types/loans/loans.types"
+import type { LoanOfferTemplate } from "@/features/api/types/loans/offer-templates.types"
 import type { FileOut, StoredFile } from "@/features/api/types/uploads/uploads.types"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -39,12 +41,12 @@ function FileItem({
   aside?: React.ReactNode
 }) {
   return (
-    <li className="flex items-center gap-4 px-6 py-3.5">
+    <li className="flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-6">
       <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", tile)}>
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold">{title}</div>
+        <div className="text-sm font-semibold [overflow-wrap:anywhere]">{title}</div>
         <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
       </div>
       {aside}
@@ -62,7 +64,20 @@ interface ApplicationFile {
   icon: LucideIcon
   tile: string
   /** The viewer's row it sits in. */
-  group: "Documents" | "Statements" | "Collateral"
+  group: "Documents" | "Statements" | "Collateral" | "Offer letters"
+}
+
+/** The offer letters the credit admin saved on the application, kept apart from its other files by the API. */
+function offerLetterFiles(templates: LoanOfferTemplate[]): ApplicationFile[] {
+  return templates.map((template) => ({
+    key: template.id,
+    title: template.description || template.file.file_name,
+    belongsTo: "Offer letter",
+    file: template.file,
+    icon: FileSignature,
+    tile: "bg-primary/[0.08] text-primary",
+    group: "Offer letters",
+  }))
 }
 
 /** Every file on the application: supporting documents, then statements, then each collateral item's files. */
@@ -135,11 +150,14 @@ function viewerItems(files: ApplicationFile[], applicantName: string): ViewerIte
 }
 
 /**
- * Every file on the application in one list (supporting documents, statements and collateral papers), each with what
+ * Every file on the application in one list (supporting documents, statements, collateral papers and saved offer
+ * letters), each with what
  * it belongs to and a View button that opens the full-screen viewer, like the workflow page's.
  */
 export function Documents({ loan }: { loan: LoanDetail }) {
-  const files = filesOf(loan)
+  // Offer letters load on their own; the list shows the application's files without waiting for them.
+  const { data: offerTemplates } = useOfferTemplates(loan.id)
+  const files = [...filesOf(loan), ...offerLetterFiles(offerTemplates ?? [])]
   const [viewing, setViewing] = useState<number | null>(null)
   return (
     <Section

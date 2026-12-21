@@ -41,7 +41,8 @@ const APPROVER_BASE: Permission[] = [
 ]
 
 /**
- * Default role → permission matrix. The admin permission-matrix screen edits
+ * Default role → permission matrix. Every role can reveal BVN, NIN and other masked numbers (`pii:reveal`); each
+ * reveal is still audited and hides again after 30 seconds. The admin permission-matrix screen edits
  * this at runtime; the mock API serves it so the UI never hard-codes it.
  */
 export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -70,7 +71,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   credit_analyst: [...APPROVER_BASE, "assessment:edit"],
   head_of_credit: [...APPROVER_BASE, "reports:export", "audit:view", "application:export"],
   final_approver: [...APPROVER_BASE, "reports:export", "audit:view"],
-  finance_officer: ["application:view", "reports:view"],
+  finance_officer: ["application:view", "reports:view", "pii:reveal"],
   auditor: [
     "application:view",
     "application:view_all",
@@ -78,6 +79,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "reports:view",
     "reports:export",
     "audit:view",
+    "pii:reveal",
   ],
   admin: [
     "application:view",
@@ -95,5 +97,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "admin:notifications",
     "admin:integrations",
     "admin:activity",
+    "pii:reveal",
   ],
 }

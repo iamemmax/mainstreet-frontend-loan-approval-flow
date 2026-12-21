@@ -5,23 +5,34 @@ import { Landmark, Plus } from "lucide-react"
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
+import { useLoanStatements } from "@/features/api/loans/loan-statements"
 import type { BankTurnoverVersion } from "@/features/api/types/loans/appraisal-analysis.types"
 import { formatDateTime } from "@/lib/format/date"
 import { cn } from "@/lib/utils"
 import { monthLabel, turnoverSummary, type TurnoverTotals } from "../../../../utils/credit-analysis"
+import { flagsByAccount, type AccountFlag } from "../../../../utils/statement-warnings"
 import { EditableContext } from "./fields"
 import type { AppraisalFormValues, TurnoverAccountRow } from "./schema"
 import { SHEET_HEAD, SHEET_TOTAL } from "./sheet-section"
-import { AccountHeading, BankMonthCells, count, money, SubHeadings } from "./turnover-cells"
+import { TurnoverFlagNote } from "./turnover-flag-note"
+import {
+  AccountFlagBadge,
+  AccountHeading,
+  BankMonthCells,
+  COLUMN_TONE,
+  count,
+  money,
+  SubHeadings,
+} from "./turnover-cells"
 
 /** The total and average rows' cells for one set of totals: inflow, then count. */
-function TotalCells({ totals, row }: { totals: TurnoverTotals; row: "total" | "average" }) {
+function TotalCells({ totals, row, tone = "" }: { totals: TurnoverTotals; row: "total" | "average"; tone?: string }) {
   const inflow = row === "total" ? totals.inflow : totals.averageInflow
   const credits = row === "total" ? totals.count : totals.averageCount
   return (
     <>
-      <td className="px-2 py-2 tabular-nums">{money(inflow)}</td>
-      <td className="border-r px-2 py-2 tabular-nums">{count(credits)}</td>
+      <td className={cn("px-2 py-2 tabular-nums", tone)}>{money(inflow)}</td>
+      <td className={cn("border-r px-2 py-2 tabular-nums", tone)}>{count(credits)}</td>
     </>
   )
 }
@@ -58,10 +69,12 @@ function emptyAccount(months: string[]): TurnoverAccountRow {
  * statements, or for an account they missed, the analyst adds the account and types its six months.
  */
 export function BankTurnover({
+  loanId,
   months,
   active,
   fromStatements,
 }: {
+  loanId: string
   months: string[]
   /** The version the figures use. */
   active: BankTurnoverVersion | undefined
@@ -74,6 +87,11 @@ export function BankTurnover({
   const summary = turnoverSummary(values)
   const peak = Math.max(...summary.consolidated.map((month) => month.inflow), 1)
   const isEditable = useContext(EditableContext)
+  // The statements' warnings flag their accounts' columns; the table still works while they load or if they fail.
+  const { data: statements } = useLoanStatements(loanId)
+  const flags = flagsByAccount(statements?.statements ?? [])
+  const flagOf = (index: number): AccountFlag | undefined => flags.get(values[index]?.account_number ?? "")
+  const toneOf = (index: number): string => COLUMN_TONE[flagOf(index)?.flag ?? "clear"]
   const addAccount = isEditable && (
     <Button type="button" variant="outline" size="sm" onClick={() => banks.append(emptyAccount(months))}>
       <Plus aria-hidden /> Add an account
@@ -100,6 +118,7 @@ export function BankTurnover({
   return (
     <div className="space-y-3">
       {active && <p className="text-xs text-muted-foreground">{versionLine(active)}</p>}
+      <TurnoverFlagNote accountFlags={banks.fields.map((_, index) => flagOf(index))} />
       <div className="overflow-x-auto rounded-xl border border-border/80">
         <table className="w-full min-w-[44rem] text-sm">
           <thead className={SHEET_HEAD}>
@@ -108,13 +127,19 @@ export function BankTurnover({
                 Month
               </th>
               {banks.fields.map((field, index) => (
-                <th key={field.id} scope="colgroup" colSpan={2} className="border-r px-2 pt-2 pb-1 text-left">
+                <th
+                  key={field.id}
+                  scope="colgroup"
+                  colSpan={2}
+                  className={cn("border-r px-2 pt-2 pb-1 text-left align-top", toneOf(index))}
+                >
                   <AccountHeading
                     index={index}
                     isFromStatements={fromStatements?.accounts[index] !== undefined}
                     isEditable={isEditable}
                     onRemove={() => banks.remove(index)}
                   />
+                  <AccountFlagBadge accountFlag={flagOf(index)} />
                 </th>
               ))}
               <th
@@ -126,9 +151,10 @@ export function BankTurnover({
               </th>
             </tr>
             <tr>
-              {[...banks.fields.map((field) => field.id), "consolidated"].map((key) => (
-                <SubHeadings key={key} />
+              {banks.fields.map((field, index) => (
+                <SubHeadings key={field.id} tone={toneOf(index)} />
               ))}
+              <SubHeadings />
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -145,6 +171,7 @@ export function BankTurnover({
                       bankIndex={bankIndex}
                       monthIndex={monthIndex}
                       isLocked={isFromStatements(fromStatements, bankIndex, month)}
+                      tone={toneOf(bankIndex)}
                     />
                   ))}
                   <td className="bg-primary/[0.03] px-2 py-1.5">
@@ -170,7 +197,7 @@ export function BankTurnover({
                   {row === "total" ? "Total" : "Monthly average (÷ 6)"}
                 </th>
                 {summary.perAccount.map((totals, index) => (
-                  <TotalCells key={banks.fields[index]?.id ?? index} totals={totals} row={row} />
+                  <TotalCells key={banks.fields[index]?.id ?? index} totals={totals} row={row} tone={toneOf(index)} />
                 ))}
                 <TotalCells totals={summary.total} row={row} />
               </tr>

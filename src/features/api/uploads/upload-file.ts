@@ -10,7 +10,10 @@ import type {
   UploadUrlResponse,
 } from "@/features/api/types/uploads/uploads.types"
 
-/** POST /api/v1/uploads/: where to send one file of a loan application. Relationship officers only. */
+/**
+ * POST /api/v1/uploads/: where to send one file of a loan application. Relationship officers, credit analysts, MCC
+ * and the credit admin (offer letters, purpose OFFER_TEMPLATE).
+ */
 export async function requestUploadUrlRequest(input: UploadUrlInput): Promise<UploadUrl> {
   const { data } = await adminAxios.post<UploadUrlResponse>("/api/v1/uploads/", input)
   return uploadUrlResponseSchema.parse(data).data

@@ -20,6 +20,7 @@ const PICKER: Record<UploadPurpose, { accept: string; types: string }> = {
   STATEMENT: { accept: ".pdf,application/pdf", types: "PDF" },
   COLLATERAL_DOCUMENT: { accept: ".pdf,.jpg,.jpeg,.png", types: "PDF, JPG or PNG" },
   DOCUMENT: { accept: ".pdf,.jpg,.jpeg,.png", types: "PDF, JPG or PNG" },
+  OFFER_TEMPLATE: { accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png", types: "PDF, Word, JPG or PNG" },
 }
 
 /** A file still on its way to storage, or one that didn't make it. */

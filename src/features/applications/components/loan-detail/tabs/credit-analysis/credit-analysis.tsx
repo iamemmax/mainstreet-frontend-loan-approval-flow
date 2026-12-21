@@ -101,6 +101,7 @@ function AppraisalForm({ loan, analysis }: { loan: LoanDetail; analysis: Apprais
             description="Business credits into each account over the six months before applying. Leave out loan disbursements, transfers between their own accounts, reversals, refunds and capital injections."
           >
             <BankTurnover
+              loanId={loan.id}
               months={analysis.turnover_months}
               active={activeTurnover}
               fromStatements={statementTurnover}
